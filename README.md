@@ -6,7 +6,7 @@
 [![Free Pascal](https://img.shields.io/badge/Free%20Pascal-3.2.2%2B-14b8a6)](docs/parser-integration.md)
 [![Lazarus](https://img.shields.io/badge/Lazarus-.lpi%20%7C%20.lpk-7c3aed)](docs/lazarus-projects.md)
 [![Windows](https://img.shields.io/badge/platform-Windows%20x86--64-2563eb)](docs/releasing.md)
-[![Version](https://img.shields.io/badge/version-0.8.0-635bff)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.8.1-635bff)](CHANGELOG.md)
 [![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-10b981)](https://github.com/ikelaiah/pasweave/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/ikelaiah/pasweave/pages.yml?branch=main&label=tests)](https://github.com/ikelaiah/pasweave/actions/workflows/pages.yml)
 [![Documentation](https://img.shields.io/badge/docs-live-0ea5e9)](https://ikelaiah.github.io/pasweave/)
@@ -25,11 +25,21 @@ network connection, or registry changes.
 
 [View the live showcase](https://ikelaiah.github.io/pasweave/) ·
 [Download for Windows](https://github.com/ikelaiah/pasweave/releases) ·
-[Read the v0.8.0 release notes](docs/release-notes/RELEASE_NOTE_v0.8.0.md)
+[Read the v0.8.1 release notes](docs/release-notes/RELEASE_NOTE_v0.8.1.md)
 
 > **Project status:** PasWeave is pre-release software. It targets Free Pascal
 > and `{$mode objfpc}` first; see [scope and limitations](#scope-and-limitations)
 > before adopting it for production documentation.
+
+Choose a starting point:
+
+- **Generate your first site:** follow the [quick start](#quick-start), then
+  build the [small documented example](examples/documented-api/README.md).
+- **Configure a real project:** start with a
+  [working configuration](docs/project-configuration.md#start-with-a-working-example).
+- **Learn or contribute:** follow one declaration through the
+  [code walkthrough](docs/code-walkthrough.md), then use the
+  [contributor workflow](CONTRIBUTING.md).
 
 <a id="quick-start"></a>
 
@@ -305,6 +315,9 @@ guessed links. See [ADR-0001](docs/decisions/0001-model-driven-authoring-validat
 [ADR-0002](docs/decisions/0002-repository-relative-source-links.md), and
 [ADR-0003](docs/decisions/0003-golden-output-and-cli-tests.md).
 
+For the reading order, object ownership, and where to make changes, see the
+[code walkthrough](docs/code-walkthrough.md).
+
 Supported platforms: portable releases target Windows x86-64 (see
 [download integrity](#-download-integrity)). Source builds are compiled and
 tested with FPC 3.2.2 on Windows and Ubuntu; the full fixture suite and the CLI
@@ -345,7 +358,8 @@ Current limitations include:
   files, and do not recurse;
 - explicit OS and CPU values are validated independently, but every possible
   pair is not necessarily a real FPC code-generation target;
-- source-link configuration currently requires both command-line options;
+- source links require both a repository URL and a source-link template,
+  supplied through configuration or command-line options;
 - reader theme persistence depends on browser storage; when storage is
   rejected or unavailable the site safely follows the system scheme;
 - unusual FPC syntax and every possible symbol kind are not yet covered by
@@ -382,8 +396,9 @@ portable Windows build commands.
 
 How to help: bug reports with a minimal `.pas` reproducer, focused pull
 requests (one logical change + fixtures + docs), and real-world parser
-fixtures. Keep `README.md`, `docs/`, `CHANGELOG.md`, and version metadata in
-the same change; keep unrelated golden output byte-identical. The quality bar
+fixtures. Update the affected guides and changelog with behavior changes;
+update version metadata when preparing a release. Keep unrelated golden
+output byte-identical. The quality bar
 for every milestone is defined in the [roadmap](ROADMAP.md).
 
 The project history is in the [changelog](CHANGELOG.md); planned work and

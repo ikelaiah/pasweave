@@ -32,6 +32,7 @@ page that matches your task.
 | Guide | What it covers |
 |---|---|
 | [Contributing](../CONTRIBUTING.md) | Local workflow, tests, documentation rules, and review expectations |
+| [Code walkthrough](code-walkthrough.md) | Trace a declaration from source to output; ownership, change locations, and tests |
 | [Release procedure](releasing.md) | Versioning, validation gates, and publishing |
 | [Windows CI troubleshooting](windows-ci-troubleshooting.md) | Runner, path, and tooling fixes |
 

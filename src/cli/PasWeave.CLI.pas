@@ -1,8 +1,7 @@
 /// Implements the `pasweave build` command-line pipeline.
 ///
-/// Usage starts at @see RunPasWeave, which parses options, builds the
-/// documentation model, renders HTML/Markdown/JSON, and writes `manifest.json`
-/// for safe incremental rebuilds.
+/// @see RunPasWeave dispatches commands and reports errors. Build options
+/// and one build attempt have separate owners below.
 unit PasWeave.CLI;
 
 {$mode objfpc}{$H+}{$J+}
@@ -19,7 +18,8 @@ function RunPasWeave: Integer;
 implementation
 
 uses
-  Classes, SysUtils, PasWeave.Comments, PasWeave.Compiler, PasWeave.Config,
+  Classes, SysUtils, PasWeave.CLI.Options, PasWeave.Comments,
+  PasWeave.Compiler, PasWeave.Config,
   PasWeave.Diagnostics, PasWeave.Incremental, PasWeave.Lazarus,
   PasWeave.Lazarus.Support, PasWeave.Model,
   PasWeave.Model.JSON, PasWeave.Output, PasWeave.Parser, PasWeave.SourceLinks,
@@ -102,44 +102,6 @@ begin
   WriteLn('  Default: slash (/// only)');
 end;
 
-function RequireOptionValue(var AIndex: Integer; const AOption: string): string;
-begin
-  Inc(AIndex);
-  if AIndex > ParamCount then
-    raise EPasWeaveInputError.CreateFmt('missing value for %s', [AOption]);
-  Result := ParamStr(AIndex);
-end;
-
-/// Matches `--name value` or `--name=value`, advancing AIndex for the
-/// separated form. Returns False when the parameter is a different option.
-function MatchValueOption(const AParam, AName: string; var AIndex: Integer;
-  out AValue: string): Boolean;
-var
-  Prefix: string;
-begin
-  AValue := '';
-  if AParam = AName then
-  begin
-    AValue := RequireOptionValue(AIndex, AName);
-    Exit(True);
-  end;
-  Prefix := AName + '=';
-  Result := Pos(Prefix, AParam) = 1;
-  if Result then
-    AValue := Copy(AParam, Length(Prefix) + 1, MaxInt);
-end;
-
-/// True when the command line asks for usage help before any build work.
-function HelpRequestedOnCommandLine: Boolean;
-var
-  Index: Integer;
-begin
-  Result := False;
-  for Index := 2 to ParamCount do
-    if (ParamStr(Index) = '--help') or (ParamStr(Index) = '-h') then
-      Exit(True);
-end;
-
 procedure PrintDiagnostic(ADiagnostic: TDiagnostic; AVerbose: Boolean);
 var
   Location: string;
@@ -161,15 +123,289 @@ begin
   end;
 end;
 
-function RunBuild: Integer;
+type
+  { One build attempt. Owns the parsed project, prior manifest, and imported
+    Lazarus settings; Options belongs to RunBuild. }
+  TBuildPipeline = class
+  private
+    Options: TBuildOptions;
+    Project: TDocProject;
+    OldManifest: TManifest;
+    LazarusConfiguration: TLazarusConfiguration;
+    IsLazarusInput: Boolean;
+    AttemptedCount: Integer;
+    StartTick: QWord;
+    Fingerprint: string;
+    ConfigText: string;
+    procedure AppendConfigLine(const ALine: string);
+    procedure AppendConfigValue(const AKey, AValue: string);
+    procedure AppendConfigFlag(const AKey: string; AValue: Boolean);
+    function BuildManifestFromLedger: TManifest;
+    procedure PrepareInput;
+    procedure BuildConfigurationText;
+    procedure ComputeFingerprint;
+    function TryUseCachedOutput(out AExitCode: Integer): Boolean;
+    procedure BuildProjectModel;
+    function RenderAndReport: Integer;
+  public
+    constructor Create(AOptions: TBuildOptions; AStartTick: QWord);
+    destructor Destroy; override;
+    function Run: Integer;
+  end;
+
+constructor TBuildPipeline.Create(AOptions: TBuildOptions; AStartTick: QWord);
+begin
+  inherited Create;
+  Options := AOptions;
+  StartTick := AStartTick;
+end;
+
+destructor TBuildPipeline.Destroy;
+begin
+  Project.Free;
+  OldManifest.Free;
+  LazarusConfiguration.Free;
+  inherited Destroy;
+end;
+
+procedure TBuildPipeline.AppendConfigLine(const ALine: string);
+begin
+  ConfigText := ConfigText + ALine + #10;
+end;
+
+procedure TBuildPipeline.AppendConfigValue(const AKey, AValue: string);
+begin
+  AppendConfigLine(AKey + '=' + AValue);
+end;
+
+procedure TBuildPipeline.AppendConfigFlag(const AKey: string; AValue: Boolean);
+begin
+  if AValue then
+    AppendConfigLine(AKey + '=true')
+  else
+    AppendConfigLine(AKey + '=false');
+end;
+
+function TryParseLedgerEntry(const AEntry: string; out APath, ASHA: string;
+  out ASize: Int64): Boolean;
 var
-  SourcePath: string;
-  OutputPath: string;
-  ProjectName: string;
-  Verbose: Boolean;
+  FirstSeparator: Integer;
+  SecondSeparator: Integer;
+  SizeText: string;
+begin
+  Result := False;
+  APath := '';
+  ASHA := '';
+  ASize := 0;
+  FirstSeparator := Pos(#1, AEntry);
+  if FirstSeparator <= 1 then
+    Exit;
+  SecondSeparator := Pos(#1, Copy(AEntry, FirstSeparator + 1,
+    MaxInt)) + FirstSeparator;
+  if SecondSeparator <= FirstSeparator + 1 then
+    Exit;
+  APath := Copy(AEntry, 1, FirstSeparator - 1);
+  ASHA := Copy(AEntry, FirstSeparator + 1,
+    SecondSeparator - FirstSeparator - 1);
+  SizeText := Copy(AEntry, SecondSeparator + 1, MaxInt);
+  if not TryStrToInt64(SizeText, ASize) then
+    Exit;
+  if ASize < 0 then
+    Exit;
+  Result := True;
+end;
+
+function TBuildPipeline.BuildManifestFromLedger: TManifest;
+var
+  Entries: TStringList;
   I: Integer;
-  AttemptedCount: Integer;
-  Project: TDocProject;
+begin
+  Result := TManifest.Create;
+  Result.SchemaVersion := ManifestSchemaVersion;
+  Result.PasWeaveVersion := PasWeaveVersion;
+  Result.InputFingerprint := Fingerprint;
+  Result.UnitCount := Project.Units.Count;
+  Result.SymbolCount := Project.SymbolCount;
+  Result.AttemptedCount := AttemptedCount;
+  Result.WarningCount := Project.Warnings.Count;
+  Result.ErrorCount := Project.Errors.Count;
+  Entries := LedgerEntries(Options.OutputPath);
+  try
+    SetLength(Result.Entries, Entries.Count);
+    for I := 0 to Entries.Count - 1 do
+    begin
+      if not TryParseLedgerEntry(Entries[I], Result.Entries[I].Path,
+        Result.Entries[I].SHA256, Result.Entries[I].Size) then
+      begin
+        Result.Entries[I].Path := '';
+        Result.Entries[I].SHA256 := '';
+        Result.Entries[I].Size := 0;
+      end;
+    end;
+  finally
+    Entries.Free;
+  end;
+end;
+
+procedure TBuildPipeline.PrepareInput;
+begin
+  SetRenderVisibilityPolicy(Options.VisibilityPolicy);
+  if Options.SourcePath = '' then
+    raise EPasWeaveInputError.Create('missing unit or source directory');
+  { Validate before fingerprinting so a typo reports a clean input error
+    instead of an unhandled file-open failure. }
+  if not FileExists(Options.SourcePath) and
+    not DirectoryExists(Options.SourcePath) then
+    raise EPasWeaveInputError.CreateFmt('source path does not exist: %s',
+      [Options.SourcePath]);
+  IsLazarusInput := SameText(ExtractFileExt(Options.SourcePath), '.lpi') or
+    SameText(ExtractFileExt(Options.SourcePath), '.lpk');
+  if IsLazarusInput then
+  begin
+    if Options.DiscoveryOptions.HasExplicitSettings then
+      raise EPasWeaveInputError.Create(
+        '--recursive, --include, and --exclude require a direct source '
+        + 'file or directory input');
+    LazarusConfiguration := LoadLazarusConfiguration(Options.SourcePath,
+      Options.BuildMode, Options.PackagePaths);
+    if not Options.ProjectNameExplicit then
+      Options.ProjectName := LazarusConfiguration.ProjectName;
+    Options.CompilerOptions.ApplyDefaultsFrom(
+      LazarusConfiguration.CompilerOptions);
+  end
+  else
+  begin
+    if Options.BuildMode <> '' then
+      raise EPasWeaveInputError.Create(
+        '--build-mode requires a Lazarus .lpi or .lpk input');
+    if Options.PackagePaths.Count > 0 then
+      raise EPasWeaveInputError.Create(
+        '--package-path requires a Lazarus .lpi or .lpk input');
+  end;
+
+end;
+
+procedure TBuildPipeline.BuildConfigurationText;
+var
+I: Integer;
+begin
+  AppendConfigValue('source-path',
+    StringReplace(Options.SourcePath, '\', '/', [rfReplaceAll]));
+  AppendConfigValue('project-name', Options.ProjectName);
+  AppendConfigValue('doc-comments',
+    DocumentationCommentStylesText(Options.CommentStyles));
+  AppendConfigFlag('recursive', Options.DiscoveryOptions.Recursive);
+  for I := 0 to Options.DiscoveryOptions.IncludePatterns.Count - 1 do
+    AppendConfigValue('include', Options.DiscoveryOptions.IncludePatterns[I]);
+  for I := 0 to Options.DiscoveryOptions.ExcludePatterns.Count - 1 do
+    AppendConfigValue('exclude', Options.DiscoveryOptions.ExcludePatterns[I]);
+  for I := 0 to Options.CompilerOptions.UnitPaths.Count - 1 do
+    AppendConfigValue('unit-path', Options.CompilerOptions.UnitPaths[I]);
+  for I := 0 to Options.CompilerOptions.IncludePaths.Count - 1 do
+    AppendConfigValue('include-path', Options.CompilerOptions.IncludePaths[I]);
+  for I := 0 to Options.CompilerOptions.Defines.Count - 1 do
+    AppendConfigValue('define', Options.CompilerOptions.Defines[I]);
+  AppendConfigValue('target-os', Options.CompilerOptions.TargetOS);
+  AppendConfigFlag('target-os-explicit', Options.CompilerOptions.TargetOSExplicit);
+  AppendConfigValue('target-cpu', Options.CompilerOptions.TargetCPU);
+  AppendConfigFlag('target-cpu-explicit', Options.CompilerOptions.TargetCPUExplicit);
+  AppendConfigValue('build-mode', Options.BuildMode);
+  for I := 0 to Options.PackagePaths.Count - 1 do
+    AppendConfigValue('package-path', Options.PackagePaths[I]);
+  AppendConfigValue('repository-url', Options.RepositoryURL);
+  AppendConfigValue('source-link-template', Options.SourceLinkTemplate);
+  AppendConfigValue('project-mark', Options.ProjectMark);
+  AppendConfigFlag('project-mark-explicit', Options.HasProjectMark);
+  AppendConfigValue('theme-accent', Options.ThemeAccent);
+  AppendConfigFlag('theme-accent-explicit', Options.HasThemeAccent);
+  AppendConfigValue('theme-accent-2', Options.ThemeAccentAlt);
+  AppendConfigFlag('theme-accent-2-explicit', Options.HasThemeAccentAlt);
+  AppendConfigValue('theme-font', Options.ThemeFont);
+  AppendConfigFlag('theme-font-explicit', Options.HasThemeFont);
+  if Options.HasMinimumCoverage then
+    AppendConfigValue('min-documentation-coverage',
+      IntToStr(Options.MinimumCoverage))
+  else
+    AppendConfigValue('min-documentation-coverage', '');
+  AppendConfigValue('fail-on', DiagnosticSeverityName(Options.FailureSeverity));
+  AppendConfigValue('output',
+    StringReplace(Options.OutputPath, '\', '/', [rfReplaceAll]));
+  AppendConfigValue('visibility', VisibilityPolicyName(Options.VisibilityPolicy));
+  if Options.ConfigSource <> '' then
+    AppendConfigValue('config', StringReplace(Options.ConfigSource, '\', '/',
+      [rfReplaceAll]));
+end;
+
+procedure TBuildPipeline.ComputeFingerprint;
+var
+InputFiles: TStringList;
+begin
+  if IsLazarusInput then
+    InputFiles := EnumerateInputFiles(Options.SourcePath, True, nil,
+      Options.CompilerOptions, LazarusConfiguration.SourceFiles,
+      LazarusConfiguration.PackageFiles)
+  else
+    InputFiles := EnumerateInputFiles(Options.SourcePath, False,
+      Options.DiscoveryOptions, Options.CompilerOptions, nil, nil);
+  if Options.ConfigSource <> '' then
+    InputFiles.Add(StringReplace(Options.ConfigSource, '\', '/', [rfReplaceAll]));
+  try
+    Fingerprint := ComputeBuildFingerprint(ConfigText, InputFiles,
+      ThirdPartyAssetFingerprint);
+  finally
+    InputFiles.Free;
+  end;
+end;
+
+function TBuildPipeline.TryUseCachedOutput(out AExitCode: Integer): Boolean;
+var
+ManifestExisted: Boolean;
+begin
+  Result := False;
+  ManifestExisted := FileExists(ManifestFilePath(Options.OutputPath));
+  OldManifest := ReadManifest(Options.OutputPath);
+  if ManifestExisted and not Assigned(OldManifest) then
+    WriteLn(StdErr, 'pasweave: warning: manifest.json is unreadable or ' +
+      'invalid; rebuilding from scratch');
+  if (not Options.CleanBuild) and Assigned(OldManifest) and
+    (OldManifest.InputFingerprint = Fingerprint) and
+    ManifestOutputsPresent(OldManifest, Options.OutputPath) then
+  begin
+    WriteLn('[up-to-date] output already matches current inputs');
+    WriteLn('Generated ', OldManifest.SymbolCount, ' symbols from ',
+      OldManifest.UnitCount, ' of ', OldManifest.AttemptedCount,
+      ' units, with ', OldManifest.WarningCount, ' warnings and ',
+      OldManifest.ErrorCount, ' errors.');
+    WriteLn('Wrote ', ManifestFilePath(Options.OutputPath), ' (unchanged)');
+    if Options.Verbose then
+      WriteLn('elapsed=', MonotonicMilliseconds - StartTick, ' ms; ' +
+        'peak-heap=', PeakHeapBytes, ' bytes');
+    AExitCode := 0;
+    if (OldManifest.ErrorCount > 0) or
+      ((Options.FailureSeverity = dsWarning) and (OldManifest.WarningCount > 0)) then
+      AExitCode := 1;
+    Result := True;
+  end;
+end;
+
+procedure TBuildPipeline.BuildProjectModel;
+begin
+  ResetPeakHeap;
+  BeginOutputLedger;
+  if IsLazarusInput then
+    Project := BuildProjectFromFiles(LazarusConfiguration.SourceRoot,
+      Options.ProjectName, LazarusConfiguration.SourceFiles, AttemptedCount,
+      Options.CommentStyles, Options.CompilerOptions)
+  else
+    Project := BuildProject(Options.SourcePath, Options.ProjectName,
+      AttemptedCount, Options.CommentStyles, Options.DiscoveryOptions,
+      Options.CompilerOptions);
+  SamplePeakHeap;
+end;
+
+function TBuildPipeline.RenderAndReport: Integer;
+var
+  I: Integer;
   UnitModel: TDocUnit;
   ParsedCount: Integer;
   Diagnostic: TDiagnostic;
@@ -177,689 +413,127 @@ var
   DiagnosticOutputFile: string;
   MarkdownOutputPath: string;
   HTMLOutputPath: string;
-  BuildMode: string;
-  CommentStyles: TDocumentationCommentStyles;
-  DiscoveryOptions: TSourceDiscoveryOptions;
-  CompilerOptions: TCompilerOptions;
-  PackagePaths: TStringList;
-  LazarusConfiguration: TLazarusConfiguration;
-  ProjectNameExplicit: Boolean;
-  IsLazarusInput: Boolean;
-  FailureSeverity: TDiagnosticSeverity;
-  MinimumCoverage: Integer;
-  HasMinimumCoverage: Boolean;
-  RepositoryURL: string;
-  SourceLinkTemplate: string;
   SourceLinkError: string;
-  ProjectMark: string;
-  ThemeAccent: string;
-  ThemeAccentAlt: string;
-  ThemeFont: string;
-  HasProjectMark: Boolean;
-  HasThemeAccent: Boolean;
-  HasThemeAccentAlt: Boolean;
-  HasThemeFont: Boolean;
-  CleanBuild: Boolean;
-  SkipBuild: Boolean;
-  ManifestExisted: Boolean;
-  StartTick: QWord;
-  Fingerprint: string;
-  ConfigText: string;
-  InputFiles: TStringList;
-  OldManifest: TManifest;
   NewManifest: TManifest;
   NewPaths: TStringList;
-  ParseHandled: Boolean;
-  ConfigFilename: string;
-  ConfigSource: string;
-  Config: TProjectConfig;
-  VisibilityPolicy: TRenderVisibilityPolicy;
-  IncludeExplicit: Boolean;
-  ExcludeExplicit: Boolean;
-  UnitPathExplicit: Boolean;
-  IncludePathExplicit: Boolean;
-  DefineExplicit: Boolean;
-  PackagePathExplicit: Boolean;
-
-  procedure AppendConfigLine(const ALine: string);
-  begin
-    ConfigText := ConfigText + ALine + #10;
-  end;
-
-  procedure AppendConfigValue(const AKey, AValue: string);
-  begin
-    AppendConfigLine(AKey + '=' + AValue);
-  end;
-
-  procedure AppendConfigFlag(const AKey: string; AValue: Boolean);
-  begin
-    if AValue then
-      AppendConfigLine(AKey + '=true')
-    else
-      AppendConfigLine(AKey + '=false');
-  end;
-
-  function TryParseLedgerEntry(const AEntry: string; out APath, ASHA: string;
-    out ASize: Int64): Boolean;
-  var
-    FirstSeparator: Integer;
-    SecondSeparator: Integer;
-    SizeText: string;
-  begin
-    Result := False;
-    APath := '';
-    ASHA := '';
-    ASize := 0;
-    FirstSeparator := Pos(#1, AEntry);
-    if FirstSeparator <= 1 then
-      Exit;
-    SecondSeparator := Pos(#1, Copy(AEntry, FirstSeparator + 1,
-      MaxInt)) + FirstSeparator;
-    if SecondSeparator <= FirstSeparator + 1 then
-      Exit;
-    APath := Copy(AEntry, 1, FirstSeparator - 1);
-    ASHA := Copy(AEntry, FirstSeparator + 1,
-      SecondSeparator - FirstSeparator - 1);
-    SizeText := Copy(AEntry, SecondSeparator + 1, MaxInt);
-    if not TryStrToInt64(SizeText, ASize) then
-      Exit;
-    if ASize < 0 then
-      Exit;
-    Result := True;
-  end;
-
-  function BuildManifestFromLedger: TManifest;
-  var
-    Entries: TStringList;
-    I: Integer;
-  begin
-    Result := TManifest.Create;
-    Result.SchemaVersion := ManifestSchemaVersion;
-    Result.PasWeaveVersion := PasWeaveVersion;
-    Result.InputFingerprint := Fingerprint;
-    Result.UnitCount := Project.Units.Count;
-    Result.SymbolCount := Project.SymbolCount;
-    Result.AttemptedCount := AttemptedCount;
-    Result.WarningCount := Project.Warnings.Count;
-    Result.ErrorCount := Project.Errors.Count;
-    Entries := LedgerEntries(OutputPath);
-    try
-      SetLength(Result.Entries, Entries.Count);
-      for I := 0 to Entries.Count - 1 do
-      begin
-        if not TryParseLedgerEntry(Entries[I], Result.Entries[I].Path,
-          Result.Entries[I].SHA256, Result.Entries[I].Size) then
-        begin
-          Result.Entries[I].Path := '';
-          Result.Entries[I].SHA256 := '';
-          Result.Entries[I].Size := 0;
-        end;
-      end;
-    finally
-      Entries.Free;
-    end;
-  end;
-
-  { Reads --config before the main parse so configuration values are applied
-    before CLI overrides. }
-  procedure ScanConfigOption;
-  var
-    Index: Integer;
-    Value: string;
-    Seen: Boolean;
-  begin
-    Seen := False;
-    Index := 2;
-    while Index <= ParamCount do
-    begin
-      if MatchValueOption(ParamStr(Index), '--config', Index, Value) then
-      begin
-        if Seen then
-          raise EPasWeaveInputError.Create(
-            'only one --config option may be supplied');
-        ConfigFilename := Value;
-        Seen := True;
-      end;
-      Inc(Index);
-    end;
-  end;
-
-  { Resolves a validated configuration-relative path against the
-    configuration file's directory. }
-  function ResolveConfigPath(const AValue: string): string;
-  begin
-    Result := ExpandFileName(IncludeTrailingPathDelimiter(Config.Directory) +
-      AValue);
-  end;
-
-  { Fills the build options from the loaded configuration. Values are applied
-    before ParseCommandLine, so explicit CLI values win. }
-  procedure ApplyProjectConfig;
-  var
-    Index: Integer;
-  begin
-    ConfigSource := Config.Filename;
-    VisibilityPolicy := Config.Visibility;
-    if Config.OutputPath <> '' then
-      OutputPath := ResolveConfigPath(Config.OutputPath);
-    if Config.SourcePath <> '' then
-      SourcePath := ResolveConfigPath(Config.SourcePath);
-    if Config.ProjectName <> '' then
-    begin
-      ProjectName := Config.ProjectName;
-      ProjectNameExplicit := True;
-    end;
-    if Config.ProjectMark <> '' then
-    begin
-      ProjectMark := Config.ProjectMark;
-      HasProjectMark := True;
-    end;
-    if Config.RepositoryURL <> '' then
-      RepositoryURL := Config.RepositoryURL;
-    if Config.SourceLinkTemplate <> '' then
-      SourceLinkTemplate := Config.SourceLinkTemplate;
-    if Config.ThemeAccent <> '' then
-    begin
-      ThemeAccent := Config.ThemeAccent;
-      HasThemeAccent := True;
-    end;
-    if Config.ThemeAccentAlt <> '' then
-    begin
-      ThemeAccentAlt := Config.ThemeAccentAlt;
-      HasThemeAccentAlt := True;
-    end;
-    if Config.ThemeFont <> '' then
-    begin
-      ThemeFont := Config.ThemeFont;
-      HasThemeFont := True;
-    end;
-    if Config.HasComments then
-      CommentStyles := Config.Comments;
-    if Config.Recursive then
-      DiscoveryOptions.Recursive := True;
-    for Index := 0 to Config.IncludePatterns.Count - 1 do
-      DiscoveryOptions.AddIncludePattern(Config.IncludePatterns[Index]);
-    for Index := 0 to Config.ExcludePatterns.Count - 1 do
-      DiscoveryOptions.AddExcludePattern(Config.ExcludePatterns[Index]);
-    for Index := 0 to Config.UnitPaths.Count - 1 do
-      CompilerOptions.AddUnitPath(ResolveConfigPath(Config.UnitPaths[Index]));
-    for Index := 0 to Config.IncludePaths.Count - 1 do
-      CompilerOptions.AddIncludePath(
-        ResolveConfigPath(Config.IncludePaths[Index]));
-    for Index := 0 to Config.Defines.Count - 1 do
-      CompilerOptions.AddDefine(Config.Defines[Index]);
-    if Config.TargetOS <> '' then
-      CompilerOptions.SetTargetOS(Config.TargetOS);
-    if Config.TargetCPU <> '' then
-      CompilerOptions.SetTargetCPU(Config.TargetCPU);
-    if Config.BuildMode <> '' then
-      BuildMode := Config.BuildMode;
-    for Index := 0 to Config.PackagePaths.Count - 1 do
-      PackagePaths.Add(ResolveConfigPath(Config.PackagePaths[Index]));
-    if Config.HasMinimumCoverage then
-    begin
-      MinimumCoverage := Config.MinimumCoverage;
-      HasMinimumCoverage := True;
-    end;
-    if (Config.FailOn <> '') and
-      not TryParseDiagnosticSeverity(Config.FailOn, FailureSeverity) then
-      raise EPasWeaveInputError.Create(
-        'configuration coverage.failOn is invalid');
-  end;
-
-  procedure ParseCommandLine;
-  var
-    OptionValue: string;
-  begin
-    I := 2;
-    while I <= ParamCount do
-    begin
-      if MatchValueOption(ParamStr(I), '--output', I, OptionValue) then
-        OutputPath := OptionValue
-      else if MatchValueOption(ParamStr(I), '--project-name', I, OptionValue) then
-      begin
-        ProjectName := OptionValue;
-        ProjectNameExplicit := True;
-      end
-      else if MatchValueOption(ParamStr(I), '--doc-comments', I, OptionValue) then
-      begin
-        if not TryParseDocumentationCommentStyles(OptionValue, CommentStyles) then
-          raise EPasWeaveInputError.CreateFmt(
-            'invalid documentation comment styles: %s ' +
-            '(expected slash (///), brace ({ ... }), paren ((* ... *)), ' +
-            'a comma-separated combination, or all)',
-            [OptionValue]);
-      end
-      else if MatchValueOption(ParamStr(I), '--config', I, OptionValue) then
-      begin
-        { Already read by ScanConfigOption; keep the parser total. }
-        if ConfigFilename = '' then
-          ConfigFilename := OptionValue;
-      end
-      else if MatchValueOption(ParamStr(I), '--visibility', I, OptionValue) then
-      begin
-        if SameText(OptionValue, 'public') then
-          VisibilityPolicy := rvpPublicAPI
-        else if SameText(OptionValue, 'all') then
-          VisibilityPolicy := rvpAllDeclarations
-        else
-          raise EPasWeaveInputError.Create(
-            '--visibility must be public or all');
-      end
-      else if ParamStr(I) = '--recursive' then
-        DiscoveryOptions.Recursive := True
-      else if ParamStr(I) = '--no-recursive' then
-        DiscoveryOptions.Recursive := False
-      else if MatchValueOption(ParamStr(I), '--include', I, OptionValue) then
-      begin
-        if not IncludeExplicit then
-        begin
-          DiscoveryOptions.IncludePatterns.Clear;
-          IncludeExplicit := True;
-        end;
-        DiscoveryOptions.AddIncludePattern(OptionValue);
-      end
-      else if MatchValueOption(ParamStr(I), '--exclude', I, OptionValue) then
-      begin
-        if not ExcludeExplicit then
-        begin
-          DiscoveryOptions.ExcludePatterns.Clear;
-          ExcludeExplicit := True;
-        end;
-        DiscoveryOptions.AddExcludePattern(OptionValue);
-      end
-      else if MatchValueOption(ParamStr(I), '--unit-path', I, OptionValue) then
-      begin
-        if not UnitPathExplicit then
-        begin
-          CompilerOptions.UnitPaths.Clear;
-          UnitPathExplicit := True;
-        end;
-        CompilerOptions.AddUnitPath(OptionValue);
-      end
-      else if MatchValueOption(ParamStr(I), '--include-path', I, OptionValue) then
-      begin
-        if not IncludePathExplicit then
-        begin
-          CompilerOptions.IncludePaths.Clear;
-          IncludePathExplicit := True;
-        end;
-        CompilerOptions.AddIncludePath(OptionValue);
-      end
-      else if MatchValueOption(ParamStr(I), '--define', I, OptionValue) then
-      begin
-        if not DefineExplicit then
-        begin
-          CompilerOptions.Defines.Clear;
-          DefineExplicit := True;
-        end;
-        CompilerOptions.AddDefine(OptionValue);
-      end
-      else if MatchValueOption(ParamStr(I), '--target-os', I, OptionValue) then
-        CompilerOptions.SetTargetOS(OptionValue)
-      else if MatchValueOption(ParamStr(I), '--target-cpu', I, OptionValue) then
-        CompilerOptions.SetTargetCPU(OptionValue)
-      else if MatchValueOption(ParamStr(I), '--build-mode', I, OptionValue) then
-        BuildMode := OptionValue
-      else if MatchValueOption(ParamStr(I), '--package-path', I, OptionValue) then
-      begin
-        if not PackagePathExplicit then
-        begin
-          PackagePaths.Clear;
-          PackagePathExplicit := True;
-        end;
-        PackagePaths.Add(OptionValue);
-      end
-      else if MatchValueOption(ParamStr(I), '--repository-url', I, OptionValue) then
-        RepositoryURL := OptionValue
-      else if MatchValueOption(ParamStr(I), '--source-link-template', I, OptionValue) then
-        SourceLinkTemplate := OptionValue
-      else if MatchValueOption(ParamStr(I), '--project-mark', I, OptionValue) then
-      begin
-        if not IsValidProjectMark(OptionValue) then
-          raise EPasWeaveInputError.Create(
-            '--project-mark must be 1 to 4 alphanumeric characters');
-        ProjectMark := OptionValue;
-        HasProjectMark := True;
-      end
-      else if MatchValueOption(ParamStr(I), '--theme-accent', I, OptionValue) then
-      begin
-        if not IsValidThemeColor(OptionValue) then
-          raise EPasWeaveInputError.Create(
-            '--theme-accent must be a #RGB, #RRGGBB, or #RRGGBBAA color');
-        ThemeAccent := OptionValue;
-        HasThemeAccent := True;
-      end
-      else if MatchValueOption(ParamStr(I), '--theme-accent-2', I, OptionValue) then
-      begin
-        if not IsValidThemeColor(OptionValue) then
-          raise EPasWeaveInputError.Create(
-            '--theme-accent-2 must be a #RGB, #RRGGBB, or #RRGGBBAA color');
-        ThemeAccentAlt := OptionValue;
-        HasThemeAccentAlt := True;
-      end
-      else if MatchValueOption(ParamStr(I), '--theme-font', I, OptionValue) then
-      begin
-        if not IsValidThemeFont(OptionValue) then
-          raise EPasWeaveInputError.Create(
-            '--theme-font must be a safe font family name');
-        ThemeFont := OptionValue;
-        HasThemeFont := True;
-      end
-      else if MatchValueOption(ParamStr(I), '--min-documentation-coverage', I, OptionValue) then
-      begin
-        if not TryStrToInt(OptionValue, MinimumCoverage) or
-          (MinimumCoverage < 0) or (MinimumCoverage > 100) then
-          raise EPasWeaveInputError.Create(
-            '--min-documentation-coverage must be an integer from 0 to 100');
-        HasMinimumCoverage := True;
-      end
-      else if MatchValueOption(ParamStr(I), '--fail-on', I, OptionValue) then
-      begin
-        if not TryParseDiagnosticSeverity(OptionValue, FailureSeverity) then
-          raise EPasWeaveInputError.Create(
-            '--fail-on must be warning or error');
-      end
-      else if ParamStr(I) = '--clean' then
-        CleanBuild := True
-      else if ParamStr(I) = '--verbose' then
-        Verbose := True
-      else if (ParamStr(I) = '--help') or (ParamStr(I) = '-h') then
-      begin
-        PrintUsage;
-        ParseHandled := True;
-        Exit;
-      end
-      else if (Length(ParamStr(I)) > 0) and (ParamStr(I)[1] = '-') then
-        raise EPasWeaveInputError.CreateFmt('unknown option: %s', [ParamStr(I)])
-      else if SourcePath = '' then
-        SourcePath := ParamStr(I)
-      else
-        raise EPasWeaveInputError.Create('only one source path may be supplied');
-      Inc(I);
-    end;
-  end;
-
-  procedure ExecuteBuild;
-  var
-    I: Integer;
-  begin
-    SetRenderVisibilityPolicy(VisibilityPolicy);
-    if SourcePath = '' then
-      raise EPasWeaveInputError.Create('missing unit or source directory');
-    { Validate before fingerprinting so a typo reports a clean input error
-      instead of an unhandled file-open failure. }
-    if not FileExists(SourcePath) and not DirectoryExists(SourcePath) then
-      raise EPasWeaveInputError.CreateFmt('source path does not exist: %s',
-        [SourcePath]);
-    IsLazarusInput := SameText(ExtractFileExt(SourcePath), '.lpi') or
-      SameText(ExtractFileExt(SourcePath), '.lpk');
-    if IsLazarusInput then
-    begin
-      if DiscoveryOptions.HasExplicitSettings then
-        raise EPasWeaveInputError.Create(
-          '--recursive, --include, and --exclude require a direct source '
-          + 'file or directory input');
-      LazarusConfiguration := LoadLazarusConfiguration(SourcePath, BuildMode,
-        PackagePaths);
-      if not ProjectNameExplicit then
-        ProjectName := LazarusConfiguration.ProjectName;
-      CompilerOptions.ApplyDefaultsFrom(
-        LazarusConfiguration.CompilerOptions);
-    end
-    else
-    begin
-      if BuildMode <> '' then
-        raise EPasWeaveInputError.Create(
-          '--build-mode requires a Lazarus .lpi or .lpk input');
-      if PackagePaths.Count > 0 then
-        raise EPasWeaveInputError.Create(
-          '--package-path requires a Lazarus .lpi or .lpk input');
-    end;
-
-    AppendConfigValue('source-path',
-      StringReplace(SourcePath, '\', '/', [rfReplaceAll]));
-    AppendConfigValue('project-name', ProjectName);
-    AppendConfigValue('doc-comments',
-      DocumentationCommentStylesText(CommentStyles));
-    AppendConfigFlag('recursive', DiscoveryOptions.Recursive);
-    for I := 0 to DiscoveryOptions.IncludePatterns.Count - 1 do
-      AppendConfigValue('include', DiscoveryOptions.IncludePatterns[I]);
-    for I := 0 to DiscoveryOptions.ExcludePatterns.Count - 1 do
-      AppendConfigValue('exclude', DiscoveryOptions.ExcludePatterns[I]);
-    for I := 0 to CompilerOptions.UnitPaths.Count - 1 do
-      AppendConfigValue('unit-path', CompilerOptions.UnitPaths[I]);
-    for I := 0 to CompilerOptions.IncludePaths.Count - 1 do
-      AppendConfigValue('include-path', CompilerOptions.IncludePaths[I]);
-    for I := 0 to CompilerOptions.Defines.Count - 1 do
-      AppendConfigValue('define', CompilerOptions.Defines[I]);
-    AppendConfigValue('target-os', CompilerOptions.TargetOS);
-    AppendConfigFlag('target-os-explicit', CompilerOptions.TargetOSExplicit);
-    AppendConfigValue('target-cpu', CompilerOptions.TargetCPU);
-    AppendConfigFlag('target-cpu-explicit', CompilerOptions.TargetCPUExplicit);
-    AppendConfigValue('build-mode', BuildMode);
-    for I := 0 to PackagePaths.Count - 1 do
-      AppendConfigValue('package-path', PackagePaths[I]);
-    AppendConfigValue('repository-url', RepositoryURL);
-    AppendConfigValue('source-link-template', SourceLinkTemplate);
-    AppendConfigValue('project-mark', ProjectMark);
-    AppendConfigFlag('project-mark-explicit', HasProjectMark);
-    AppendConfigValue('theme-accent', ThemeAccent);
-    AppendConfigFlag('theme-accent-explicit', HasThemeAccent);
-    AppendConfigValue('theme-accent-2', ThemeAccentAlt);
-    AppendConfigFlag('theme-accent-2-explicit', HasThemeAccentAlt);
-    AppendConfigValue('theme-font', ThemeFont);
-    AppendConfigFlag('theme-font-explicit', HasThemeFont);
-    if HasMinimumCoverage then
-      AppendConfigValue('min-documentation-coverage',
-        IntToStr(MinimumCoverage))
-    else
-      AppendConfigValue('min-documentation-coverage', '');
-    AppendConfigValue('fail-on', DiagnosticSeverityName(FailureSeverity));
-    AppendConfigValue('output',
-      StringReplace(OutputPath, '\', '/', [rfReplaceAll]));
-    AppendConfigValue('visibility', VisibilityPolicyName(VisibilityPolicy));
-    if ConfigSource <> '' then
-      AppendConfigValue('config', StringReplace(ConfigSource, '\', '/',
-        [rfReplaceAll]));
-
-    if IsLazarusInput then
-      InputFiles := EnumerateInputFiles(SourcePath, True, nil, CompilerOptions,
-        LazarusConfiguration.SourceFiles, LazarusConfiguration.PackageFiles)
-    else
-      InputFiles := EnumerateInputFiles(SourcePath, False, DiscoveryOptions,
-        CompilerOptions, nil, nil);
-    if ConfigSource <> '' then
-      InputFiles.Add(StringReplace(ConfigSource, '\', '/', [rfReplaceAll]));
-    try
-      Fingerprint := ComputeBuildFingerprint(ConfigText, InputFiles,
-        ThirdPartyAssetFingerprint);
-    finally
-      InputFiles.Free;
-    end;
-
-    ManifestExisted := FileExists(ManifestFilePath(OutputPath));
-    OldManifest := ReadManifest(OutputPath);
-    if ManifestExisted and not Assigned(OldManifest) then
-      WriteLn(StdErr, 'pasweave: warning: manifest.json is unreadable or ' +
-        'invalid; rebuilding from scratch');
-    if (not CleanBuild) and Assigned(OldManifest) and
-      (OldManifest.InputFingerprint = Fingerprint) and
-      ManifestOutputsPresent(OldManifest, OutputPath) then
-    begin
-      WriteLn('[up-to-date] output already matches current inputs');
-      WriteLn('Generated ', OldManifest.SymbolCount, ' symbols from ',
-        OldManifest.UnitCount, ' of ', OldManifest.AttemptedCount,
-        ' units, with ', OldManifest.WarningCount, ' warnings and ',
-        OldManifest.ErrorCount, ' errors.');
-      WriteLn('Wrote ', ManifestFilePath(OutputPath), ' (unchanged)');
-      if Verbose then
-        WriteLn('elapsed=', MonotonicMilliseconds - StartTick, ' ms; ' +
-          'peak-heap=', PeakHeapBytes, ' bytes');
-      Result := 0;
-      if (OldManifest.ErrorCount > 0) or
-        ((FailureSeverity = dsWarning) and (OldManifest.WarningCount > 0)) then
-        Result := 1;
-      SkipBuild := True;
-    end
-    else
-    begin
-      ResetPeakHeap;
-      BeginOutputLedger;
-      if IsLazarusInput then
-        Project := BuildProjectFromFiles(LazarusConfiguration.SourceRoot,
-          ProjectName, LazarusConfiguration.SourceFiles, AttemptedCount,
-          CommentStyles, CompilerOptions)
-      else
-        Project := BuildProject(SourcePath, ProjectName, AttemptedCount,
-          CommentStyles, DiscoveryOptions, CompilerOptions);
-      SamplePeakHeap;
-    end;
-  end;
-
-  function RenderAndReport: Integer;
-  var
-    I: Integer;
-  begin
-    if not TryConfigureSourceLinks(Project, RepositoryURL, SourceLinkTemplate,
-      SourceLinkError) then
-      raise EPasWeaveInputError.Create(SourceLinkError);
-    if HasProjectMark then
-      Project.ProjectMark := ProjectMark;
-    if HasThemeAccent then
-      Project.ThemeAccent := ThemeAccent;
-    if HasThemeAccentAlt then
-      Project.ThemeAccentAlt := ThemeAccentAlt;
-    if HasThemeFont then
-      Project.ThemeFont := ThemeFont;
-    Project.ConfigurationSource := ConfigSource;
-    Project.ConfigurationText := ConfigText;
-    if ConfigSource <> '' then
-      WriteLn('Using configuration ', ConfigSource);
-    if HasMinimumCoverage then
-      AddDocumentationCoverageDiagnostic(Project, MinimumCoverage);
-    OutputFile := IncludeTrailingPathDelimiter(OutputPath) + 'api-model.json';
-    WriteProjectJSON(Project, OutputFile);
-    DiagnosticOutputFile := IncludeTrailingPathDelimiter(OutputPath) +
-      'diagnostics.json';
-    WriteDiagnosticsJSON(Project, DiagnosticOutputFile);
-    MarkdownOutputPath := IncludeTrailingPathDelimiter(OutputPath) +
-      'markdown';
-    WriteMarkdownDocumentation(Project, MarkdownOutputPath);
-    HTMLOutputPath := IncludeTrailingPathDelimiter(OutputPath) + 'html';
-    WriteHTMLDocumentation(Project, HTMLOutputPath);
-
-    for I := 0 to Project.Units.Count - 1 do
-    begin
-      UnitModel := TDocUnit(Project.Units[I]);
-      WriteLn('[ok]    ', UnitModel.SourceFilename, '  ',
-        UnitModel.Symbols.Count, ' symbols');
-    end;
-    for I := 0 to Project.Errors.Count - 1 do
-    begin
-      Diagnostic := TDiagnostic(Project.Errors[I]);
-      PrintDiagnostic(Diagnostic, Verbose);
-    end;
-    for I := 0 to Project.Warnings.Count - 1 do
-    begin
-      Diagnostic := TDiagnostic(Project.Warnings[I]);
-      PrintDiagnostic(Diagnostic, Verbose);
-    end;
-
-    ParsedCount := Project.Units.Count;
-    WriteLn;
-    WriteLn('Generated ', Project.SymbolCount, ' symbols from ', ParsedCount,
-      ' of ', AttemptedCount, ' units, with ', Project.Warnings.Count,
-      ' warnings and ', Project.Errors.Count, ' errors.');
-    WriteLn('Wrote ', OutputFile);
-    WriteLn('Wrote ', DiagnosticOutputFile);
-    WriteLn('Wrote ', IncludeTrailingPathDelimiter(MarkdownOutputPath),
-      'index.md and ', Project.Units.Count, ' unit pages');
-    WriteLn('Wrote ', IncludeTrailingPathDelimiter(HTMLOutputPath),
-      'index.html, search assets, and ', Project.Units.Count, ' unit pages');
-
-    NewManifest := BuildManifestFromLedger;
-    try
-      NewPaths := LedgerPaths(OutputPath);
-      try
-        RemoveStaleOutputs(OutputPath, OldManifest, NewPaths);
-      finally
-        NewPaths.Free;
-      end;
-      WriteManifest(OutputPath, NewManifest);
-    finally
-      NewManifest.Free;
-    end;
-    WriteLn('Wrote ', ManifestFilePath(OutputPath));
-
-    SamplePeakHeap;
-    if Verbose then
-      WriteLn('elapsed=', MonotonicMilliseconds - StartTick, ' ms; ' +
-        'peak-heap=', PeakHeapBytes, ' bytes');
-
-    if HasDiagnosticsAtOrAbove(Project, FailureSeverity) then
-      Result := 1
-    else
-      Result := 0;
-  end;
-
 begin
-  SourcePath := '';
-  OutputPath := 'build/docs';
-  ProjectName := '';
-  ProjectNameExplicit := False;
-  BuildMode := '';
-  Verbose := False;
-  FailureSeverity := dsError;
-  HasMinimumCoverage := False;
-  MinimumCoverage := 0;
-  RepositoryURL := '';
-  SourceLinkTemplate := '';
-  ProjectMark := '';
-  ThemeAccent := '';
-  ThemeAccentAlt := '';
-  ThemeFont := '';
-  HasProjectMark := False;
-  HasThemeAccent := False;
-  HasThemeAccentAlt := False;
-  HasThemeFont := False;
-  CleanBuild := False;
-  SkipBuild := False;
-  Project := nil;
-  OldManifest := nil;
-  StartTick := MonotonicMilliseconds;
-  CommentStyles := DefaultDocumentationCommentStyles;
-  DiscoveryOptions := TSourceDiscoveryOptions.Create;
-  CompilerOptions := TCompilerOptions.Create;
-  PackagePaths := TStringList.Create;
-  LazarusConfiguration := nil;
-  ParseHandled := False;
+  if not TryConfigureSourceLinks(Project, Options.RepositoryURL,
+    Options.SourceLinkTemplate, SourceLinkError) then
+    raise EPasWeaveInputError.Create(SourceLinkError);
+  if Options.HasProjectMark then
+    Project.ProjectMark := Options.ProjectMark;
+  if Options.HasThemeAccent then
+    Project.ThemeAccent := Options.ThemeAccent;
+  if Options.HasThemeAccentAlt then
+    Project.ThemeAccentAlt := Options.ThemeAccentAlt;
+  if Options.HasThemeFont then
+    Project.ThemeFont := Options.ThemeFont;
+  Project.ConfigurationSource := Options.ConfigSource;
+  Project.ConfigurationText := ConfigText;
+  if Options.ConfigSource <> '' then
+    WriteLn('Using configuration ', Options.ConfigSource);
+  if Options.HasMinimumCoverage then
+    AddDocumentationCoverageDiagnostic(Project, Options.MinimumCoverage);
+  OutputFile := IncludeTrailingPathDelimiter(Options.OutputPath) + 'api-model.json';
+  WriteProjectJSON(Project, OutputFile);
+  DiagnosticOutputFile := IncludeTrailingPathDelimiter(Options.OutputPath) +
+    'diagnostics.json';
+  WriteDiagnosticsJSON(Project, DiagnosticOutputFile);
+  MarkdownOutputPath := IncludeTrailingPathDelimiter(Options.OutputPath) +
+    'markdown';
+  WriteMarkdownDocumentation(Project, MarkdownOutputPath);
+  HTMLOutputPath := IncludeTrailingPathDelimiter(Options.OutputPath) + 'html';
+  WriteHTMLDocumentation(Project, HTMLOutputPath);
+
+  for I := 0 to Project.Units.Count - 1 do
+  begin
+    UnitModel := TDocUnit(Project.Units[I]);
+    WriteLn('[ok]    ', UnitModel.SourceFilename, '  ',
+      UnitModel.Symbols.Count, ' symbols');
+  end;
+  for I := 0 to Project.Errors.Count - 1 do
+  begin
+    Diagnostic := TDiagnostic(Project.Errors[I]);
+    PrintDiagnostic(Diagnostic, Options.Verbose);
+  end;
+  for I := 0 to Project.Warnings.Count - 1 do
+  begin
+    Diagnostic := TDiagnostic(Project.Warnings[I]);
+    PrintDiagnostic(Diagnostic, Options.Verbose);
+  end;
+
+  ParsedCount := Project.Units.Count;
+  WriteLn;
+  WriteLn('Generated ', Project.SymbolCount, ' symbols from ', ParsedCount,
+    ' of ', AttemptedCount, ' units, with ', Project.Warnings.Count,
+    ' warnings and ', Project.Errors.Count, ' errors.');
+  WriteLn('Wrote ', OutputFile);
+  WriteLn('Wrote ', DiagnosticOutputFile);
+  WriteLn('Wrote ', IncludeTrailingPathDelimiter(MarkdownOutputPath),
+    'index.md and ', Project.Units.Count, ' unit pages');
+  WriteLn('Wrote ', IncludeTrailingPathDelimiter(HTMLOutputPath),
+    'index.html, search assets, and ', Project.Units.Count, ' unit pages');
+
+  NewManifest := BuildManifestFromLedger;
   try
-    ScanConfigOption;
-    if (ConfigFilename <> '') and not HelpRequestedOnCommandLine then
-    begin
-      Config := LoadProjectConfig(ConfigFilename);
-      try
-        ApplyProjectConfig;
-      finally
-        Config.Free;
-        Config := nil;
-      end;
+    NewPaths := LedgerPaths(Options.OutputPath);
+    try
+      RemoveStaleOutputs(Options.OutputPath, OldManifest, NewPaths);
+    finally
+      NewPaths.Free;
     end;
-    ParseCommandLine;
-    if ParseHandled then
-      Exit(0);
-    ExecuteBuild;
-    if SkipBuild then
-      Exit;
-    Result := RenderAndReport;
+    WriteManifest(Options.OutputPath, NewManifest);
   finally
-    Project.Free;
-    OldManifest.Free;
-    LazarusConfiguration.Free;
-    PackagePaths.Free;
-    CompilerOptions.Free;
-    DiscoveryOptions.Free;
+    NewManifest.Free;
+  end;
+  WriteLn('Wrote ', ManifestFilePath(Options.OutputPath));
+
+  SamplePeakHeap;
+  if Options.Verbose then
+    WriteLn('elapsed=', MonotonicMilliseconds - StartTick, ' ms; ' +
+      'peak-heap=', PeakHeapBytes, ' bytes');
+
+  if HasDiagnosticsAtOrAbove(Project, Options.FailureSeverity) then
+    Result := 1
+  else
+    Result := 0;
+end;
+
+function TBuildPipeline.Run: Integer;
+var
+  CachedExitCode: Integer;
+begin
+  PrepareInput;
+  BuildConfigurationText;
+  ComputeFingerprint;
+  if TryUseCachedOutput(CachedExitCode) then
+    Exit(CachedExitCode);
+  BuildProjectModel;
+  Result := RenderAndReport;
+end;
+
+function RunBuild: Integer;
+var
+  Options: TBuildOptions;
+  Pipeline: TBuildPipeline;
+  StartTick: QWord;
+begin
+  StartTick := MonotonicMilliseconds;
+  Options := TBuildOptions.Create;
+  try
+    if Options.LoadFromCommandLine then
+    begin
+      PrintUsage;
+      Exit(0);
+    end;
+    Pipeline := TBuildPipeline.Create(Options, StartTick);
+    try
+      Result := Pipeline.Run;
+    finally
+      Pipeline.Free;
+    end;
+  finally
+    Options.Free;
   end;
 end;
 

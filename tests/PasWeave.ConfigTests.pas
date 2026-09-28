@@ -145,6 +145,25 @@ begin
   ExpectRejected('unknown-nested.json',
     '{"version": 1, "project": {"naem": "x"}}',
     'unknown configuration key: project.naem');
+  ExpectRejected('wrong-case-root.json',
+    '{"version": 1, "Source": "src"}',
+    'unknown configuration key: Source');
+  ExpectRejected('wrong-case-nested.json',
+    '{"version": 1, "coverage": {"Minimum": 90}}',
+    'unknown configuration key: coverage.Minimum');
+  ExpectRejected('fractional-version.json', '{"version": 1.4}',
+    'version must be an integer');
+  ExpectRejected('overflow-version.json', '{"version": 4294967297}',
+    'version must be an integer');
+  ExpectRejected('fractional-coverage.json',
+    '{"version": 1, "coverage": {"minimum": 90.5}}',
+    'coverage.minimum must be an integer');
+  ExpectRejected('overflow-coverage.json',
+    '{"version": 1, "coverage": {"minimum": 4294967296}}',
+    'coverage.minimum must be an integer');
+  ExpectRejected('huge-coverage.json',
+    '{"version": 1, "coverage": {"minimum": 18446744073709551615}}',
+    'coverage.minimum must be an integer');
   ExpectRejected('wrong-type.json', '{"version": 1, "source": 5}',
     'wrong type: source');
   ExpectRejected('missing-version.json', '{"source": "src"}',

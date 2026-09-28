@@ -3,6 +3,10 @@
 Thanks for helping improve PasWeave. This guide covers the local workflow,
 the quality bar, and the documentation rules every change must follow.
 
+New to the codebase? Start with the [code walkthrough](docs/code-walkthrough.md).
+It follows one declaration through the build and maps common changes to the
+units and tests that own them.
+
 ## Prerequisites
 
 - Free Pascal 3.2.2 or newer with the `fcl-passrc` and `fcl-json` packages
@@ -59,19 +63,25 @@ the suite. After an intentional output change:
 
 ## Adding a CLI option
 
-1. Parse it in `src/cli/PasWeave.CLI.pas` and reject invalid values with
+1. Parse it in `src/cli/PasWeave.CLI.Options.pas` and reject invalid values with
    `EPasWeaveInputError` so the process exits 2.
 2. Include the option in the build fingerprint config so incremental builds
    invalidate when it changes.
-3. Add the option to the usage text and to the relevant guide in `docs/`.
-4. Add a `tests/test_cli.pas` case for the success and failure paths.
-5. Record it under `[Unreleased]` in `CHANGELOG.md`.
+3. If it belongs in `pasweave.json`, validate it in `PasWeave.Config` and apply
+   it before CLI overrides. Test defaults, configured values, explicit
+   overrides, and invalid input; config paths and CLI paths have different
+   bases (see [project configuration](docs/project-configuration.md)).
+4. Add the option to the usage text and to the relevant guide in `docs/`.
+5. Add a `tests/test_cli.pas` case for the success and failure paths.
+6. Record it under `[Unreleased]` in `CHANGELOG.md`.
 
 ## Documentation rules
 
-- Update `README.md`, the relevant `docs/` guide, `CHANGELOG.md`, and version
-  metadata in the same change. The milestone quality gate in `ROADMAP.md`
-  treats documentation as part of the change, not a follow-up.
+- Update the relevant `docs/` guide and `[Unreleased]` in `CHANGELOG.md` when
+  behavior changes; update `README.md` when its examples or overview change.
+  Version metadata changes when preparing a release, following the
+  [release procedure](docs/releasing.md). Documentation belongs in the same
+  change as the behavior it explains.
 - Prefer a link to the canonical guide over repeating an explanation that will
   drift. `docs/incremental-builds.md`, for example, is the canonical source for
   cache behavior.

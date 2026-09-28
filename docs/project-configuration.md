@@ -11,6 +11,27 @@ The file is declarative data only. It cannot run scripts, load plugins, fetch
 remote resources, or expand environment variables; those stay out of scope
 through `v1.0.0`.
 
+## Start with a working example
+
+Save this as `pasweave.json` in the repository root:
+
+~~~json
+{
+  "version": 1,
+  "source": "examples/documented-api",
+  "output": "build/configured-api",
+  "project": {"name": "My first API docs"}
+}
+~~~
+
+Run `build/bin/pasweave build --config=pasweave.json` (on Windows,
+`build\bin\pasweave.exe build --config=pasweave.json`), then open
+`build/configured-api/html/index.html`. The example documents all 8 public
+API symbols. For your own project, change `source` to your source directory.
+
+Configuration loading is explicit: PasWeave reads the file only when you
+pass `--config`.
+
 ## Precedence
 
 Values are applied in this order, lowest first:
@@ -27,6 +48,13 @@ rather than appending to it. `--no-recursive` overrides
 `discovery.recursive: true`, and `--visibility` overrides the configured
 policy.
 
+One positional input also overrides `source`, whether it appears before or
+after `--config`. A second positional input is an error. For example:
+
+~~~text
+pasweave build tests/fixtures/SimpleUnit.pas --config=pasweave.json
+~~~
+
 ## Paths
 
 Every path in the file is relative to the directory containing
@@ -37,13 +65,24 @@ Every path in the file is relative to the directory containing
 - `compiler.unitPaths`, `compiler.includePaths`, `compiler.packagePaths`.
 
 Absolute paths and parent traversal that escapes the configuration directory
-are rejected, so a committed configuration stays portable and cannot read or
-write outside the project.
+are rejected to keep committed paths portable. This validates path spelling;
+it is not a filesystem sandbox for symbolic links or referenced Pascal and
+Lazarus files. Command-line paths resolve from the working directory and are
+not subject to the configuration file's relative-path restriction.
+
+Discovery globs are relative to the **source directory**, not the configuration
+directory. With `"source": "src"`, use `"include": ["**"]` to select all source
+paths; `"include": ["src/**"]` would select a nested `src` directory instead.
 
 ## Schema (version 1)
 
-Only the listed keys are accepted at each level; unknown keys and wrong types
-are errors.
+Keys are case-sensitive at every level: use `source`, not `Source`, and
+`targetOs`, not `targetOS`. Unknown keys and wrong types are errors.
+`version` and `coverage.minimum` require integers; fractional and out-of-range
+numbers are rejected rather than rounded or truncated.
+
+This fuller example documents a directory. Add only the compiler search
+paths that exist in your project:
 
 ~~~json
 {
@@ -65,7 +104,7 @@ are errors.
   },
   "discovery": {
     "recursive": true,
-    "include": ["src/**"],
+    "include": ["**"],
     "exclude": ["generated/**", "vendor/**"]
   },
   "compiler": {
@@ -73,9 +112,7 @@ are errors.
     "includePaths": ["include"],
     "defines": ["USE_FAST_MATH"],
     "targetOs": "linux",
-    "targetCpu": "aarch64",
-    "buildMode": "Release",
-    "packagePaths": ["packages"]
+    "targetCpu": "aarch64"
   },
   "coverage": {
     "minimum": 90,
@@ -83,6 +120,26 @@ are errors.
   }
 }
 ~~~
+
+For a Lazarus input, use a separate configuration like this (adjust the file
+and package paths to your project):
+
+~~~json
+{
+  "version": 1,
+  "source": "Application.lpi",
+  "output": "build/docs",
+  "compiler": {
+    "buildMode": "Release",
+    "packagePaths": ["packages"]
+  }
+}
+~~~
+
+`compiler.buildMode` and `compiler.packagePaths` require an `.lpi` or `.lpk`
+input. Directory discovery settings (`recursive`, `include`, `exclude`) do
+not apply to Lazarus inputs; their project/package files supply the source
+list. See [Lazarus projects](lazarus-projects.md) for build-mode selection.
 
 | Key | Meaning |
 |---|---|

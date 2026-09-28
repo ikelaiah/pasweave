@@ -7,6 +7,30 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-09-28
+
+### Changed
+
+- Split build-option resolution from the build pipeline, with explicit
+  ownership of each build attempt's project, manifest, and Lazarus settings.
+  `RunBuild` now shows the command flow without embedding the parser and
+  renderer work.
+
+### Fixed
+
+- A positional source now overrides `source` from `pasweave.json`, regardless
+  of argument order; two positional sources remain an input error.
+- Configuration keys with incorrect capitalization now fail explicitly
+  instead of being accepted and ignored. Integer fields reject fractional
+  and overflowing values instead of rounding or truncating them.
+
+### Documentation
+
+- Added a contributor code walkthrough with the build flow, ownership rules,
+  change locations, and test guidance.
+- Added a runnable starter configuration, separated directory and Lazarus
+  examples, and clarified glob roots, path restrictions, and CLI precedence.
+
 ## [0.8.0] - 2026-09-19
 
 ### Added
@@ -569,7 +593,8 @@ pipeline and a portable Windows release.
 - Verified the portable executable in isolation, including all 67 extracted
   third-party assets byte-for-byte.
 
-[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/ikelaiah/pasweave/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/ikelaiah/pasweave/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ikelaiah/pasweave/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/ikelaiah/pasweave/compare/v0.5.6...v0.6.0

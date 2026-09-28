@@ -17,7 +17,7 @@ uses
 const
   /// Supported `version` value in `pasweave.json`.
   ProjectConfigVersion = 1;
-  /// Default configuration filename used with `--config` discovery.
+  /// Conventional configuration filename; loading requires explicit `--config`.
   ProjectConfigFilename = 'pasweave.json';
 
 type
@@ -123,7 +123,7 @@ begin
   begin
     Allowed := False;
     for J := Low(AAllowed) to High(AAllowed) do
-      if SameText(AObject.Names[I], AAllowed[J]) then
+      if AObject.Names[I] = AAllowed[J] then
       begin
         Allowed := True;
         Break;
@@ -183,6 +183,7 @@ function OptionalInteger(AObject: TJSONObject; const AKey, APath: string;
   out AValue: Integer): Boolean;
 var
   Item: TJSONData;
+  ParsedValue: Int64;
 begin
   AValue := 0;
   Item := AObject.Find(AKey);
@@ -190,7 +191,12 @@ begin
   if not Result then
     Exit;
   ExpectKind(Item, jkInteger, KeyPath(APath, AKey));
-  AValue := Item.AsInteger;
+  { AsInteger can round fractional JSON numbers or narrow large integers.
+    Parse the JSON spelling to reject both before schema range checks. }
+  if not TryStrToInt64(Item.AsJSON, ParsedValue) or
+    (ParsedValue < Low(Integer)) or (ParsedValue > High(Integer)) then
+    Fail(KeyPath(APath, AKey) + ' must be an integer in the supported range');
+  AValue := ParsedValue;
 end;
 
 procedure AddStringArray(AObject: TJSONObject; const AKey, APath: string;

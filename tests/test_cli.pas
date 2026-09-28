@@ -143,6 +143,12 @@ begin
   ExitCode := RunCli([], StdOut, StdErr);
   Expect('no arguments should print usage and exit 0', ExitCode = 0);
   Expect('no arguments should print usage', Pos('pasweave build', StdOut) > 0);
+
+  ExitCode := RunCli(['build', '--config=missing-pasweave.json', '--help'],
+    StdOut, StdErr);
+  Expect('build help should exit 0 without loading configuration',
+    ExitCode = 0);
+  Expect('build help should print usage', Pos('pasweave build', StdOut) > 0);
 end;
 
 procedure CheckUsageErrors;
@@ -237,6 +243,13 @@ begin
   Expect('a coverage miss should emit PW411', Pos('PW411', StdOut) > 0);
 
   ExitCode := RunCli(['build', SimpleFixture, '--output',
+    CoverageOutputDirectory, '--min-documentation-coverage=100'],
+    StdOut, StdErr);
+  Expect('a cached coverage miss should still fail', ExitCode = 1);
+  Expect('a cached coverage miss should report up-to-date',
+    Pos('[up-to-date]', StdOut) > 0);
+
+  ExitCode := RunCli(['build', SimpleFixture, '--output',
     CoverageOutputDirectory, '--min-documentation-coverage=0'],
     StdOut, StdErr);
   Expect('meeting the coverage minimum should exit 0', ExitCode = 0);
@@ -316,6 +329,28 @@ begin
     '/docs/api-model.json'));
   Expect('explicit CLI values should override the configuration',
     Pos('CLI Override', ModelJSON) > 0);
+
+  ExitCode := RunCli(['build', SimpleFixture, '--config=' + ConfigFile],
+    StdOut, StdErr);
+  Expect('a positional source should override the configured source',
+    ExitCode = 0);
+  Expect('the overridden source should reach the generated pages',
+    FileExists(ProjectDirectory + '/docs/html/units/SimpleUnit.html'));
+  Expect('the configured source should no longer be rendered',
+    not FileExists(ProjectDirectory + '/docs/html/units/ConfigUnit.html'));
+
+  ExitCode := RunCli(['build', '--config=' + ConfigFile, SimpleFixture],
+    StdOut, StdErr);
+  Expect('source precedence should not depend on argument order',
+    ExitCode = 0);
+  Expect('the same source override should reuse the incremental build',
+    Pos('[up-to-date]', StdOut) > 0);
+
+  ExitCode := RunCli(['build', '--config=' + ConfigFile,
+    SimpleFixture, SimpleFixture], StdOut, StdErr);
+  Expect('two positional sources should still be rejected', ExitCode = 2);
+  Expect('duplicate sources should explain the problem',
+    Pos('only one source path', StdErr) > 0);
 
   WriteTextFile(ProjectDirectory + '/bad.json',
     '{"version": 1, "unknownKey": true}');
