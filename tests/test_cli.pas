@@ -503,7 +503,8 @@ const
   Page = Output + '/markdown/units/Overloads.md';
   Summary = '4 of 4 public API symbols documented across 1 unit';
 var
-  StdOut, StdErr, Content, HTML, Location: string;
+  StdOut, StdErr, Content, Location: string;
+  HTML, RebuiltHTML: UTF8String;
   ExitCode: Integer;
 
   procedure CheckSummary;
@@ -525,9 +526,9 @@ begin
     (Pos('<a id="symbol-overloads-show-', Content) > 0) and
     (Pos('#### Parameters', Content) > 0));
   Location := StringReplace(GetCurrentDir, '\', '/', [rfReplaceAll]);
-  HTML := string(ReadUTF8File(Output + '/html/index.html'));
+  HTML := ReadUTF8File(Output + '/html/index.html');
   Expect('checkout paths should stay out of published output and configuration',
-    (Pos(Location, HTML) = 0) and
+    (Pos(UTF8String(Location), HTML) = 0) and
     (Pos(Location, string(ReadUTF8File(Output + '/markdown/index.md'))) = 0) and
     (Pos(Location, string(ReadUTF8File(Output + '/api-model.json'))) = 0));
   Expect('show the unit introduction in both indexes',
@@ -556,8 +557,12 @@ begin
   Expect('nest authored headings and use compact metadata labels',
     (Pos('#### Example - `Overloads.Show`', Content) > 0) and
     (Pos('**Parameters**', Content) > 0));
+  { Keep both byte strings in UTF-8. Converting through the Windows ANSI
+    code page changes characters such as the ellipsis in the search box. }
+  RebuiltHTML := ReadUTF8File(Output + '/html/index.html');
   Expect('HTML must be independent of the Markdown target',
-    HTML = string(ReadUTF8File(Output + '/html/index.html')));
+    (Length(HTML) = Length(RebuiltHTML)) and
+    (CompareByte(HTML[1], RebuiltHTML[1], Length(HTML)) = 0));
   ExitCode := RunCli(['build', Source, '--markdown-target=unknown'],
     StdOut, StdErr);
   Expect('unknown Markdown targets should fail clearly', (ExitCode = 2) and
