@@ -58,6 +58,11 @@ procedure SetRenderVisibilityPolicy(APolicy: TRenderVisibilityPolicy);
 { Returns the active visibility policy. }
 function RenderVisibilityPolicy: TRenderVisibilityPolicy;
 function SortedSymbols(AUnit: TDocUnit; AKinds: TSymbolKinds): TStringList;
+(*
+  Extracts a short introduction for both project indexes.
+
+  @param AUnit Unit whose opening comment supplies the prose.
+*)
 function UnitSummary(AUnit: TDocUnit): string;
 function UnitSymbol(AUnit: TDocUnit): TDocSymbol;
 function IndexedSymbolCount(AUnit: TDocUnit): Integer;

@@ -15,16 +15,49 @@ type
   private
     FSymbols: TStringList;
   public
+    (*
+      Builds the destination map in deterministic symbol order.
+
+      @param AProject Project whose visible API will be exported.
+    *)
     constructor Create(AProject: TDocProject);
     destructor Destroy; override;
+    (*
+      Formats a symbol heading, numbering collisions within the same unit.
+
+      @param ASymbol Visible symbol from the mapped project.
+    *)
     function Title(ASymbol: TDocSymbol): string;
+    (*
+      Looks up the fragment without the leading hash.
+
+      @param ASymbol Link target from the project model.
+      @returns An empty string for units or symbols outside the export.
+    *)
     function Anchor(ASymbol: TDocSymbol): string;
   end;
 
+(*
+  Renders a resolved see-also reference or the original text as inline code.
+
+  @param AProject Project containing the target.
+  @param ACurrentUnit Unit where the reference appears.
+  @param ADirective Parsed see-also directive.
+  @param AHeadings Optional DocSprout destination map.
+*)
 function RenderMarkdownSeeLink(AProject: TDocProject; ACurrentUnit: TDocUnit;
   ADirective: TDocDirective; AHeadings: TDocSproutHeadings = nil): UTF8String;
 function RenderHTMLSeeLink(AProject: TDocProject; ACurrentUnit: TDocUnit;
   ADirective: TDocDirective): UTF8String;
+(*
+  Links a symbol to its unit and fragment in the selected Markdown format.
+
+  @param AProject Project containing the target.
+  @param ACurrentUnit Unit where the link appears.
+  @param ATargetSymbolID Stable ID of the referenced declaration.
+  @param ADisplayName Link text to display.
+  @param AHeadings Optional DocSprout destination map.
+*)
 function RenderMarkdownSymbolLink(AProject: TDocProject;
   ACurrentUnit: TDocUnit; const ATargetSymbolID,
   ADisplayName: string; AHeadings: TDocSproutHeadings = nil): UTF8String;
@@ -67,7 +100,7 @@ begin
   FSymbols.OwnsObjects := True;
   FSymbols.Sorted := True;
   FSymbols.CaseSensitive := True;
-  Used := TStringList.Create;
+  Used := TOrdinalStringList.Create;
   try
     Used.Sorted := True;
     for I := 0 to AProject.Units.Count - 1 do

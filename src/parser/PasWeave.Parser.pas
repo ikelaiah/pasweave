@@ -51,6 +51,13 @@ type
     property Recursive: Boolean read FRecursive write FRecursive;
   end;
 
+(*
+  Checks for an eligible unit after shallow discovery returned no files.
+  Stops at the first match and leaves the configured recursion setting alone.
+
+  @param APath Directory searched by the original command.
+  @param AOptions Include and exclude patterns to apply during the probe.
+*)
 function HasNestedSources(const APath: string;
   AOptions: TSourceDiscoveryOptions): Boolean;
 

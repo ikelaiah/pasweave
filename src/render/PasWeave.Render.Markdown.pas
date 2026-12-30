@@ -17,7 +17,13 @@ function RenderMarkdownIndex(AProject: TDocProject): UTF8String;
 { Renders one unit page with symbols, documentation, and source links. }
 function RenderMarkdownUnit(AProject: TDocProject;
   AUnit: TDocUnit): UTF8String;
-{ Writes the Markdown index and unit pages under `AOutputDirectory`. }
+(*
+  Writes the index, unit pages and any diagnostic report.
+
+  @param AProject Parsed documentation model.
+  @param AOutputDirectory Root directory for the Markdown tree.
+  @param ADocSprout Use heading-based links and compact metadata labels.
+*)
 procedure WriteMarkdownDocumentation(AProject: TDocProject;
   const AOutputDirectory: string; ADocSprout: Boolean = False);
 
@@ -25,7 +31,8 @@ implementation
 
 uses
   Classes, SysUtils, PasWeave.Diagnostics, PasWeave.Render.Support,
-  PasWeave.Markdown.Fences, PasWeave.Render.Links, PasWeave.SourceLinks, PasWeave.Output;
+  PasWeave.Markdown.Fences, PasWeave.Render.Links, PasWeave.SourceLinks,
+  PasWeave.Output;
 
 function EscapeTableCell(const AText: string): UTF8String;
 begin

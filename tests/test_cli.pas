@@ -546,11 +546,15 @@ begin
   Expect('changing the Markdown target should force a rebuild',
     Pos('[up-to-date]', StdOut) = 0);
   Content := string(ReadUTF8File(Page));
-  Expect('DocSprout should disambiguate overloads and normalized names',
-    (Pos('<a id=', Content) = 0) and
-    (Pos('### `Overloads.Show` (2)', Content) > 0) and
-    (Pos('[`Show_Text`](#overloadsshowtext-2)', Content) > 0) and
-    (Pos('[`ShowText`](#overloadsshowtext)', Content) > 0));
+  Expect('DocSprout should omit raw HTML anchors', Pos('<a id=', Content) = 0);
+  Expect('DocSprout should number the second overload',
+    Pos('### `Overloads.Show` (2)', Content) > 0);
+  Expect('DocSprout should link Show_Text to the second normalized heading. ' +
+    'Generated links: ' + StringReplace(Copy(Content, Pos('**See also**', Content),
+    MaxInt), #10, ' ', [rfReplaceAll]),
+    Pos('[`Show_Text`](#overloadsshowtext-2)', Content) > 0);
+  Expect('DocSprout should link ShowText to the first normalized heading',
+    Pos('[`ShowText`](#overloadsshowtext)', Content) > 0);
   Expect('nest authored headings and use compact metadata labels',
     (Pos('#### Example - `Overloads.Show`', Content) > 0) and
     (Pos('**Parameters**', Content) > 0));
