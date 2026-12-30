@@ -6,8 +6,7 @@
 > equations, diagrams, and interface inheritance.
 
 The example uses `{ ... }` for short descriptions and `(* ... *)` for
-longer notes and directives. Both are enabled by default in the source build.
-With the released v0.8.2 binary, add `--doc-comments=brace,paren`.
+longer notes and directives. Both are enabled by default from v0.9.0 onward.
 
 Build PasWeave from the repository root, then generate the example site:
 

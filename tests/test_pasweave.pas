@@ -1021,7 +1021,7 @@ var
   StyleProject: TDocProject;
   TypeRelationship: TDocTypeRelationship;
 begin
-  Check(PasWeaveVersion = '0.8.2',
+  Check(PasWeaveVersion = '0.9.0',
     'the tested application version should be explicit');
   Check(TryParseDocumentationCommentStyles('slash, brace,paren',
     CommentStyles), 'combined documentation comment styles should parse');

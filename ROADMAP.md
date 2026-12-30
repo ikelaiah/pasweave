@@ -1,6 +1,6 @@
 # PasWeave roadmap
 
-PasWeave is on `v0.8.2` and is preparing `v0.9.0`. The parser-to-site
+PasWeave is on `v0.9.0`. The parser-to-site
 pipeline works; the path to `v1.0.0` is about making that pipeline understand
 real project builds, improving author feedback and navigation, scaling it
 safely, and then freezing the public contracts.
@@ -433,7 +433,16 @@ Exit criteria:
 - Include the effective normalized configuration in diagnostics or model
   metadata so a build can be reproduced.
 
-## `v0.9.0` — Portability and ecosystem validation
+## `v0.9.0` — Pascal block comments and inspection
+
+PasWeave reads standalone `{ ... }` and `(* ... *)` blocks by default.
+The read-only `inspect` command helps maintainers review an existing library
+before publishing. See the [upgrade notes](docs/release-notes/RELEASE_NOTE_v0.9.0.md)
+and [comment guide](docs/documentation-comments.md).
+
+## `v0.9.x` — Portability and ecosystem validation
+
+The following goals remain open for the rest of the v0.9 release series.
 
 **Outcome:** PasWeave has an evidence-backed support matrix and is tested
 outside its original Windows development path.

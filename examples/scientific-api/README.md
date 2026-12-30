@@ -9,8 +9,7 @@ documentation covers vector geometry, Gaussian densities, numerical methods,
 descriptive statistics, softmax, and Shannon entropy with inline and display
 mathematics. The `AngleBetween` block in [Scientific.Core](Scientific.Core.pas)
 includes a worked example and explains the zero-vector case. Both Pascal
-block styles work by default in the source build. With the released v0.8.2
-binary, add `--doc-comments=brace,paren` to the documentation command.
+block styles work by default from v0.9.0 onward.
 
 Build and run the small console program from the repository root:
 

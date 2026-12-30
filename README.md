@@ -6,7 +6,7 @@
 [![Free Pascal](https://img.shields.io/badge/Free%20Pascal-3.2.2%2B-14b8a6)](docs/parser-integration.md)
 [![Lazarus](https://img.shields.io/badge/Lazarus-.lpi%20%7C%20.lpk-7c3aed)](docs/lazarus-projects.md)
 [![Windows](https://img.shields.io/badge/platform-Windows%20x86--64-2563eb)](docs/releasing.md)
-[![Version](https://img.shields.io/badge/version-0.8.2-635bff)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.0-635bff)](CHANGELOG.md)
 [![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-10b981)](https://github.com/ikelaiah/pasweave/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/ikelaiah/pasweave/pages.yml?branch=main&label=tests)](https://github.com/ikelaiah/pasweave/actions/workflows/pages.yml)
 [![Documentation](https://img.shields.io/badge/docs-live-0ea5e9)](https://ikelaiah.github.io/pasweave/)
@@ -25,7 +25,7 @@ network connection, or registry changes.
 
 [View the live showcase](https://ikelaiah.github.io/pasweave/) ·
 [Download for Windows](https://github.com/ikelaiah/pasweave/releases) ·
-[Read the v0.8.2 release notes](docs/release-notes/RELEASE_NOTE_v0.8.2.md)
+[Read the v0.9.0 release notes](docs/release-notes/RELEASE_NOTE_v0.9.0.md)
 
 > **Project status:** PasWeave is pre-release software. It targets Free Pascal
 > and `{$mode objfpc}` first; see [scope and limitations](#scope-and-limitations)
@@ -45,10 +45,10 @@ Choose a starting point:
 
 ## 🚀 Quick start
 
-> **Upgrading from v0.8.2** — Source builds now read `{ ... }` and `(* ... *)`
+> **Upgrading from v0.8.2** — PasWeave now reads `{ ... }` and `(* ... *)`
 > by default. Pass `--doc-comments=slash` to keep the old `///` behaviour.
-> With the released v0.8.2 executable, pass `--doc-comments=brace,paren`
-> to try the new convention. The inspection command requires the newer source build.
+> Run `pasweave inspect src --verbose` to review which comments could appear
+> in your documentation before you publish.
 
 **Prerequisites:** none for the portable Windows release. To compile from
 source you need Free Pascal 3.2.2+, `fcl-passrc`, `fcl-json`, and `make`
@@ -340,7 +340,7 @@ Supported platforms: portable releases target Windows x86-64 (see
 [download integrity](#-download-integrity)). Source builds are compiled and
 tested with FPC 3.2.2 on Windows and Ubuntu; the full fixture suite and the CLI
 suite run on both hosts in CI. Broader compiler-version and platform coverage
-is tracked in [roadmap v0.9.0](ROADMAP.md).
+is tracked in [the v0.9.x roadmap](ROADMAP.md).
 
 ## 🆘 Troubleshooting
 
