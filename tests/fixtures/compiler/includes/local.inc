@@ -1,2 +1,2 @@
-/// Documentation stored beside the source unit.
+{ Documentation stored beside the source unit. }
 procedure LocalIncluded;

@@ -1,6 +1,6 @@
 # PasWeave roadmap
 
-PasWeave is on `v0.8.2` and is preparing `v0.9.0`. The parser-to-site
+PasWeave is on `v0.9.0`. The parser-to-site
 pipeline works; the path to `v1.0.0` is about making that pipeline understand
 real project builds, improving author feedback and navigation, scaling it
 safely, and then freezing the public contracts.
@@ -19,9 +19,9 @@ PasWeave accepts exactly three source forms for API documentation:
 
 | CLI name | Accepted source form | Default |
 |---|---|---:|
-| `slash` | Consecutive `///` lines | Yes |
-| `brace` | Standalone `{ ... }` blocks | No |
-| `paren` | Standalone `(* ... *)` blocks | No |
+| `brace` | Standalone `{ ... }` blocks | Yes |
+| `paren` | Standalone `(* ... *)` blocks | Yes |
+| `slash` | Consecutive `///` lines | No |
 
 `--doc-comments=all` is only shorthand for `slash,brace,paren`. The accepted
 syntax set is closed through `v1.0.0`; adding more comment dialects is not part
@@ -30,8 +30,9 @@ of this roadmap.
 The association rules remain deliberately conservative:
 
 - `slash` never includes ordinary `//` comments.
-- `brace` and `paren` are opt-in because ordinary Pascal block comments can
-  contain implementation notes, section labels, or disabled code.
+- `brace` and `paren` are enabled by default. Use `pasweave inspect` to review
+  possible section labels, disabled declarations and unit license headers
+  before publishing. Explicit style selections always take precedence.
 - Enabled forms may be adjacent and are merged in source order.
 - A documentation group must directly precede an interface declaration; a
   blank line, disabled comment form, compiler directive, or other source token
@@ -432,7 +433,16 @@ Exit criteria:
 - Include the effective normalized configuration in diagnostics or model
   metadata so a build can be reproduced.
 
-## `v0.9.0` — Portability and ecosystem validation
+## `v0.9.0` — Pascal block comments and inspection
+
+PasWeave reads standalone `{ ... }` and `(* ... *)` blocks by default.
+The read-only `inspect` command helps maintainers review an existing library
+before publishing. See the [upgrade notes](docs/release-notes/RELEASE_NOTE_v0.9.0.md)
+and [comment guide](docs/documentation-comments.md).
+
+## `v0.9.x` — Portability and ecosystem validation
+
+The following goals remain open for the rest of the v0.9 release series.
 
 **Outcome:** PasWeave has an evidence-backed support matrix and is tested
 outside its original Windows development path.
@@ -487,7 +497,7 @@ machine-readable model.
 The release must satisfy all earlier milestone gates and additionally:
 
 - support exactly the documented `///`, `{ ... }`, and `(* ... *)` comment
-  forms with `///` as the safe default;
+  forms with `brace,paren` as the default;
 - carry no unresolved critical or data-loss defects;
 - pass the full fixture, golden-output, package-isolation, browser,
   accessibility, security, and corpus-validation suites;
@@ -510,4 +520,4 @@ No milestone is complete with code alone. Each release must:
   together;
 - run the complete automated suite and the relevant real-project audits;
 - document new limitations and diagnostics instead of hiding them; and
-- leave direct file input and the default `///` workflow working end to end.
+- verify direct file input, default Pascal blocks and explicit `///` end to end.

@@ -1,7 +1,9 @@
-/// Defines the core API for the documented PasWeave example.
-///
-/// Every renderable declaration in this unit uses PasWeave's explicit `///`
-/// documentation marker.
+(*
+  Defines the core API for the documented PasWeave example.
+
+  Short summaries use braces and longer explanations use parenthesis-star
+  blocks. Both work with the default settings.
+*)
 unit Demo.Core;
 
 {$mode objfpc}{$H+}{$J+}
@@ -9,28 +11,32 @@ unit Demo.Core;
 interface
 
 type
-  /// Selects the punctuation used in a generated greeting.
+  { Selects the punctuation used in a generated greeting. }
   TGreetingStyle = (gsFriendly, gsExcited);
 
-  /// Creates greetings for callers.
+  { Creates greetings for callers. }
   TGreeter = class
   public
-    /// Builds a greeting for one person.
-    ///
-    /// @param AName Name to include in the greeting.
-    /// @param AStyle Punctuation style for the result.
-    /// @returns A friendly greeting containing `AName`.
+    (*
+      Builds a greeting for one person.
+
+      @param AName Name to include in the greeting.
+      @param AStyle Punctuation style for the result.
+      @returns A friendly greeting containing `AName`.
+    *)
     function GreetingFor(const AName: string;
       AStyle: TGreetingStyle = gsFriendly): string;
   end;
 
-/// Adds two integer values.
-///
-/// The operation is $A + B$.
-///
-/// @param A Left operand.
-/// @param B Right operand.
-/// @returns The sum of `A` and `B`.
+(*
+  Adds two integer values.
+
+  The operation is $A + B$.
+
+  @param A Left operand.
+  @param B Right operand.
+  @returns The sum of `A` and `B`.
+*)
 function Add(const A, B: Integer): Integer;
 
 implementation

@@ -1,10 +1,12 @@
-/// Loads and validates the versioned `pasweave.json` project configuration.
-///
-/// The configuration is strictly declarative: unknown keys, wrong types,
-/// unsupported versions, absolute paths, and parent traversal that escapes the
-/// configuration directory are rejected with a descriptive error. Relative
-/// paths are resolved against the configuration file's directory by the
-/// caller, so the effective configuration stays reproducible across machines.
+(*
+  Loads and validates the versioned `pasweave.json` project configuration.
+
+  The configuration is strictly declarative: unknown keys, wrong types,
+  unsupported versions, absolute paths, and parent traversal that escapes the
+  configuration directory are rejected with a descriptive error. Relative
+  paths are resolved against the configuration file's directory by the
+  caller, so the effective configuration stays reproducible across machines.
+*)
 unit PasWeave.Config;
 
 {$mode objfpc}{$H+}{$J+}
@@ -15,80 +17,82 @@ uses
   Classes, SysUtils, PasWeave.Comments, PasWeave.Diagnostics, PasWeave.Model;
 
 const
-  /// Supported `version` value in `pasweave.json`.
+  { Supported `version` value in `pasweave.json`. }
   ProjectConfigVersion = 1;
-  /// Conventional configuration filename; loading requires explicit `--config`.
+  { Conventional configuration filename; loading requires explicit `--config`. }
   ProjectConfigFilename = 'pasweave.json';
 
 type
-  /// Raised for any invalid, unreadable, or unsupported configuration.
+  { Raised for any invalid, unreadable, or unsupported configuration. }
   EProjectConfigError = class(Exception);
 
-  /// Parsed and validated `pasweave.json` contents.
+  { Parsed and validated `pasweave.json` contents. }
   TProjectConfig = class
   public
-    /// Absolute path of the loaded file.
+    { Absolute path of the loaded file. }
     Filename: string;
-    /// Directory used as the base for every relative path.
+    { Directory used as the base for every relative path. }
     Directory: string;
-    /// Relative source input (`source`).
+    { Relative source input (`source`). }
     SourcePath: string;
-    /// Relative output directory (`output`).
+    { Relative output directory (`output`). }
     OutputPath: string;
-    /// Project title (`project.name`).
+    { Project title (`project.name`). }
     ProjectName: string;
-    /// Header brand mark (`project.mark`).
+    { Header brand mark (`project.mark`). }
     ProjectMark: string;
-    /// Repository origin (`project.repositoryUrl`).
+    { Repository origin (`project.repositoryUrl`). }
     RepositoryURL: string;
-    /// Repository-relative line template (`project.sourceLinkTemplate`).
+    { Repository-relative line template (`project.sourceLinkTemplate`). }
     SourceLinkTemplate: string;
-    /// Primary accent color (`project.theme.accent`).
+    { Primary accent color (`project.theme.accent`). }
     ThemeAccent: string;
-    /// Secondary accent color (`project.theme.accent2`).
+    { Secondary accent color (`project.theme.accent2`). }
     ThemeAccentAlt: string;
-    /// Body font family (`project.theme.font`).
+    { Body font family (`project.theme.font`). }
     ThemeFont: string;
-    /// Documentation comment styles (`comments`); default `slash`.
+    { Documentation comment styles (`comments`); default `brace,paren`. }
     Comments: TDocumentationCommentStyles;
-    /// True when `comments` was present.
+    { True when `comments` was present. }
     HasComments: Boolean;
-    /// Declaration visibility policy (`visibility`).
+    { Declaration visibility policy (`visibility`). }
     Visibility: TRenderVisibilityPolicy;
-    /// Recursive discovery (`discovery.recursive`).
+    { Recursive discovery (`discovery.recursive`). }
     Recursive: Boolean;
-    /// Owned include/exclude globs (`discovery.include`/`exclude`).
+    { Owned include/exclude globs (`discovery.include`/`exclude`). }
     IncludePatterns: TStringList;
     ExcludePatterns: TStringList;
-    /// Owned compiler search paths and defines.
+    { Owned compiler search paths and defines. }
     UnitPaths: TStringList;
     IncludePaths: TStringList;
     Defines: TStringList;
     PackagePaths: TStringList;
-    /// Normalized target selection (`compiler.targetOs`/`targetCpu`).
+    { Normalized target selection (`compiler.targetOs`/`targetCpu`). }
     TargetOS: string;
     TargetCPU: string;
-    /// Lazarus build mode (`compiler.buildMode`).
+    { Lazarus build mode (`compiler.buildMode`). }
     BuildMode: string;
-    /// Documentation coverage minimum (`coverage.minimum`).
+    { Documentation coverage minimum (`coverage.minimum`). }
     MinimumCoverage: Integer;
-    /// True when `coverage.minimum` was present.
+    { True when `coverage.minimum` was present. }
     HasMinimumCoverage: Boolean;
-    /// Failure threshold (`coverage.failOn`); empty uses the default.
+    { Failure threshold (`coverage.failOn`); empty uses the default. }
     FailOn: string;
     constructor Create;
     destructor Destroy; override;
   end;
 
-/// Loads and validates one configuration file.
-///
-/// @param AFilename Path to `pasweave.json`.
-/// @returns An owned configuration; the caller frees it.
-/// @raises EProjectConfigError for unreadable files, invalid JSON, unknown
-///   keys, wrong types, unsupported versions, or unsafe paths.
+(*
+  Loads and validates one configuration file.
+
+  @param AFilename Path to `pasweave.json`.
+  @returns An owned configuration; the caller frees it.
+  @raises EProjectConfigError for unreadable files, invalid JSON, unknown
+    keys, wrong types, unsupported versions, or unsafe paths.
+*)
 function LoadProjectConfig(const AFilename: string): TProjectConfig;
 
-/// Stable lowercase name of a visibility policy.
+{ Stable lowercase name of a visibility policy. }
 function VisibilityPolicyName(APolicy: TRenderVisibilityPolicy): string;
 
 implementation

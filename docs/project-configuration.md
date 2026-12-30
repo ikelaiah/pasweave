@@ -36,7 +36,7 @@ pass `--config`.
 
 Values are applied in this order, lowest first:
 
-1. documented defaults (`comments: slash`, `visibility: public`, output
+1. documented defaults (`comments: brace,paren`, `visibility: public`, output
    `build/docs`, failure threshold `error`);
 2. the project configuration file;
 3. explicit command-line options.
@@ -89,7 +89,7 @@ paths that exist in your project:
   "version": 1,
   "source": "src",
   "output": "build/docs",
-  "comments": "slash",
+  "comments": "brace,paren",
   "visibility": "public",
   "project": {
     "name": "My API",
@@ -146,7 +146,7 @@ list. See [Lazarus projects](lazarus-projects.md) for build-mode selection.
 | `version` | Required; must be `1`. |
 | `source` | Input to document when no positional input is given. |
 | `output` | Output root; default `build/docs`. |
-| `comments` | Comment styles: `slash`, `brace`, `paren`, comma-separated, or `all`. |
+| `comments` | Defaults to `brace,paren`. Choose `brace`, `paren`, `slash`, a comma-separated set, or `all`. |
 | `visibility` | `public` (default) documents the public API only; `all` also documents private and strict-private declarations. |
 | `project.name` | Display title; otherwise derived from the input. |
 | `project.mark` | 1–4 character header mark. |

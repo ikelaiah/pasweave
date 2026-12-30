@@ -1,4 +1,4 @@
-/// Declaration supplied by the outer include.
+{ Declaration supplied by the outer include. }
 procedure OuterIncluded;
 
 {$I nested.inc}

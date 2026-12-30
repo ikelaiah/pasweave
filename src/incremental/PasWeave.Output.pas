@@ -1,7 +1,9 @@
-/// Owns the generated output tree: atomic file writes, the per-build
-/// ledger, and the deterministic manifest.
-///
-/// This is a leaf unit so renderers and the model never link the parser.
+(*
+  Owns the generated output tree: atomic file writes, the per-build
+  ledger, and the deterministic manifest.
+
+  This is a leaf unit so renderers and the model never link the parser.
+*)
 unit PasWeave.Output;
 
 {$mode objfpc}{$H+}{$J+}
@@ -14,115 +16,137 @@ uses
 
 
 const
-  /// Expected `schemaVersion` inside `manifest.json`.
+  { Expected `schemaVersion` inside `manifest.json`. }
   ManifestSchemaVersion = 1;
-  /// Manifest filename written at the output root.
+  { Manifest filename written at the output root. }
   ManifestFilename = 'manifest.json';
 
 type
-  /// One generated file recorded in the manifest.
+  { One generated file recorded in the manifest. }
   TManifestEntry = record
-    /// Output-relative path using `/` separators (for example `html/index.html`).
+    { Output-relative path using `/` separators (for example `html/index.html`). }
     Path: string;
-    /// Lowercase hex SHA-256 of the file content.
+    { Lowercase hex SHA-256 of the file content. }
     SHA256: string;
-    /// File size in bytes.
+    { File size in bytes. }
     Size: Int64;
   end;
 
-  /// Deterministic record of one completed build.
+  { Deterministic record of one completed build. }
   TManifest = class
   public
-    /// Manifest schema version.
+    { Manifest schema version. }
     SchemaVersion: Integer;
-    /// PasWeave version that produced this manifest.
+    { PasWeave version that produced this manifest. }
     PasWeaveVersion: string;
-    /// Fingerprint of every build-affecting input.
+    { Fingerprint of every build-affecting input. }
     InputFingerprint: string;
-    /// Number of parsed units.
+    { Number of parsed units. }
     UnitCount: Integer;
-    /// Number of documented symbols.
+    { Number of documented symbols. }
     SymbolCount: Integer;
-    /// Number of attempted units including failures.
+    { Number of attempted units including failures. }
     AttemptedCount: Integer;
-    /// Number of warnings in the completed build.
+    { Number of warnings in the completed build. }
     WarningCount: Integer;
-    /// Number of errors in the completed build.
+    { Number of errors in the completed build. }
     ErrorCount: Integer;
-    /// Generated files owned by PasWeave.
+    { Generated files owned by PasWeave. }
     Entries: array of TManifestEntry;
   end;
 
-/// Returns the full path to `manifest.json` inside an output directory.
-///
-/// @param AOutputDirectory Output root.
-/// @returns The manifest file path.
+(*
+  Returns the full path to `manifest.json` inside an output directory.
+
+  @param AOutputDirectory Output root.
+  @returns The manifest file path.
+*)
 function ManifestFilePath(const AOutputDirectory: string): string;
 
-/// Starts a fresh per-build ledger of generated files.
+{ Starts a fresh per-build ledger of generated files. }
 procedure BeginOutputLedger;
-/// Writes `AData` atomically and records it in the ledger.
-///
-/// @param AFilename Destination file.
-/// @param AData UTF-8 content to write.
-/// @returns Hex SHA-256 of the written content.
+(*
+  Writes `AData` atomically and records it in the ledger.
+
+  @param AFilename Destination file.
+  @param AData UTF-8 content to write.
+  @returns Hex SHA-256 of the written content.
+*)
 function WriteOutputFile(const AFilename: string;
   const AData: UTF8String): string;
-/// Copies `ASource` to `ADestination` atomically and records it.
-///
-/// @param ASource Existing file to copy.
-/// @param ADestination Destination file.
-/// @returns Hex SHA-256 of the copied content.
+(*
+  Copies `ASource` to `ADestination` atomically and records it.
+
+  @param ASource Existing file to copy.
+  @param ADestination Destination file.
+  @returns Hex SHA-256 of the copied content.
+*)
 function WriteOutputCopy(const ASource, ADestination: string): string;
-/// Returns ledger entries as output-relative `path + #1 + sha + #1 + size` rows.
-///
-/// @param AOutputDirectory Output root used to relativize paths.
-/// @returns Owned sorted list; caller frees it.
+(*
+  Returns ledger entries as output-relative `path + #1 + sha + #1 + size` rows.
+
+  @param AOutputDirectory Output root used to relativize paths.
+  @returns Owned sorted list; caller frees it.
+*)
 function LedgerEntries(const AOutputDirectory: string): TStringList;
-/// Returns only the output-relative paths from the current ledger.
-///
-/// @param AOutputDirectory Output root used to relativize paths.
-/// @returns Owned sorted list; caller frees it.
+(*
+  Returns only the output-relative paths from the current ledger.
+
+  @param AOutputDirectory Output root used to relativize paths.
+  @returns Owned sorted list; caller frees it.
+*)
 function LedgerPaths(const AOutputDirectory: string): TStringList;
 
-/// Writes `AData` through a temp file plus rename so readers never see half-written output.
-///
-/// @param AFilename Destination file.
-/// @param AData UTF-8 content to write.
+(*
+  Writes `AData` through a temp file plus rename so readers never see half-written output.
+
+  @param AFilename Destination file.
+  @param AData UTF-8 content to write.
+*)
 procedure WriteFileAtomic(const AFilename: string; const AData: UTF8String);
-/// Copies a file through a temp file plus rename.
-///
-/// @param ASource Existing file to copy.
-/// @param ADestination Destination file.
+(*
+  Copies a file through a temp file plus rename.
+
+  @param ASource Existing file to copy.
+  @param ADestination Destination file.
+*)
 procedure WriteFileAtomicCopy(const ASource, ADestination: string);
 
-/// Reads and validates a prior manifest, or returns `nil` when missing or invalid.
-///
-/// Corrupt manifests are recoverable: the caller rebuilds from scratch.
-///
-/// @param AOutputDirectory Output root.
-/// @returns Owned manifest, or `nil`.
+(*
+  Reads and validates a prior manifest, or returns `nil` when missing or invalid.
+
+  Corrupt manifests are recoverable: the caller rebuilds from scratch.
+
+  @param AOutputDirectory Output root.
+  @returns Owned manifest, or `nil`.
+*)
 function ReadManifest(const AOutputDirectory: string): TManifest;
-/// Returns True when every manifest-listed output exists with matching size.
-///
-/// @param AManifest Prior manifest to check.
-/// @param AOutputDirectory Output root.
-/// @returns True when an incremental skip is safe.
+(*
+  Returns True when every manifest-listed output exists with matching size.
+
+  @param AManifest Prior manifest to check.
+  @param AOutputDirectory Output root.
+  @returns True when an incremental skip is safe.
+*)
 function ManifestOutputsPresent(AManifest: TManifest;
   const AOutputDirectory: string): Boolean;
-/// Writes `AManifest` as deterministic JSON.
-///
-/// @param AOutputDirectory Output root.
-/// @param AManifest Manifest to persist.
+(*
+  Writes `AManifest` as deterministic JSON.
+
+  @param AOutputDirectory Output root.
+  @param AManifest Manifest to persist.
+*)
 procedure WriteManifest(const AOutputDirectory: string; AManifest: TManifest);
 
-/// Deletes superseded outputs owned by the prior manifest, never user files.
-///
-/// Paths are validated to stay inside the output root before deletion.
-///
-/// @param AOutputDirectory Output root.
-/// @param AOldManifest Prior manifest proving ownership.
-/// @param ANewPaths Output-relative paths in the current build.
+(*
+  Deletes superseded outputs owned by the prior manifest, never user files.
+
+  Paths are validated to stay inside the output root before deletion.
+
+  @param AOutputDirectory Output root.
+  @param AOldManifest Prior manifest proving ownership.
+  @param ANewPaths Output-relative paths in the current build.
+*)
 procedure RemoveStaleOutputs(const AOutputDirectory: string;
   AOldManifest: TManifest; const ANewPaths: TStrings);
 

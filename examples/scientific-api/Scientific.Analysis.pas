@@ -1,7 +1,9 @@
-/// Provides numerical methods and elementary statistical transforms.
-///
-/// The routines illustrate documentation ranging from short inline symbols
-/// such as $\mu$ and $\sigma$ to complete display equations.
+(*
+  Provides numerical methods and elementary statistical transforms.
+
+  The routines illustrate documentation ranging from short inline symbols
+  such as $\mu$ and $\sigma$ to complete display equations.
+*)
 unit Scientific.Analysis;
 
 {$mode objfpc}{$H+}{$J+}
@@ -12,142 +14,168 @@ uses
   Scientific.Core;
 
 type
-  /// Owns a finite sequence $(x_1,\ldots,x_n)$ of real values.
+  { Owns a finite sequence $(x_1,\ldots,x_n)$ of real values. }
   TDoubleArray = array of Double;
 
-  /// Represents a Gaussian density with mean $\mu$ and deviation $\sigma$.
-  ///
-  /// $$
-  /// \mathcal{N}(x\mid\mu,\sigma^2)=
-  /// \frac{1}{\sigma\sqrt{2\pi}}
-  /// \exp\!\left[-\frac{(x-\mu)^2}{2\sigma^2}\right].
-  /// $$
+  (*
+    Represents a Gaussian density with mean $\mu$ and deviation $\sigma$.
+
+    $$
+    \mathcal{N}(x\mid\mu,\sigma^2)=
+    \frac{1}{\sigma\sqrt{2\pi}}
+    \exp\!\left[-\frac{(x-\mu)^2}{2\sigma^2}\right].
+    $$
+  *)
   TGaussianFunction = class(TRealFunction)
   private
     FMean: Double;
     FStandardDeviation: Double;
   public
-    /// Creates $\mathcal{N}(\mu,\sigma^2)$ for a positive $\sigma$.
-    ///
-    /// @param AMean Distribution mean $\mu$.
-    /// @param AStandardDeviation Standard deviation $\sigma>0$.
-    /// @raises Exception When $\sigma\leq 0$.
+    (*
+      Creates $\mathcal{N}(\mu,\sigma^2)$ for a positive $\sigma$.
+
+      @param AMean Distribution mean $\mu$.
+      @param AStandardDeviation Standard deviation $\sigma>0$.
+      @raises Exception When $\sigma\leq 0$.
+    *)
     constructor Create(const AMean, AStandardDeviation: Double);
 
-    /// Evaluates the Gaussian probability density at $x$.
-    ///
-    /// @param X Observation $x$.
-    /// @returns The density $\mathcal{N}(x\mid\mu,\sigma^2)$.
+    (*
+      Evaluates the Gaussian probability density at $x$.
+
+      @param X Observation $x$.
+      @returns The density $\mathcal{N}(x\mid\mu,\sigma^2)$.
+    *)
     function Evaluate(const X: Double): Double; override;
 
-    /// Distribution mean $\mu=\mathbb{E}[X]$.
+    (*
+      Distribution mean $\mu=\mathbb{E}[X]$.
+    *)
     property Mean: Double read FMean;
 
-    /// Standard deviation $\sigma=\sqrt{\operatorname{Var}(X)}$.
+    (*
+      Standard deviation $\sigma=\sqrt{\operatorname{Var}(X)}$.
+    *)
     property StandardDeviation: Double read FStandardDeviation;
   end;
 
-/// Evaluates the logistic sigmoid.
-///
-/// $$
-/// \operatorname{sigmoid}(x)=\frac{1}{1+e^{-x}}.
-/// $$
-///
-/// @param X Real argument $x$.
-/// @returns A value strictly between zero and one.
+(*
+  Evaluates the logistic sigmoid.
+
+  $$
+  \operatorname{sigmoid}(x)=\frac{1}{1+e^{-x}}.
+  $$
+
+  @param X Real argument $x$.
+  @returns A value strictly between zero and one.
+*)
 function Logistic(const X: Double): Double;
 
-/// Evaluates a normal probability density without constructing an object.
-///
-/// $$
-/// p(x)=\frac{e^{-z^2/2}}{\sigma\sqrt{2\pi}},
-/// \qquad z=\frac{x-\mu}{\sigma}.
-/// $$
-///
-/// @param X Observation $x$.
-/// @param Mean Distribution mean $\mu$.
-/// @param StandardDeviation Positive standard deviation $\sigma$.
-/// @returns The normal density $p(x)$.
-/// @raises Exception When $\sigma\leq 0$.
+(*
+  Evaluates a normal probability density without constructing an object.
+
+  $$
+  p(x)=\frac{e^{-z^2/2}}{\sigma\sqrt{2\pi}},
+  \qquad z=\frac{x-\mu}{\sigma}.
+  $$
+
+  @param X Observation $x$.
+  @param Mean Distribution mean $\mu$.
+  @param StandardDeviation Positive standard deviation $\sigma$.
+  @returns The normal density $p(x)$.
+  @raises Exception When $\sigma\leq 0$.
+*)
 function NormalPDF(const X, Mean, StandardDeviation: Double): Double;
 
-/// Performs one Newton-Raphson root update.
-///
-/// $$
-/// x_{k+1}=x_k-\frac{f(x_k)}{f'(x_k)}.
-/// $$
-///
-/// @param F Function $f$ whose root is sought.
-/// @param Derivative Derivative function $f'$.
-/// @param X Current approximation $x_k$.
-/// @returns The next approximation $x_{k+1}$.
-/// @raises Exception When $f'(x_k)$ is numerically zero.
+(*
+  Performs one Newton-Raphson root update.
+
+  $$
+  x_{k+1}=x_k-\frac{f(x_k)}{f'(x_k)}.
+  $$
+
+  @param F Function $f$ whose root is sought.
+  @param Derivative Derivative function $f'$.
+  @param X Current approximation $x_k$.
+  @returns The next approximation $x_{k+1}$.
+  @raises Exception When $f'(x_k)$ is numerically zero.
+*)
 function NewtonStep(const F, Derivative: IRealFunction;
   const X: Double): Double;
 
-/// Estimates an integral with one Simpson panel.
-///
-/// $$
-/// \int_a^b f(x)\,dx \approx
-/// \frac{b-a}{6}\left[
-/// f(a)+4f\!\left(\frac{a+b}{2}\right)+f(b)
-/// \right].
-/// $$
-///
-/// @param F Integrand $f$.
-/// @param A Lower bound $a$.
-/// @param B Upper bound $b$.
-/// @returns The Simpson estimate of the definite integral.
+(*
+  Estimates an integral with one Simpson panel.
+
+  $$
+  \int_a^b f(x)\,dx \approx
+  \frac{b-a}{6}\left[
+  f(a)+4f\!\left(\frac{a+b}{2}\right)+f(b)
+  \right].
+  $$
+
+  @param F Integrand $f$.
+  @param A Lower bound $a$.
+  @param B Upper bound $b$.
+  @returns The Simpson estimate of the definite integral.
+*)
 function SimpsonEstimate(const F: IRealFunction;
   const A, B: Double): Double;
 
-/// Computes the arithmetic mean of $n$ observations.
-///
-/// $$
-/// \bar{x}=\frac{1}{n}\sum_{i=1}^{n}x_i.
-/// $$
-///
-/// @param Values Observations $(x_1,\ldots,x_n)$.
-/// @returns Their arithmetic mean $\bar{x}$.
-/// @raises Exception When the sequence is empty.
+(*
+  Computes the arithmetic mean of $n$ observations.
+
+  $$
+  \bar{x}=\frac{1}{n}\sum_{i=1}^{n}x_i.
+  $$
+
+  @param Values Observations $(x_1,\ldots,x_n)$.
+  @returns Their arithmetic mean $\bar{x}$.
+  @raises Exception When the sequence is empty.
+*)
 function ArithmeticMean(const Values: array of Double): Double;
 
-/// Computes population variance around the arithmetic mean.
-///
-/// $$
-/// \sigma^2=\frac{1}{n}\sum_{i=1}^{n}(x_i-\bar{x})^2.
-/// $$
-///
-/// @param Values Observations $(x_1,\ldots,x_n)$.
-/// @returns Their population variance $\sigma^2$.
-/// @raises Exception When the sequence is empty.
+(*
+  Computes population variance around the arithmetic mean.
+
+  $$
+  \sigma^2=\frac{1}{n}\sum_{i=1}^{n}(x_i-\bar{x})^2.
+  $$
+
+  @param Values Observations $(x_1,\ldots,x_n)$.
+  @returns Their population variance $\sigma^2$.
+  @raises Exception When the sequence is empty.
+*)
 function PopulationVariance(const Values: array of Double): Double;
 
-/// Converts arbitrary scores into a categorical probability distribution.
-///
-/// $$
-/// \operatorname{softmax}(z_i)=
-/// \frac{e^{z_i-m}}{\sum_{j=1}^{n}e^{z_j-m}},
-/// \qquad m=\max_j z_j.
-/// $$
-///
-/// Subtracting $m$ leaves the result unchanged while improving numerical
-/// stability.
-///
-/// @param Values Scores $(z_1,\ldots,z_n)$.
-/// @returns Probabilities whose sum is one, or an empty sequence.
+(*
+  Converts arbitrary scores into a categorical probability distribution.
+
+  $$
+  \operatorname{softmax}(z_i)=
+  \frac{e^{z_i-m}}{\sum_{j=1}^{n}e^{z_j-m}},
+  \qquad m=\max_j z_j.
+  $$
+
+  Subtracting $m$ leaves the result unchanged while improving numerical
+  stability.
+
+  @param Values Scores $(z_1,\ldots,z_n)$.
+  @returns Probabilities whose sum is one, or an empty sequence.
+*)
 function Softmax(const Values: array of Double): TDoubleArray;
 
-/// Computes Shannon entropy in bits.
-///
-/// $$
-/// H(P)=-\sum_{i=1}^{n}p_i\log_2 p_i,
-/// \qquad 0\log_2 0:=0.
-/// $$
-///
-/// @param Probabilities Values $p_i\in[0,1]$.
-/// @returns The information entropy $H(P)$ in bits.
-/// @raises Exception When a probability lies outside $[0,1]$.
+(*
+  Computes Shannon entropy in bits.
+
+  $$
+  H(P)=-\sum_{i=1}^{n}p_i\log_2 p_i,
+  \qquad 0\log_2 0:=0.
+  $$
+
+  @param Probabilities Values $p_i\in[0,1]$.
+  @returns The information entropy $H(P)$ in bits.
+  @raises Exception When a probability lies outside $[0,1]$.
+*)
 function Entropy(const Probabilities: array of Double): Double;
 
 implementation

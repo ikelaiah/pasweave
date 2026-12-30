@@ -8,7 +8,7 @@ page that matches your task.
 
 | Guide | What it covers |
 |---|---|
-| [Documentation comments](documentation-comments.md) | `///` and opted-in block comment forms, association rules, and directives |
+| [Documentation comments](documentation-comments.md) | Pascal blocks, optional `///`, inspection, association rules, and directives |
 | [Generated output](generated-output.md) | HTML, Markdown, JSON, diagnostics, directory layout, and exit codes |
 | [Building from source](building-from-source.md) | Requirements, direct FPC commands, tests, and release builds |
 

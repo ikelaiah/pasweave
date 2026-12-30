@@ -44,7 +44,7 @@ Read these entry points in order; you do not need to read every helper first.
 | 6. Produce output | `TBuildPipeline.RenderAndReport` in the CLI | Write JSON, diagnostics, Markdown, and HTML; remove stale owned outputs and write the manifest last. |
 
 For `Add`, the adapter creates a `TDocSymbol` with a declaration, source
-location, parameter names, and return-value information. Its `///` comment
+location, parameter names, and return-value information. Its `(* ... *)` comment
 becomes Markdown prose plus `TDocDirective` entries for `@param`, `@returns`,
 and `@see`. Validation resolves references in the assembled project; the
 renderers use the resulting model to build links and pages.

@@ -1,6 +1,8 @@
-/// Computes the build input fingerprint and enumerates reached inputs.
-///
-/// The generated output tree is owned by PasWeave.Output.
+(*
+  Computes the build input fingerprint and enumerates reached inputs.
+
+  The generated output tree is owned by PasWeave.Output.
+*)
 unit PasWeave.Incremental;
 
 {$mode objfpc}{$H+}{$J+}
@@ -10,38 +12,46 @@ interface
 uses
   Classes, SysUtils, PasWeave.Compiler, PasWeave.Parser;
 
-/// Hashes version, config, assets, and every input file into one fingerprint.
-///
-/// @param AConfigText Normalized build-affecting options.
-/// @param AInputFiles Reached source, include, project, and package files.
-/// @param AAssetFingerprint Fingerprint of vendored web assets.
-/// @returns Hex SHA-256 fingerprint.
+(*
+  Hashes version, config, assets, and every input file into one fingerprint.
+
+  @param AConfigText Normalized build-affecting options.
+  @param AInputFiles Reached source, include, project, and package files.
+  @param AAssetFingerprint Fingerprint of vendored web assets.
+  @returns Hex SHA-256 fingerprint.
+*)
 function ComputeBuildFingerprint(const AConfigText: string;
   const AInputFiles: TStrings; const AAssetFingerprint: string): string;
-/// Lists every input file affecting the build, sorted and deduplicated.
-///
-/// @param ASourcePath CLI source input.
-/// @param AIsLazarusInput True for `.lpi`/`.lpk` inputs.
-/// @param ADiscovery Source discovery options.
-/// @param ACompiler Compiler search paths and defines.
-/// @param ALazarusSourceFiles Source files imported from Lazarus.
-/// @param ALazarusPackageFiles Package files imported from Lazarus.
-/// @returns Owned list; caller frees it.
+(*
+  Lists every input file affecting the build, sorted and deduplicated.
+
+  @param ASourcePath CLI source input.
+  @param AIsLazarusInput True for `.lpi`/`.lpk` inputs.
+  @param ADiscovery Source discovery options.
+  @param ACompiler Compiler search paths and defines.
+  @param ALazarusSourceFiles Source files imported from Lazarus.
+  @param ALazarusPackageFiles Package files imported from Lazarus.
+  @returns Owned list; caller frees it.
+*)
 function EnumerateInputFiles(const ASourcePath: string; AIsLazarusInput: Boolean;
   ADiscovery: TSourceDiscoveryOptions; ACompiler: TCompilerOptions;
   const ALazarusSourceFiles, ALazarusPackageFiles: TStrings): TStringList;
 
-/// Returns monotonic milliseconds for `--verbose` timing.
-///
-/// @returns Milliseconds since an arbitrary origin.
+(*
+  Returns monotonic milliseconds for `--verbose` timing.
+
+  @returns Milliseconds since an arbitrary origin.
+*)
 function MonotonicMilliseconds: QWord;
-/// Resets the peak-heap tracker.
+{ Resets the peak-heap tracker. }
 procedure ResetPeakHeap;
-/// Samples current heap usage into the peak tracker.
+{ Samples current heap usage into the peak tracker. }
 procedure SamplePeakHeap;
-/// Returns the peak heap bytes observed since the last reset.
-///
-/// @returns Peak bytes.
+(*
+  Returns the peak heap bytes observed since the last reset.
+
+  @returns Peak bytes.
+*)
 function PeakHeapBytes: QWord;
 implementation
 

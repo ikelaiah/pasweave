@@ -1,44 +1,110 @@
 # Documentation comments
 
-PasWeave uses consecutive `///` lines as its default documentation syntax:
+PasWeave reads both traditional Pascal block forms by default. Put the
+comment directly above a unit, type, routine, field, property, or other
+interface declaration. Both forms support Markdown, math and directives.
 
 ```pascal
-/// Returns the standard normal probability density.
-///
-/// $$
-/// \phi(x) = \frac{1}{\sqrt{2\pi}}e^{-x^2/2}
-/// $$
-///
-/// @param X Point at which the density is evaluated.
-/// @returns The probability density at `X`.
+{ Returns the number of items in the queue. }
+function Count: Integer;
+
+(*
+  Returns the standard normal probability density.
+
+  $$
+  \phi(x) = \frac{1}{\sqrt{2\pi}}e^{-x^2/2}
+  $$
+
+  @param X Point at which the density is evaluated.
+  @returns The probability density at `X`.
+*)
 function NormalPDF(const X: Double): Double;
 ```
 
-Free Pascal reads `///` as an ordinary `//` comment. PasWeave gives the third
-slash its documentation meaning: `--doc-comments=slash` means consecutive
-`///` lines only, never ordinary `//` comments.
+## Review an existing library
 
-Ordinary Markdown and mathematical delimiters are retained in
-`markdownDocumentation`. The original comment form is retained in
-`rawDocumentation`, while recognised directives are also emitted as structured
-objects.
+```text
+pasweave inspect src --recursive
+pasweave inspect src --recursive --verbose
+pasweave inspect --config=pasweave.json
+```
+
+Inspection uses the build's source discovery, compiler settings, Lazarus inputs
+and visibility policy. It examines all three styles together, displays the
+styles selected for a build, and counts matching declarations including units.
+A mixed group counts once per style present. The counts are candidates for
+review. A build using a subset of styles can attach a shorter group.
+
+The report lists declaration locations for possible section headings,
+commented-out routine declarations and unit license headers. Use `--verbose`
+to list every candidate location. Review the source at those lines before
+publishing. The checks are heuristic and leave extraction unchanged.
+
+Inspection writes no files and skips the cache. Review flags are advisory.
+Parse errors return status 1, invalid inputs return 2. Coverage and warning
+policies apply to `build`. A fresh build without API symbol descriptions
+suggests inspection.
+
+## Choose comment styles
+
+| `--doc-comments` | Documentation accepted |
+|---|---|
+| `brace,paren` (default) | Both Pascal block styles |
+| `brace` | Standalone `{ ... }` blocks |
+| `paren` | Standalone `(* ... *)` blocks |
+| `slash` | Consecutive `///` lines |
+| `all` | All three styles |
+
+Explicit options replace the default set. The space-separated form and
+comma-separated combinations work too. Save a choice in the
+[project configuration](project-configuration.md) with the `comments` key.
+
+```text
+pasweave build src
+pasweave build src --doc-comments=brace
+pasweave build src --doc-comments paren
+pasweave build src --doc-comments=slash,brace
+pasweave build src --doc-comments=all
+```
+
+**Upgrading from v0.8.2** — To keep the former behaviour, use
+`--doc-comments=slash` or set `"comments": "slash"` in a file passed with
+`--config`. Explicit style selections keep their meaning. Configurations
+without `comments` inherit the new default. Existing sources need no rewrite.
+Switching styles invalidates the incremental build.
+
+## Association rules
+
+- A group starts on an otherwise blank line. Adjacent enabled blocks merge in
+  source order. A blank line outside a block, a disabled comment style, a
+  compiler directive or another source token breaks the association.
+- Ordinary `//` comments, `{$...}` and `(*$...*)` directives, and trailing
+  field comments do not become documentation.
+- Keep internal notes separate. A block such as `{ --- Helpers --- }` or
+  `{ procedure OldRoutine; }` directly above a declaration can appear in the
+  generated manual. Use a blank line or ordinary `//` for such notes.
+- Private declarations stay out of public HTML and Markdown. The JSON model
+  can include private declarations and their comments. Review it separately
+  before sharing.
 
 ## Paragraphs and examples
 
-Use an empty documentation marker between paragraphs. A completely empty
-source line ends the group. To show a literal directive in an example,
-put it inside a code fence.
+Leave blank lines **inside** a block to separate paragraphs. With explicit
+`slash` mode, use an empty `///` line. Fence examples that contain literal
+directives.
 
 ~~~~pascal
-/// Prints a documentation template.
-///
-/// Copy this line into the comment for your own routine.
-///
-/// ```text
-/// @param Value Amount to print.
-/// ```
-///
-/// @since 1.0
+(*
+  Prints a documentation template.
+
+  Copy this line into the comment for your own routine.
+
+  ```text
+  @param Value Amount to print.
+  ```
+
+  @since 1.0
+*)
 procedure PrintTemplate;
 ~~~~
 
@@ -49,51 +115,9 @@ fence inside the example remains literal. Indentation and blank lines
 inside the fence are preserved after removing the comment markers.
 An unclosed fence protects the rest of that documentation group.
 
-## Supported comment forms
-
-Projects that use Pascal block comments for API documentation can opt into one
-or both block forms:
-
-| `--doc-comments` value | Source form treated as documentation |
-|---|---|
-| `slash` | Consecutive `///` lines only; plain `//` is ignored |
-| `brace` | Standalone `{ ... }` comments |
-| `paren` | Standalone `(* ... *)` comments |
-| `all` | `slash`, `brace`, and `paren` together |
-
-```text
-pasweave build src --doc-comments=slash
-pasweave build src --doc-comments=brace
-pasweave build src --doc-comments=paren
-pasweave build src --doc-comments=slash,brace,paren
-pasweave build src --doc-comments=all
-```
-
-The space-separated form, such as `--doc-comments brace`, is also accepted.
-Enabled forms may be mixed in one standalone group and are merged in source
-order:
-
-```pascal
-/// Computes a scaled value.
-{ @param X Input value. }
-(* @returns The scaled result. *)
-function Scale(const X: Double): Double;
-```
-
-## Association rules
-
-A documentation group must directly precede its interface declaration. A blank
-line, compiler directive, disabled comment form, or other source token ends the
-association.
-
-Block groups must start on an otherwise blank source line. This prevents a
-trailing comment such as `X: Double; { describes X }` from drifting onto the
-next declaration. Compiler directives in `{$...}` and `(*$...*)` are never
-documentation.
-
-Opting into `brace` or `paren` is intentionally broad: section labels and
-commented-out declarations can look exactly like documentation. Enable those
-forms only when the project's comment conventions make that trade-off safe.
+The model retains delimiters in `rawDocumentation`, normalized prose
+and mathematical notation in `markdownDocumentation`, and recognized
+directives as structured objects.
 
 ## Structured directives
 

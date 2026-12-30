@@ -1,24 +1,29 @@
-/// Implements the `pasweave build` command-line pipeline.
-///
-/// @see RunPasWeave dispatches commands and reports errors. Build options
-/// and one build attempt have separate owners below.
+(*
+  Implements the `build` and `inspect` commands.
+
+  @see RunPasWeave dispatches commands and reports errors. Build options
+  and one build attempt have separate owners below.
+*)
 unit PasWeave.CLI;
 
 {$mode objfpc}{$H+}{$J+}
 
 interface
 
-/// Runs PasWeave with the process command line.
-///
-/// @returns Process exit code: `0` success, `1` build diagnostics at or above
-///   the `--fail-on` severity, `2` invalid command line or configuration,
-///   `3` an unexpected internal error.
+(*
+  Runs PasWeave with the process command line.
+
+  @returns Process exit code: `0` success, `1` build diagnostics at or above
+    the `--fail-on` severity or inspection errors, `2` invalid input,
+    `3` an unexpected internal error.
+*)
 function RunPasWeave: Integer;
 
 implementation
 
 uses
-  Classes, SysUtils, PasWeave.CLI.Options, PasWeave.Comments,
+  Classes, SysUtils, PasWeave.CLI.Options, PasWeave.CLI.Inspect,
+  PasWeave.Comments,
   PasWeave.Compiler, PasWeave.Config,
   PasWeave.Diagnostics, PasWeave.Incremental, PasWeave.Lazarus,
   PasWeave.Lazarus.Support, PasWeave.Model,
@@ -33,6 +38,8 @@ begin
   WriteLn;
   WriteLn('Usage:');
   WriteLn('  pasweave --version');
+  WriteLn('  pasweave inspect [<input>] [--config=<pasweave.json>] [--verbose]');
+  WriteLn('    Review all comment styles without writing output. Supports build input options.');
   WriteLn('  pasweave build [<unit-or-directory>] [--output <directory>]');
   WriteLn('                 [--config=<pasweave.json>] [--visibility=<public|all>]');
   WriteLn('                 [--project-name <name>] [--doc-comments=<styles>]');
@@ -96,10 +103,11 @@ begin
   WriteLn('  --visibility=all also documents private declarations');
   WriteLn;
   WriteLn('Documentation comment styles:');
-  WriteLn('  slash = /// lines (PasWeave convention; plain // is ignored)');
-  WriteLn('  brace = { ... }; paren = (* ... *)');
-  WriteLn('  Styles may be comma-separated; all enables all three styles');
-  WriteLn('  Default: slash (/// only)');
+  WriteLn('  Default: ', DocumentationCommentStylesText(DefaultDocumentationCommentStyles));
+  WriteLn('  brace = { ... } and paren = (* ... *) directly above declarations');
+  WriteLn('  Keep internal notes on // lines or separate them with a blank line');
+  WriteLn('  Use --doc-comments=slash for /// only (the previous default)');
+  WriteLn('  Combine styles with commas or use --doc-comments=all for all three');
 end;
 
 procedure PrintDiagnostic(ADiagnostic: TDiagnostic; AVerbose: Boolean);
@@ -145,12 +153,13 @@ type
     procedure BuildConfigurationText;
     procedure ComputeFingerprint;
     function TryUseCachedOutput(out AExitCode: Integer): Boolean;
-    procedure BuildProjectModel;
+    procedure BuildProjectModel(AStyles: TDocumentationCommentStyles);
     function RenderAndReport: Integer;
   public
     constructor Create(AOptions: TBuildOptions; AStartTick: QWord);
     destructor Destroy; override;
     function Run: Integer;
+    function Inspect: Integer;
   end;
 
 constructor TBuildPipeline.Create(AOptions: TBuildOptions; AStartTick: QWord);
@@ -388,17 +397,16 @@ begin
   end;
 end;
 
-procedure TBuildPipeline.BuildProjectModel;
+procedure TBuildPipeline.BuildProjectModel(AStyles: TDocumentationCommentStyles);
 begin
   ResetPeakHeap;
-  BeginOutputLedger;
   if IsLazarusInput then
     Project := BuildProjectFromFiles(LazarusConfiguration.SourceRoot,
       Options.ProjectName, LazarusConfiguration.SourceFiles, AttemptedCount,
-      Options.CommentStyles, Options.CompilerOptions)
+      AStyles, Options.CompilerOptions)
   else
     Project := BuildProject(Options.SourcePath, Options.ProjectName,
-      AttemptedCount, Options.CommentStyles, Options.DiscoveryOptions,
+      AttemptedCount, AStyles, Options.DiscoveryOptions,
       Options.CompilerOptions);
   SamplePeakHeap;
 end;
@@ -407,7 +415,7 @@ function TBuildPipeline.RenderAndReport: Integer;
 var
   I: Integer;
   UnitModel: TDocUnit;
-  ParsedCount: Integer;
+  ParsedCount, DocumentedAPI: Integer;
   Diagnostic: TDiagnostic;
   OutputFile: string;
   DiagnosticOutputFile: string;
@@ -445,9 +453,11 @@ begin
   HTMLOutputPath := IncludeTrailingPathDelimiter(Options.OutputPath) + 'html';
   WriteHTMLDocumentation(Project, HTMLOutputPath);
 
+  DocumentedAPI := 0;
   for I := 0 to Project.Units.Count - 1 do
   begin
     UnitModel := TDocUnit(Project.Units[I]);
+    Inc(DocumentedAPI, DocumentedIndexedSymbolCount(UnitModel));
     WriteLn('[ok]    ', UnitModel.SourceFilename, '  ',
       UnitModel.Symbols.Count, ' symbols');
   end;
@@ -467,6 +477,9 @@ begin
   WriteLn('Generated ', Project.SymbolCount, ' symbols from ', ParsedCount,
     ' of ', AttemptedCount, ' units, with ', Project.Warnings.Count,
     ' warnings and ', Project.Errors.Count, ' errors.');
+  if (ParsedCount > 0) and (DocumentedAPI = 0) then
+    WriteLn('No API symbol descriptions found. Run pasweave inspect with the same input ',
+      'to check comment styles.');
   WriteLn('Wrote ', OutputFile);
   WriteLn('Wrote ', DiagnosticOutputFile);
   WriteLn('Wrote ', IncludeTrailingPathDelimiter(MarkdownOutputPath),
@@ -508,11 +521,24 @@ begin
   ComputeFingerprint;
   if TryUseCachedOutput(CachedExitCode) then
     Exit(CachedExitCode);
-  BuildProjectModel;
+  BeginOutputLedger;
+  BuildProjectModel(Options.CommentStyles);
   Result := RenderAndReport;
 end;
 
-function RunBuild: Integer;
+function TBuildPipeline.Inspect: Integer;
+var
+  I: Integer;
+begin
+  PrepareInput;
+  BuildProjectModel(AllDocumentationCommentStyles);
+  ReportCommentCandidates(Project, Options.CommentStyles, Options.Verbose);
+  for I := 0 to Project.Errors.Count - 1 do
+    PrintDiagnostic(TDiagnostic(Project.Errors[I]), Options.Verbose);
+  Result := Ord(Project.Errors.Count > 0);
+end;
+
+function RunBuild(AInspect: Boolean): Integer;
 var
   Options: TBuildOptions;
   Pipeline: TBuildPipeline;
@@ -528,7 +554,10 @@ begin
     end;
     Pipeline := TBuildPipeline.Create(Options, StartTick);
     try
-      Result := Pipeline.Run;
+      if AInspect then
+        Result := Pipeline.Inspect
+      else
+        Result := Pipeline.Run;
     finally
       Pipeline.Free;
     end;
@@ -551,9 +580,9 @@ begin
       WriteLn('PasWeave ', PasWeaveVersion);
       Exit(0);
     end;
-    if ParamStr(1) <> 'build' then
+    if (ParamStr(1) <> 'build') and (ParamStr(1) <> 'inspect') then
       raise EPasWeaveInputError.CreateFmt('unknown command: %s', [ParamStr(1)]);
-    Result := RunBuild;
+    Result := RunBuild(ParamStr(1) = 'inspect');
   except
     on E: EPasWeaveInputError do
     begin

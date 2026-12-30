@@ -1,4 +1,4 @@
-/// Resolves defaults, project configuration, and command-line build options.
+{ Resolves defaults, project configuration, and command-line build options. }
 unit PasWeave.CLI.Options;
 
 {$mode objfpc}{$H+}{$J+}
@@ -10,7 +10,7 @@ uses
   PasWeave.Model, PasWeave.Parser, PasWeave.Config;
 
 type
-  /// Options for one build. Owns discovery, compiler, and package-path lists.
+  { Options for one build. Owns discovery, compiler, and package-path lists. }
   TBuildOptions = class
   private
     ConfigFilename: string;
@@ -55,7 +55,7 @@ type
     VisibilityPolicy: TRenderVisibilityPolicy;
     constructor Create;
     destructor Destroy; override;
-    /// Returns True when --help was requested; no build should follow.
+    { Returns True when --help was requested; no build should follow. }
     function LoadFromCommandLine: Boolean;
   end;
 

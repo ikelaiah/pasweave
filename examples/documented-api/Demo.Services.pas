@@ -1,4 +1,4 @@
-/// Demonstrates documented APIs that depend on another project unit.
+{ Demonstrates documented APIs that depend on another project unit. }
 unit Demo.Services;
 
 {$mode objfpc}{$H+}{$J+}
@@ -9,22 +9,26 @@ uses
   Demo.Core;
 
 type
-  /// Associates a reusable greeter with one name.
+  { Associates a reusable greeter with one name. }
   TNamedGreeter = class(TGreeter)
   private
     FName: string;
   public
-    /// Creates a greeter for `AName`.
-    ///
-    /// @param AName Name retained by this instance.
+    (*
+      Creates a greeter for `AName`.
+
+      @param AName Name retained by this instance.
+    *)
     constructor Create(const AName: string);
 
-    /// Builds an excited greeting for the retained name.
-    ///
-    /// @returns A greeting produced by the inherited API.
+    (*
+      Builds an excited greeting for the retained name.
+
+      @returns A greeting produced by the inherited API.
+    *)
     function Welcome: string;
 
-    /// Name included by `Welcome`.
+    { Name included by `Welcome`. }
     property Name: string read FName;
   end;
 
