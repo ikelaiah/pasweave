@@ -55,7 +55,7 @@ procedure ParseDocumentationComment(const ASourceText: string;
 implementation
 
 uses
-  Classes, SysUtils, PasWeave.Model;
+  Classes, SysUtils, PasWeave.Markdown.Fences, PasWeave.Model;
 
 type
   TCommentFragment = class
@@ -506,18 +506,42 @@ var
   Lines: TStringList;
   I: Integer;
   Directive: TDocDirective;
-  Content: string;
+  Content, Fence: string;
+  BlankLines: Integer;
 begin
+  Fence := '';
+  BlankLines := 0;
   Lines := TStringList.Create;
   try
     Lines.Text := NormaliseLineEndings(ABody);
     for I := 0 to Lines.Count - 1 do
     begin
       Content := Lines[I];
-      if TryParseDirective(TrimLeft(Content), Directive) then
-        ADirectives.Add(Directive)
+      if Fence <> '' then
+      begin
+        if ClosesFence(Trim(Content), Fence) then
+          Fence := '';
+      end
+      else if Trim(Content) = '' then
+      begin
+        Inc(BlankLines);
+        Continue;
+      end
+      else if TryParseDirective(TrimLeft(Content), Directive) then
+      begin
+        ADirectives.Add(Directive);
+        Continue;
+      end
       else
-        AppendLine(AMarkdownDocumentation, Content);
+        Fence := OpeningFence(Trim(Content));
+
+      { Only emit paragraph separators between body lines. Blank lines
+        inside examples are literal, including their indentation. }
+      if AMarkdownDocumentation <> '' then
+        AMarkdownDocumentation := AMarkdownDocumentation +
+          StringOfChar(#10, BlankLines);
+      BlankLines := 0;
+      AppendLine(AMarkdownDocumentation, Content);
     end;
   finally
     Lines.Free;
@@ -537,6 +561,7 @@ var
   Fragments: TObjectList;
   I: Integer;
   GroupStartPosition: Integer;
+  Body: string;
 begin
   ARawDocumentation := '';
   AMarkdownDocumentation := '';
@@ -568,13 +593,16 @@ begin
       not CommentStartsSourceLine(Source, GroupStartPosition) then
       Fragments.Clear;
 
+    { A slash fragment is one line. Split the whole group once so bare
+      markers and fences crossing adjacent fragments keep their meaning. }
+    Body := '';
     for I := Fragments.Count - 1 downto 0 do
     begin
       Fragment := TCommentFragment(Fragments[I]);
       AppendLine(ARawDocumentation, Fragment.RawText);
-      AppendDocumentationBody(FragmentBody(Fragment),
-        AMarkdownDocumentation, ADirectives);
+      AppendLine(Body, FragmentBody(Fragment));
     end;
+    AppendDocumentationBody(Body, AMarkdownDocumentation, ADirectives);
   finally
     Fragments.Free;
   end;

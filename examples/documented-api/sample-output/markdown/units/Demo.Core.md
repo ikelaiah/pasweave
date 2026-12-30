@@ -5,6 +5,7 @@
 **Source:** [`Demo.Core.pas`](https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Core.pas#L5)
 
 Defines the core API for the documented PasWeave example.
+
 Every renderable declaration in this unit uses PasWeave's explicit `///`
 documentation marker.
 
@@ -49,6 +50,7 @@ function Add(const A: Integer; const B: Integer): Integer
 ```
 
 Adds two integer values.
+
 The operation is $A + B$.
 
 #### Parameters

@@ -7,6 +7,23 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-30
+
+### Fixed
+
+- Preserve paragraph breaks and literal directives inside fenced examples
+  across documentation comment styles. Nest HTML headings under the enclosing
+  unit or symbol and remove leading blank lines from code blocks.
+- Keep names, declarations, and search results readable on phones. Prevent
+  sticky headers and open search panels from covering jump destinations.
+- Distinguish same-named members by type, hide filtered letter links and
+  omit empty Browse API categories. Keep display math out of search previews.
+
+### Tests
+
+- Added comment preservation fixtures and a Chromium navigation check for
+  the scientific showcase at six viewport widths.
+
 ## [0.8.1] - 2026-09-28
 
 ### Changed
@@ -593,7 +610,8 @@ pipeline and a portable Windows release.
 - Verified the portable executable in isolation, including all 67 extracted
   third-party assets byte-for-byte.
 
-[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/ikelaiah/pasweave/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/ikelaiah/pasweave/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/ikelaiah/pasweave/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ikelaiah/pasweave/compare/v0.6.0...v0.7.0

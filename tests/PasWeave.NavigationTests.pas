@@ -400,7 +400,7 @@ begin
     'large projects should keep the unit list within the viewport');
   Check(Pos('.page-navigator {', string(Stylesheet)) > 0,
     'symbol categories should have a compact on-page navigator');
-  Check(Pos('.symbol-group { scroll-margin-top:', string(Stylesheet)) > 0,
+  Check(Pos('html { scroll-padding-top: 94px;', string(Stylesheet)) > 0,
     'category links should account for the sticky site header');
   Check(Pos('  .unit-navigation { grid-template-columns: 1fr; }',
     string(Stylesheet)) > 0,

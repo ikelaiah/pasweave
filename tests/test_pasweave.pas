@@ -515,6 +515,68 @@ begin
   end;
 end;
 
+procedure CheckGuideNotes;
+var
+  Project: TDocProject;
+  UnitModel: TDocUnit;
+  Symbol: TDocSymbol;
+  AttemptedCount: Integer;
+  HTML, Markdown: UTF8String;
+  Raw, Body: string;
+begin
+  BeginTest('paragraphs and fenced documentation examples');
+  Project := BuildProject('tests/fixtures/comments/GuideNotes.pas',
+    'Guide notes', AttemptedCount, AllDocumentationCommentStyles);
+  try
+    Check((Project.Errors.Count = 0) and (Project.Warnings.Count = 0),
+      'literal directives in examples must not produce diagnostics');
+    UnitModel := FindUnitModel(Project, 'GuideNotes');
+    Symbol := FindSymbol(UnitModel, 'Total');
+    Check(Pos('/// Adds tax.' + #10 + '///' + #10 + '/// Round once.',
+      Symbol.RawDocumentation) > 0, 'raw comment separators should survive');
+    Check(Pos('Adds tax.' + #10#10 + 'Round once.' + #10#10,
+      Symbol.MarkdownDocumentation) = 1, 'blank slash lines separate paragraphs');
+    Check((Symbol.Directives.Count = 2) and
+      Assigned(FindDirective(Symbol, 'param', 'Price')),
+      'only the real directives following the fence should be extracted');
+    Check(FindSymbol(UnitModel, 'BraceGuide').Directives.Count = 0,
+      'tilde fences in brace comments should protect literal tags');
+    Check(FindSymbol(UnitModel, 'ParenGuide').Directives.Count = 0,
+      'parenthesized examples should protect literal tags');
+    Symbol := FindSymbol(UnitModel, 'MixedGuide');
+    Check((Symbol.Directives.Count = 1) and
+      Assigned(FindDirective(Symbol, 'since', '1.0')),
+      'fence state should span adjacent comment styles');
+    HTML := RenderHTMLUnit(Project, UnitModel);
+    Markdown := RenderMarkdownUnit(Project, UnitModel);
+    Check(Pos('<h4>Example</h4>' + #10 + '<h5>Details</h5>',
+      RenderMarkdownFragment('## Example' + #10 + '### Details')) > 0,
+      'symbol note headings should retain relative depth');
+    Check(Pos('Adds tax.' + #10#10 + 'Round once.', Markdown) > 0,
+      'Markdown should preserve paragraph breaks');
+    Check(Pos('@param Sample A literal example.' + #10 + '```' + #10#10 +
+      '  @returns <amount>', Markdown) > 0,
+      'Markdown should preserve nested fences, blank lines and indentation');
+    Check(Pos('<p>Adds tax.</p>' + #10 + '<p>Round once.</p>', HTML) > 0,
+      'HTML should render two separate paragraphs');
+    Check(Pos('<h2>Quick start</h2>', HTML) > 0,
+      'unit notes should use a heading below the unit title');
+    Check(Pos('class="language-text">@param Sample A literal example.' +
+      #10 + '```' + #10#10 + '  @returns &lt;amount&gt;', HTML) > 0,
+      'HTML should preserve escaped example content without a leading blank');
+    Check(Pos('<pre><code>@see MissingTarget', HTML) > 0,
+      'HTML and directive extraction should agree on tilde fences');
+    ParseDocumentationComment('/// Notes' + #13#10 + '///' + #13#10 +
+      '/// ```' + #13#10 + '/// @since literal' + #13#10 + 'procedure Run;',
+      5, DefaultDocumentationCommentStyles, Raw, Body, Symbol.Directives);
+    Check((Body = 'Notes' + #10#10 + '```' + #10 + '@since literal') and
+      (Symbol.Directives.Count = 0),
+      'an unclosed fence protects the remaining lines with CRLF input');
+  finally
+    Project.Free;
+  end;
+end;
+
 procedure CheckCommentDialects;
 var
   AttemptedCount: Integer;
@@ -892,7 +954,7 @@ var
   StyleProject: TDocProject;
   TypeRelationship: TDocTypeRelationship;
 begin
-  Check(PasWeaveVersion = '0.8.1',
+  Check(PasWeaveVersion = '0.8.2',
     'the tested application version should be explicit');
   Check(TryParseDocumentationCommentStyles('slash, brace,paren',
     CommentStyles), 'combined documentation comment styles should parse');
@@ -1461,8 +1523,8 @@ begin
     Check(Pos('data-dependency-fallback open', string(IndexHTML)) > 0,
       'HTML index should expose the text dependency fallback by default');
     Check(Pos('<pre class="declaration"><code class="language-pascal">' +
-      #10 + 'function Add', string(UnitHTML)) > 0,
-      'HTML unit page should contain an escaped Pascal declaration');
+      'function Add', string(UnitHTML)) > 0,
+      'HTML declarations should start on the first line of the code block');
     Check(Pos('TBox&lt;T&gt; = class', string(UnitHTML)) > 0,
       'HTML should escape declaration syntax');
     Check(Pos('data-math-display', string(UnitHTML)) > 0,
@@ -1656,6 +1718,7 @@ begin
   RunCase('type relationships', @CheckTypeRelationships);
   RunCase('mathematics', @CheckMathematics);
   RunCase('comment dialects', @CheckCommentDialects);
+  RunCase('guide notes', @CheckGuideNotes);
   RunCase('source discovery', @CheckSourceDiscovery);
   RunCase('project configuration', @RunConfigTests);
   RunCase('partial failure', @CheckPartialFailure);

@@ -5,7 +5,9 @@
 **Source:** [`Scientific.Core.pas`](https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L8)
 
 Defines geometric primitives and scalar-function abstractions.
+
 Vectors use Cartesian coordinates:
+
 $$
 \mathbf{v} = \begin{bmatrix}v_x \\ v_y\end{bmatrix} \in \mathbb{R}^2.
 $$
@@ -69,6 +71,7 @@ function AngleBetween(const A: TVector2; const B: TVector2): Double
 ```
 
 Measures the unsigned angle between two non-zero vectors.
+
 $$
 \theta=\arccos\!\left(
 \frac{\mathbf{a}\cdot\mathbf{b}}
@@ -97,6 +100,7 @@ function Distance(const A: TVector2; const B: TVector2): Double
 ```
 
 Computes the distance between two points.
+
 $$
 d(\mathbf{a},\mathbf{b})=\lVert\mathbf{a}-\mathbf{b}\rVert_2.
 $$
@@ -122,6 +126,7 @@ function Dot(const A: TVector2; const B: TVector2): Double
 ```
 
 Computes the Euclidean inner product.
+
 $$
 \mathbf{a}\cdot\mathbf{b}=a_xb_x+a_yb_y.
 $$
@@ -147,6 +152,7 @@ function Magnitude(const Value: TVector2): Double
 ```
 
 Computes the Euclidean magnitude of a vector.
+
 $$
 \lVert\mathbf{v}\rVert_2=\sqrt{v_x^2+v_y^2}.
 $$
@@ -171,10 +177,12 @@ function Normalize(const Value: TVector2): TVector2
 ```
 
 Produces a unit vector with the same direction.
+
 $$
 \widehat{\mathbf{v}}=
 \frac{\mathbf{v}}{\lVert\mathbf{v}\rVert_2}.
 $$
+
 The zero vector maps to itself rather than dividing by zero.
 
 #### Parameters
@@ -197,6 +205,7 @@ function Rotate(const Value: TVector2; const Angle: Double): TVector2
 ```
 
 Rotates a vector counter-clockwise by $\theta$ radians.
+
 $$
 R(\theta)=
 \begin{bmatrix}

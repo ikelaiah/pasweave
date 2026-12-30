@@ -9,6 +9,10 @@
   var kindFilter = document.querySelector("[data-search-kind]");
   var visibilityFilter = document.querySelector("[data-search-visibility]");
   var documentationFilter = document.querySelector("[data-search-documentation]");
+  var filters = [unitFilter, kindFilter, visibilityFilter, documentationFilter];
+  var options = panel.querySelector("[data-search-options]");
+  var filterCount = panel.querySelector("[data-filter-count]");
+  options.open = window.matchMedia("(min-width: 961px)").matches;
   var entries = window.PASWEAVE_SEARCH_INDEX || [];
   var root = document.body.dataset.siteRoot || "";
   function searchable(item) {
@@ -35,8 +39,8 @@
     if (documentationFilter.value === "undocumented" && item.documented) return false;
     return true;
   }
-  function hasActiveFilter() {
-    return unitFilter.value || kindFilter.value || visibilityFilter.value || documentationFilter.value;
+  function activeFilters() {
+    return filters.filter(function (filter) { return filter.value; }).length;
   }
   function addResult(item) {
     var li = document.createElement("li");
@@ -49,9 +53,10 @@
     kind.textContent = item.kind;
     link.appendChild(title);
     link.appendChild(kind);
-    if (item.summary) {
+    var preview = (item.summary || "").split(/(?:^|\s)\$\$(?:\s|$)/)[0];
+    if (preview) {
       var summary = document.createElement("small");
-      summary.textContent = item.summary;
+      summary.textContent = preview;
       link.appendChild(summary);
     }
     li.appendChild(link);
@@ -64,7 +69,7 @@
   function openSearch() {
     panel.hidden = false;
     input.setAttribute("aria-expanded", "true");
-    if (!input.value.trim() && !hasActiveFilter()) status.textContent = "Type to search or choose filters.";
+    if (!input.value.trim() && !activeFilters()) status.textContent = "Type to search or choose filters.";
   }
   function resultLinks() {
     return Array.prototype.slice.call(list.querySelectorAll("a.search-result"));
@@ -77,8 +82,10 @@
   }
   function update() {
     var query = input.value.trim().toLowerCase();
+    var count = activeFilters();
+    filterCount.textContent = count ? " (" + count + ")" : "";
     list.replaceChildren();
-    if (!query && !hasActiveFilter()) { closeSearch(); return; }
+    if (!query && !count) { closeSearch(); return; }
     var matches = entries.map(function (item) {
       return { item: item, score: score(item, query) };
     }).filter(function (match) { return match.score >= 0 && matchesFilters(match.item); });
@@ -99,6 +106,18 @@
       if (links.length) { event.preventDefault(); links[0].focus(); }
     }
   });
+  list.addEventListener("click", function (event) {
+    var link = event.target.closest("a.search-result");
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    closeSearch();
+    if (link.pathname === location.pathname && link.hash) {
+      var target = document.getElementById(link.hash.slice(1));
+      if (target) {
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      }
+    }
+  });
   list.addEventListener("keydown", function (event) {
     var link = event.target.closest("a.search-result");
     if (!link) return;
@@ -111,7 +130,7 @@
       event.preventDefault(); input.focus(); closeSearch();
     }
   });
-  [unitFilter, kindFilter, visibilityFilter, documentationFilter].forEach(function (filter) {
+  filters.forEach(function (filter) {
     filter.addEventListener("change", update);
   });
   document.addEventListener("keydown", function (event) {
@@ -164,6 +183,8 @@
       symbolSections.forEach(function (section) {
         var any = section.querySelector("[data-symbol-entry]:not([hidden])");
         section.hidden = !any;
+        var jump = symbolIndex.querySelector('.letter-bar a[href="#' + section.id + '"]');
+        if (jump) jump.hidden = !any;
       });
       if (symbolStatus) {
         symbolStatus.textContent = visible + (visible === 1 ? " symbol" : " symbols");
@@ -182,6 +203,7 @@
       updateSymbolIndex();
     }
     applySymbolHash();
+    window.addEventListener("hashchange", applySymbolHash);
   }
   var unitSwitcher = document.querySelector("[data-unit-switcher]");
   if (!unitSwitcher) return;

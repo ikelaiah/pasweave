@@ -262,8 +262,10 @@ begin
   else
   begin
     AppendLine(AOutput, '<div class="prose">');
-    AOutput := AOutput + RenderMarkdownFragment(
-      ASymbol.MarkdownDocumentation);
+    if ASymbol.Kind = skUnit then
+      AOutput := AOutput + RenderMarkdownFragment(ASymbol.MarkdownDocumentation, 1)
+    else
+      AOutput := AOutput + RenderMarkdownFragment(ASymbol.MarkdownDocumentation);
     AppendLine(AOutput, '</div>');
   end;
   RenderDirectives(AOutput, AProject, AUnit, ASymbol);
@@ -514,7 +516,10 @@ begin
     'aria-expanded="false">');
   AppendLine(Result, '<div id="search-results" class="search-panel" ' +
     'data-search-panel hidden>');
+  AppendLine(Result, '<details data-search-options><summary>Filters' +
+    '<span data-filter-count></span></summary>');
   RenderSearchFilters(Result, AProject);
+  AppendLine(Result, '</details>');
   AppendLine(Result, '<p class="search-status" data-search-status ' +
     'role="status" aria-live="polite"></p><ul data-search-results></ul>');
   AppendLine(Result, '</div>');
@@ -598,9 +603,8 @@ begin
   if ASymbol.DeclarationText <> '' then
   begin
     AppendLine(AOutput, '<pre class="declaration"><code ' +
-      'class="language-pascal">');
-    AppendLine(AOutput, EscapeHTML(ASymbol.DeclarationText));
-    AppendLine(AOutput, '</code></pre>');
+      'class="language-pascal">' + EscapeHTML(ASymbol.DeclarationText) +
+      '</code></pre>');
   end;
   RenderDocumentation(AOutput, AProject, AUnit, ASymbol,
     'This API symbol has no documentation.');
@@ -694,6 +698,19 @@ end;
 
 procedure RenderBrowseAPISection(var AOutput: UTF8String;
   AProject: TDocProject);
+
+  procedure AddCategory(const AGroup, ALabel: string; AKinds: TSymbolKinds);
+  var
+    Count: Integer;
+  begin
+    Count := CountIndexedSymbols(AProject, AKinds);
+    if Count = 0 then
+      Exit;
+    AppendLine(AOutput, '<a class="browse-card" href="' +
+      HTMLSymbolIndexFilename + '#' + AGroup + '"><strong>' + ALabel +
+      '</strong><span>' + UTF8String(IntToStr(Count)) + ' symbols</span></a>');
+  end;
+
 begin
   AppendLine(AOutput, '<section class="index-section browse-section">');
   AppendLine(AOutput, '<div class="section-heading"><div><p ' +
@@ -705,26 +722,11 @@ begin
     UTF8String(IntToStr(TotalIndexedSymbolCount(AProject))) + '</span>');
   AppendLine(AOutput, '<strong>Symbols Index</strong><span>Every public API ' +
     'symbol, indexed by name and filterable by kind.</span></a>');
-  AppendLine(AOutput, '<a class="browse-card" href="' +
-    HTMLSymbolIndexFilename + '#types"><strong>Types</strong><span>' +
-    UTF8String(IntToStr(CountIndexedSymbols(AProject,
-    TypeKinds))) + ' symbols</span></a>');
-  AppendLine(AOutput, '<a class="browse-card" href="' +
-    HTMLSymbolIndexFilename + '#routines"><strong>Routines</strong><span>' +
-    UTF8String(IntToStr(CountIndexedSymbols(AProject,
-    RoutineKinds))) + ' symbols</span></a>');
-  AppendLine(AOutput, '<a class="browse-card" href="' +
-    HTMLSymbolIndexFilename + '#members"><strong>Members</strong><span>' +
-    UTF8String(IntToStr(CountIndexedSymbols(AProject,
-    MemberKinds))) + ' symbols</span></a>');
-  AppendLine(AOutput, '<a class="browse-card" href="' +
-    HTMLSymbolIndexFilename + '#constants"><strong>Constants</strong><span>' +
-    UTF8String(IntToStr(CountIndexedSymbols(AProject,
-    ConstantKinds))) + ' symbols</span></a>');
-  AppendLine(AOutput, '<a class="browse-card" href="' +
-    HTMLSymbolIndexFilename + '#variables"><strong>Variables</strong><span>' +
-    UTF8String(IntToStr(CountIndexedSymbols(AProject,
-    VariableKinds))) + ' symbols</span></a>');
+  AddCategory('types', 'Types', TypeKinds);
+  AddCategory('routines', 'Routines', RoutineKinds);
+  AddCategory('members', 'Members', MemberKinds);
+  AddCategory('constants', 'Constants', ConstantKinds);
+  AddCategory('variables', 'Variables', VariableKinds);
   AppendLine(AOutput, '</section>');
 end;
 
@@ -747,6 +749,18 @@ begin
     Result := 'symbol-other'
   else
     Result := 'symbol-' + LowerCase(ALetter);
+end;
+
+function SymbolIndexLabel(AEntry: TIndexedSymbolEntry): string;
+var
+  Prefix: string;
+begin
+  Prefix := AEntry.UnitModel.Name + '.';
+  Result := AEntry.Symbol.QualifiedName;
+  if Pos(Prefix, Result) = 1 then
+    Delete(Result, 1, Length(Prefix))
+  else
+    Result := AEntry.Symbol.Name;
 end;
 
 function RenderHTMLSymbolIndex(AProject: TDocProject): UTF8String;
@@ -844,7 +858,7 @@ begin
           EscapeHTML(SymbolKindName(Entry.Symbol.Kind)) + '</span><a href="' +
           'units/' + EscapeHTML(HTMLUnitFilename(Entry.UnitModel)) + '#' +
           EscapeHTML(HTMLSymbolAnchor(Entry.Symbol)) + '"><code>' +
-          EscapeHTML(Entry.Symbol.Name) + '</code></a><span ' +
+          EscapeHTML(SymbolIndexLabel(Entry)) + '</code></a><span ' +
           'class="symbol-index-unit">' + EscapeHTML(Entry.UnitModel.Name) +
           '</span></li>');
       end;
@@ -869,7 +883,7 @@ begin
           EscapeHTML(SymbolKindName(Entry.Symbol.Kind)) + '</span><a href="' +
           'units/' + EscapeHTML(HTMLUnitFilename(Entry.UnitModel)) + '#' +
           EscapeHTML(HTMLSymbolAnchor(Entry.Symbol)) + '"><code>' +
-          EscapeHTML(Entry.Symbol.Name) + '</code></a><span ' +
+          EscapeHTML(SymbolIndexLabel(Entry)) + '</code></a><span ' +
           'class="symbol-index-unit">' + EscapeHTML(Entry.UnitModel.Name) +
           '</span></li>');
       end;

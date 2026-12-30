@@ -49,6 +49,10 @@ begin
   AppendLine(Result, '  var kindFilter = document.querySelector("[data-search-kind]");');
   AppendLine(Result, '  var visibilityFilter = document.querySelector("[data-search-visibility]");');
   AppendLine(Result, '  var documentationFilter = document.querySelector("[data-search-documentation]");');
+  AppendLine(Result, '  var filters = [unitFilter, kindFilter, visibilityFilter, documentationFilter];');
+  AppendLine(Result, '  var options = panel.querySelector("[data-search-options]");');
+  AppendLine(Result, '  var filterCount = panel.querySelector("[data-filter-count]");');
+  AppendLine(Result, '  options.open = window.matchMedia("(min-width: 961px)").matches;');
   AppendLine(Result, '  var entries = window.PASWEAVE_SEARCH_INDEX || [];');
   AppendLine(Result, '  var root = document.body.dataset.siteRoot || "";');
   AppendLine(Result, '  function searchable(item) {');
@@ -76,8 +80,8 @@ begin
   AppendLine(Result, '    if (documentationFilter.value === "undocumented" && item.documented) return false;');
   AppendLine(Result, '    return true;');
   AppendLine(Result, '  }');
-  AppendLine(Result, '  function hasActiveFilter() {');
-  AppendLine(Result, '    return unitFilter.value || kindFilter.value || visibilityFilter.value || documentationFilter.value;');
+  AppendLine(Result, '  function activeFilters() {');
+  AppendLine(Result, '    return filters.filter(function (filter) { return filter.value; }).length;');
   AppendLine(Result, '  }');
   AppendLine(Result, '  function addResult(item) {');
   AppendLine(Result, '    var li = document.createElement("li");');
@@ -90,9 +94,10 @@ begin
   AppendLine(Result, '    kind.textContent = item.kind;');
   AppendLine(Result, '    link.appendChild(title);');
   AppendLine(Result, '    link.appendChild(kind);');
-  AppendLine(Result, '    if (item.summary) {');
+  AppendLine(Result, '    var preview = (item.summary || "").split(/(?:^|\s)\$\$(?:\s|$)/)[0];');
+  AppendLine(Result, '    if (preview) {');
   AppendLine(Result, '      var summary = document.createElement("small");');
-  AppendLine(Result, '      summary.textContent = item.summary;');
+  AppendLine(Result, '      summary.textContent = preview;');
   AppendLine(Result, '      link.appendChild(summary);');
   AppendLine(Result, '    }');
   AppendLine(Result, '    li.appendChild(link);');
@@ -105,7 +110,7 @@ begin
   AppendLine(Result, '  function openSearch() {');
   AppendLine(Result, '    panel.hidden = false;');
   AppendLine(Result, '    input.setAttribute("aria-expanded", "true");');
-  AppendLine(Result, '    if (!input.value.trim() && !hasActiveFilter()) status.textContent = "Type to search or choose filters.";');
+  AppendLine(Result, '    if (!input.value.trim() && !activeFilters()) status.textContent = "Type to search or choose filters.";');
   AppendLine(Result, '  }');
   AppendLine(Result, '  function resultLinks() {');
   AppendLine(Result, '    return Array.prototype.slice.call(list.querySelectorAll("a.search-result"));');
@@ -118,8 +123,10 @@ begin
   AppendLine(Result, '  }');
   AppendLine(Result, '  function update() {');
   AppendLine(Result, '    var query = input.value.trim().toLowerCase();');
+  AppendLine(Result, '    var count = activeFilters();');
+  AppendLine(Result, '    filterCount.textContent = count ? " (" + count + ")" : "";');
   AppendLine(Result, '    list.replaceChildren();');
-  AppendLine(Result, '    if (!query && !hasActiveFilter()) { closeSearch(); return; }');
+  AppendLine(Result, '    if (!query && !count) { closeSearch(); return; }');
   AppendLine(Result, '    var matches = entries.map(function (item) {');
   AppendLine(Result, '      return { item: item, score: score(item, query) };');
   AppendLine(Result, '    }).filter(function (match) { return match.score >= 0 && matchesFilters(match.item); });');
@@ -144,6 +151,18 @@ begin
   AppendLine(Result, '      if (links.length) { event.preventDefault(); links[0].focus(); }');
   AppendLine(Result, '    }');
   AppendLine(Result, '  });');
+  AppendLine(Result, '  list.addEventListener("click", function (event) {');
+  AppendLine(Result, '    var link = event.target.closest("a.search-result");');
+  AppendLine(Result, '    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;');
+  AppendLine(Result, '    closeSearch();');
+  AppendLine(Result, '    if (link.pathname === location.pathname && link.hash) {');
+  AppendLine(Result, '      var target = document.getElementById(link.hash.slice(1));');
+  AppendLine(Result, '      if (target) {');
+  AppendLine(Result, '        target.tabIndex = -1;');
+  AppendLine(Result, '        target.focus({ preventScroll: true });');
+  AppendLine(Result, '      }');
+  AppendLine(Result, '    }');
+  AppendLine(Result, '  });');
   AppendLine(Result, '  list.addEventListener("keydown", function (event) {');
   AppendLine(Result, '    var link = event.target.closest("a.search-result");');
   AppendLine(Result, '    if (!link) return;');
@@ -156,7 +175,7 @@ begin
   AppendLine(Result, '      event.preventDefault(); input.focus(); closeSearch();');
   AppendLine(Result, '    }');
   AppendLine(Result, '  });');
-  AppendLine(Result, '  [unitFilter, kindFilter, visibilityFilter, documentationFilter].forEach(function (filter) {');
+  AppendLine(Result, '  filters.forEach(function (filter) {');
   AppendLine(Result, '    filter.addEventListener("change", update);');
   AppendLine(Result, '  });');
   AppendLine(Result, '  document.addEventListener("keydown", function (event) {');
@@ -225,6 +244,8 @@ begin
   AppendLine(Result, '        var any = section.querySelector(' +
     '"[data-symbol-entry]:not([hidden])");');
   AppendLine(Result, '        section.hidden = !any;');
+  AppendLine(Result, '        var jump = symbolIndex.querySelector(''.letter-bar a[href="#'' + section.id + ''"]'');');
+  AppendLine(Result, '        if (jump) jump.hidden = !any;');
   AppendLine(Result, '      });');
   AppendLine(Result, '      if (symbolStatus) {');
   AppendLine(Result, '        symbolStatus.textContent = visible + ' +
@@ -245,6 +266,7 @@ begin
   AppendLine(Result, '      updateSymbolIndex();');
   AppendLine(Result, '    }');
   AppendLine(Result, '    applySymbolHash();');
+  AppendLine(Result, '    window.addEventListener("hashchange", applySymbolHash);');
   AppendLine(Result, '  }');
   AppendLine(Result, '  var unitSwitcher = document.querySelector(' +
     '"[data-unit-switcher]");');

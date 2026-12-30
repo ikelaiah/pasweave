@@ -37,6 +37,21 @@ Verify documentation links before pushing:
 pwsh -NoProfile -File scripts/check-docs-links.ps1
 ```
 
+## Browser navigation check
+
+For changes to HTML navigation, generate the scientific showcase from the
+repository root and run the optional browser check with Python 3, Playwright
+for Python and Chromium installed.
+
+```sh
+build/bin/pasweave build examples/scientific-api --output build/scientific-api --project-name "Scientific API showcase"
+python3 scripts/check-navigation.py
+```
+
+The check serves only the generated HTML directory on a temporary loopback
+port. It exercises the symbol index, filtered letters, search, keyboard focus
+and anchor positions at six widths from 320 to 1366 pixels.
+
 ## Test rules
 
 - Add a focused regression fixture before or with every behavior change.

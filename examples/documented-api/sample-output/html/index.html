@@ -45,6 +45,7 @@
 <label class="sr-only" for="site-search">Search API</label>
 <input id="site-search" data-testid="site-search" data-search-input type="search" autocomplete="off" placeholder="Search symbols…" aria-controls="search-results" aria-expanded="false">
 <div id="search-results" class="search-panel" data-search-panel hidden>
+<details data-search-options><summary>Filters<span data-filter-count></span></summary>
 <fieldset class="search-filters"><legend class="sr-only">Search filters</legend>
 <label>Unit<select data-search-unit><option value="">All units</option>
 <option value="Demo.Core">Demo.Core</option>
@@ -65,6 +66,7 @@
 </select></label>
 <label>Documentation<select data-search-documentation><option value="">Any status</option><option value="documented">Documented</option><option value="undocumented">Undocumented</option></select></label>
 </fieldset>
+</details>
 <p class="search-status" data-search-status role="status" aria-live="polite"></p><ul data-search-results></ul>
 </div>
 </div>
@@ -100,8 +102,6 @@
 <a class="browse-card" href="symbols.html#types"><strong>Types</strong><span>3 symbols</span></a>
 <a class="browse-card" href="symbols.html#routines"><strong>Routines</strong><span>1 symbols</span></a>
 <a class="browse-card" href="symbols.html#members"><strong>Members</strong><span>4 symbols</span></a>
-<a class="browse-card" href="symbols.html#constants"><strong>Constants</strong><span>0 symbols</span></a>
-<a class="browse-card" href="symbols.html#variables"><strong>Variables</strong><span>0 symbols</span></a>
 </section>
 <section class="index-section">
 <div class="section-heading"><div><p class="eyebrow">Reference</p><h2>Units</h2></div><p>8 of 8 API symbols documented</p></div>

@@ -93,8 +93,12 @@ Enter follows the focused native link.
 The list is height-bounded and scrollable for large projects. At 760 CSS pixels
 or below, the switcher and category navigator stack; at 480 CSS pixels or
 below, the disclosure panel participates in normal layout so it cannot extend
-beyond the phone viewport. Category targets use scroll margins for the sticky
-site header.
+beyond the phone viewport. Above 960 CSS pixels the page reserves space for
+the sticky header when following a link. On smaller screens the header
+scrolls with the page. Long declarations wrap at 760 CSS pixels and below.
+The first Markdown heading in a unit or symbol starts one level below
+the enclosing heading. Subsequent headings keep their relative depth
+within the available HTML levels.
 
 Filtering and enhanced Arrow-key movement require JavaScript. With scripting
 disabled, the complete alphabetical unit list and all category links remain
@@ -110,20 +114,21 @@ data. The page lists every renderable symbol except units themselves, so the
 five category filters match the roadmap contract exactly: types, routines,
 members, constants, and variables.
 
-Symbols are sorted case-insensitively by name, then grouped into ordinary HTML
+Members show their owning type to distinguish repeated names. Symbols are
+sorted case-insensitively by name, then grouped into ordinary HTML
 letter sections. Names beginning with `_`, digits, or other non-letter
 characters are grouped under a `#` section. A letter bar links each present
 section, and every entry links to its stable unit page and symbol anchor. The
 complete list is server-rendered, so a reader can browse the whole index with
 JavaScript disabled. The local application script adds category checkboxes that
-hide non-matching native list entries, re-hide empty letter sections, and
+hide non-matching entries, empty letter sections and their jump links, and
 announce the live filtered count through a polite status. Category deep links
 such as `symbols.html#types` pre-select that filter when the script is
 available.
 
 The project index introduces the page through a **Browse API** section placed
 directly beneath the project summary: a primary card linking the symbol index
-with the total symbol count, plus one card per category that deep-links the
+with the total symbol count, plus one card per non-empty category that deep-links the
 matching filter. The header also persists a **Symbols Index** link on every
 generated page, including unit pages, while global search remains the fastest
 known-name lookup and the project index remains the canonical unit and
@@ -256,9 +261,11 @@ states when no symbols match.
 
 Press `/` to focus search, ArrowDown to enter the results, ArrowUp or
 ArrowDown to wrap through result links, and Escape to close it. Enter follows
-the focused native link. All interactive controls have a visible
-`:focus-visible` outline. At 480 CSS pixels or below the header, filters, and
-statistics reflow to a single viewport-width column.
+the focused native link. Selecting a result on the same unit dismisses
+search and focuses the symbol. Previews stop before display math without
+changing the indexed summary. At 960 CSS pixels or below search spans the
+header width and the Filters disclosure starts closed. At 480 CSS pixels
+or below the filter fields, statistics and Browse API cards stack vertically.
 
 ## Repository source links
 
