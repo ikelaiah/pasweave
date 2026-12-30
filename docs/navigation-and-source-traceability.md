@@ -18,8 +18,8 @@ local script adds category checkboxes, live counts, and category deep links. See
 the [HTML renderer guide](html-renderer.md) for the markup and interaction
 details.
 
-The project index now follows a discovery-first order: project summary,
-**Browse API**, the units table, architecture diagrams, then diagnostics. The
+The project index starts with the project summary and unit introductions.
+**Browse API**, architecture diagrams and diagnostics follow. The
 **Browse API** section leads with a symbol-index card and per-category cards,
 and every page header persists a **Symbols Index** destination. Unit URLs,
 overload-aware anchors, the search-index schema, source links, and both project
@@ -185,7 +185,7 @@ input to the first result; ArrowDown and ArrowUp wrap through result links;
 Enter follows the focused link; Escape closes search. Result counts and empty
 states use a polite live status. All links, inputs, selects, buttons, and
 summary controls receive a visible `:focus-visible` outline. At 480 CSS pixels
-or below, the header and search wrap, filters and statistics use one column,
+or below, the header and search wrap, filters and unit summaries use one column,
 and the content remains within the viewport.
 
 ## Validation evidence

@@ -6,7 +6,7 @@
 [![Free Pascal](https://img.shields.io/badge/Free%20Pascal-3.2.2%2B-14b8a6)](docs/parser-integration.md)
 [![Lazarus](https://img.shields.io/badge/Lazarus-.lpi%20%7C%20.lpk-7c3aed)](docs/lazarus-projects.md)
 [![Windows](https://img.shields.io/badge/platform-Windows%20x86--64-2563eb)](docs/releasing.md)
-[![Version](https://img.shields.io/badge/version-0.9.0-635bff)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.1-635bff)](CHANGELOG.md)
 [![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-10b981)](https://github.com/ikelaiah/pasweave/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/ikelaiah/pasweave/pages.yml?branch=main&label=tests)](https://github.com/ikelaiah/pasweave/actions/workflows/pages.yml)
 [![Documentation](https://img.shields.io/badge/docs-live-0ea5e9)](https://ikelaiah.github.io/pasweave/)
@@ -25,7 +25,7 @@ network connection, or registry changes.
 
 [View the live showcase](https://ikelaiah.github.io/pasweave/) ·
 [Download for Windows](https://github.com/ikelaiah/pasweave/releases) ·
-[Read the v0.9.0 release notes](docs/release-notes/RELEASE_NOTE_v0.9.0.md)
+[Read the v0.9.1 release notes](docs/release-notes/RELEASE_NOTE_v0.9.1.md)
 
 > **Project status:** PasWeave is pre-release software. It targets Free Pascal
 > and `{$mode objfpc}` first; see [scope and limitations](#scope-and-limitations)
@@ -69,8 +69,13 @@ make
 ./build/bin/pasweave build path/to/project --output docs
 ~~~
 
-Then open `docs/html/index.html`. No installer, web server, internet
-connection, or Free Pascal runtime is required to browse the output.
+Open `docs/html/index.html` in a browser or read `docs/markdown/index.md`.
+Both paths appear after each build, including unchanged rebuilds. The HTML
+works offline. For nested sources, add `--recursive`.
+
+Publishing a manual with [DocSprout](docs/docsprout.md)? Run
+`pasweave build src --output build/api --markdown-target=docsprout`.
+Copy the generated Markdown alongside your tutorials and keep your own layout.
 
 PasWeave accepts a Pascal unit, a directory of `.pas` and `.pp` units, a
 Lazarus project (`.lpi`), or a Lazarus package (`.lpk`).
@@ -284,6 +289,7 @@ Every guide is indexed in [docs/README.md](docs/README.md). Start with
 | [Project configuration](docs/project-configuration.md) | One committed `pasweave.json`, precedence, and reproducibility |
 | [Documentation comments](docs/documentation-comments.md) | Comment forms, association, and directives |
 | [Generated output](docs/generated-output.md) | HTML, Markdown, JSON, diagnostics, and exit codes |
+| [Publish with DocSprout](docs/docsprout.md) | Combine generated API Markdown and handwritten guides in a searchable site |
 | [Source discovery](docs/source-discovery.md) | Recursion, include/exclude globs, and safety |
 | [Compiler-aware parsing](docs/compiler-aware-parsing.md) | Paths, defines, targets, and precedence |
 | [Lazarus projects and packages](docs/lazarus-projects.md) | `.lpi`, `.lpk`, build modes, and packages |

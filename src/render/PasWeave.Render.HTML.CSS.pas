@@ -98,8 +98,9 @@ begin
   AppendLine(Result, 'body { margin: 0; background: var(--bg); color: var(--text); ' +
     'font: 16px/1.65 var(--font-family, "Inter"), ui-sans-serif, system-ui, ' +
     '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }');
-  AppendLine(Result, 'a { color: var(--accent); text-decoration-thickness: .08em; ' +
+  AppendLine(Result, 'a { color: var(--link); text-decoration-thickness: .08em; ' +
     'text-underline-offset: .18em; }');
+  AppendLine(Result, ':root { --link: color-mix(in srgb, var(--accent) 78%, var(--text)); }');
   AppendLine(Result, ':root { --accent-ink: color-mix(in srgb, var(--accent-2) 60%, var(--text)); }');
   AppendLine(Result, 'a:hover { color: var(--accent-ink); }');
   AppendLine(Result, ':where(a, button, input, select, summary):focus-visible { ' +
@@ -166,26 +167,27 @@ begin
     'letter-spacing: .06em; }');
   AppendLine(Result, '.search-result small { grid-column: 1 / -1; overflow-wrap: anywhere; }');
   AppendLine(Result, '.main-content { padding: 48px 0 80px; }');
-  AppendLine(Result, '.hero { padding: 54px; overflow: hidden; border: 1px solid ' +
-    'color-mix(in srgb, var(--accent) 24%, var(--line)); border-radius: 28px; ' +
-    'background: radial-gradient(circle at 88% 12%, rgba(14,143,129,.18), ' +
-    'transparent 32%), linear-gradient(135deg, rgba(91,78,230,.12), ' +
-    'var(--surface) 62%); box-shadow: var(--shadow); }');
   AppendLine(Result, '.eyebrow { margin: 0 0 8px; color: var(--accent-ink); ' +
     'font-size: .77rem; font-weight: 800; letter-spacing: .13em; ' +
     'text-transform: uppercase; }');
   AppendLine(Result, 'h1, h2, h3, h4 { line-height: 1.2; letter-spacing: -.025em; }');
-  AppendLine(Result, '.hero h1 { margin: 0; font-size: clamp(2.8rem, 8vw, 5.8rem); }');
-  AppendLine(Result, '.hero-copy { max-width: 620px; margin: 18px 0 8px; ' +
-    'font-size: 1.2rem; color: var(--muted); }');
-  AppendLine(Result, '.source-root { margin: 24px 0 0; color: var(--muted); }');
-  AppendLine(Result, '.stats { display: grid; grid-template-columns: repeat(4, 1fr); ' +
-    'gap: 14px; margin: 22px 0 52px; }');
-  AppendLine(Result, '.stat { padding: 22px; border: 1px solid var(--line); ' +
-    'border-radius: 16px; background: var(--surface); }');
-  AppendLine(Result, '.stat strong { display: block; font-size: 1.8rem; line-height: 1; }');
-  AppendLine(Result, '.stat span { display: block; margin-top: 8px; color: var(--muted); ' +
-    'font-size: .85rem; }');
+  AppendLine(Result, '.project-intro h1 { margin: 0; font-size: clamp(2rem, 4vw, 3.25rem); text-wrap: balance; }');
+  AppendLine(Result, '.project-intro p:not(.notice) { text-wrap: pretty; }');
+  AppendLine(Result, '.project-intro p:not(.notice) { margin: 10px 0 0; color: var(--muted); }');
+  AppendLine(Result, '.unit-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }');
+  AppendLine(Result, '.unit-list li:not([hidden]) { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }');
+  AppendLine(Result, '.unit-list li { padding: 16px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }');
+  AppendLine(Result, '.unit-list small { flex: none; font-variant-numeric: tabular-nums; color: var(--muted); }');
+  AppendLine(Result, '.unit-list p { max-width: 72ch; margin: 2px 0 0; }');
+  AppendLine(Result, '.unit-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 1.2rem; font-weight: 700; }');
+  AppendLine(Result, '[data-unit-filter] input { font: inherit; color: var(--text); background: var(--surface); max-width: 100%; }');
+  AppendLine(Result, '[data-unit-filter] input { padding: 8px; min-height: 44px; border: 1px solid var(--muted); border-radius: 6px; }');
+  AppendLine(Result, '.diagnostics summary { cursor: pointer; min-height: 44px; }');
+  AppendLine(Result, '.code-sample { margin: 18px 0; border-radius: 12px; background: var(--code); color: #eef2ff; }');
+  AppendLine(Result, '.code-sample pre { margin: 0; padding-top: 4px; }');
+  AppendLine(Result, '.code-tools { display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 18px; font-size: .85rem; }');
+  AppendLine(Result, '.code-tools button { background: none; color: inherit; font: inherit; cursor: pointer; padding: 0 10px; min-height: 44px; border: none; }');
+  AppendLine(Result, '.code-tools button:hover { text-decoration: underline; }');
   AppendLine(Result, '.index-section { margin-top: 44px; }');
   AppendLine(Result, '.section-heading, .group-heading { display: flex; align-items: ' +
     'end; justify-content: space-between; gap: 20px; margin-bottom: 18px; }');
@@ -203,7 +205,6 @@ begin
   AppendLine(Result, 'th { color: var(--muted); font-size: .76rem; letter-spacing: .05em; ' +
     'text-transform: uppercase; }');
   AppendLine(Result, '.number { text-align: right; font-variant-numeric: tabular-nums; }');
-  AppendLine(Result, '.unit-link { font-weight: 750; }');
   AppendLine(Result, '.diagnostics li { margin: 9px 0; }');
   AppendLine(Result, '.breadcrumb { display: flex; gap: 9px; color: var(--muted); ' +
     'font-size: .86rem; }');
@@ -339,11 +340,11 @@ begin
     'border-radius: 13px; background: var(--code); color: #eef2ff; line-height: 1.55; }');
   AppendLine(Result, 'pre code { font-size: .84rem; }');
   AppendLine(Result, '.notice { margin: 18px 0; padding: 12px 15px; ' +
-    'border-left: 4px solid var(--warning-line); border-radius: 8px; ' +
+    'border: 1px solid var(--warning-line); border-radius: 8px; ' +
     'background: var(--warning-bg); color: var(--warning-text); }');
-  AppendLine(Result, '.deprecated { border-left-color: var(--danger-line); ' +
+  AppendLine(Result, '.deprecated { border-color: var(--danger-line); ' +
     'background: var(--danger-bg); color: var(--danger-text); }');
-  AppendLine(Result, '.prose { max-width: 78ch; }');
+  AppendLine(Result, '.prose { max-width: 72ch; overflow-wrap: anywhere; }');
   AppendLine(Result, '.prose blockquote { margin-left: 0; padding-left: 18px; ' +
     'border-left: 3px solid var(--line); color: var(--muted); }');
   AppendLine(Result, '.math-display { overflow-x: auto; margin: 20px 0; padding: 18px; ' +
@@ -373,7 +374,7 @@ begin
     'text-decoration: none; white-space: nowrap; }');
   AppendLine(Result, '.site-nav a:hover { color: var(--text); ' +
     'background: var(--surface-2); }');
-  AppendLine(Result, '.site-nav a[aria-current="page"] { color: var(--accent); }');
+  AppendLine(Result, '.site-nav a[aria-current="page"] { color: var(--link); }');
   AppendLine(Result, '.theme-control { display: flex; align-items: center; ' +
     'gap: 8px; color: var(--muted); font-size: .72rem; font-weight: 750; ' +
     'letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }');
@@ -383,19 +384,14 @@ begin
     'var(--surface); color: var(--text); font: inherit; font-size: .84rem; ' +
     'font-weight: 600; letter-spacing: normal; text-transform: none; }');
   AppendLine(Result, '.browse-section { display: grid; grid-template-columns: ' +
-    'repeat(3, minmax(0, 1fr)); gap: 12px; }');
+    'repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }');
   AppendLine(Result, '.browse-section .section-heading { grid-column: 1 / -1; ' +
     'margin-bottom: 2px; }');
-  AppendLine(Result, '.browse-card { display: block; padding: 22px; border: ' +
-    '1px solid var(--line); border-radius: 16px; background: var(--surface); ' +
-    'color: var(--text); text-decoration: none; box-shadow: 0 6px 18px ' +
-    'rgba(31,42,68,.035); }');
+  AppendLine(Result, '.browse-card { display: flex; align-items: center; justify-content: space-between; ' +
+    'gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; ' +
+    'background: var(--surface); color: var(--text); text-decoration: none; }');
   AppendLine(Result, '.browse-card:hover { border-color: var(--accent); }');
-  AppendLine(Result, '.browse-card strong { display: block; font-size: 1.15rem; }');
-  AppendLine(Result, '.browse-card span { display: block; margin-top: 6px; ' +
-    'color: var(--muted); font-size: .86rem; }');
-  AppendLine(Result, '.browse-card .browse-count { font-size: 1.6rem; ' +
-    'line-height: 1; color: var(--accent); }');
+  AppendLine(Result, '.browse-count { font-variant-numeric: tabular-nums; color: var(--muted); }');
   AppendLine(Result, '.symbol-index { margin-top: 8px; }');
   AppendLine(Result, '.symbol-index-heading { margin: 34px 0 24px; }');
   AppendLine(Result, '.symbol-index-heading h1 { margin: 0; ' +
@@ -441,7 +437,7 @@ begin
   AppendLine(Result, '.symbol-index-entry code { font-weight: 700; }');
   AppendLine(Result, '.symbol-index-unit { grid-column: 1; color: var(--muted); font-size: .84rem; overflow-wrap: anywhere; }');
   AppendLine(Result, '.symbol-index-entry .kind-badge { grid-column: 2; grid-row: 1 / 3; }');
-  AppendLine(Result, '.diagnostics, .breadcrumb, .symbol-meta, .unit-heading, .site-footer, .source-root, .hero h1 { overflow-wrap: anywhere; }');
+  AppendLine(Result, '.diagnostics, .breadcrumb, .symbol-meta, .unit-heading, .site-footer, .project-intro { overflow-wrap: anywhere; }');
   AppendLine(Result, '@media (max-width: 960px) {');
   AppendLine(Result, '  html { scroll-padding-top: 12px; }');
   AppendLine(Result, '  .site-header { position: relative; }');
@@ -464,10 +460,10 @@ begin
   AppendLine(Result, '  .theme-control select, .search-filters select, .site-search input { height: 44px; font-size: 1rem; }');
   AppendLine(Result, '  .main-content { padding-top: 28px; }');
   AppendLine(Result, '  .unit-navigation { grid-template-columns: 1fr; }');
-  AppendLine(Result, '  .hero { padding: 32px 24px; border-radius: 20px; }');
-  AppendLine(Result, '  .stats { grid-template-columns: repeat(2, 1fr); }');
   AppendLine(Result, '  .browse-section { grid-template-columns: ' +
     'repeat(2, minmax(0, 1fr)); }');
+  AppendLine(Result, '  .unit-list li:not([hidden]) { flex-direction: column; gap: 6px; }');
+  AppendLine(Result, '  .index-section { margin-top: 28px; }');
   AppendLine(Result, '  .section-heading { align-items: start; flex-direction: column; }');
   AppendLine(Result, '  .symbol { padding: 20px; }');
   AppendLine(Result, '  .symbol-meta { display: grid; }');
@@ -493,8 +489,6 @@ begin
   AppendLine(Result, '  .symbol-index-entry { gap: 4px 8px; }');
   AppendLine(Result, '  .symbol-index-entry a { grid-column: 1 / -1; }');
   AppendLine(Result, '  .symbol-index-entry .kind-badge { grid-row: 2; }');
-  AppendLine(Result, '  .stats { grid-template-columns: 1fr; }');
-  AppendLine(Result, '  .hero { padding: 28px 24px; }');
   AppendLine(Result, '}');
 end;
 

@@ -167,7 +167,8 @@ list. See [Lazarus projects](lazarus-projects.md) for build-mode selection.
 
 The effective normalized configuration is written to `api-model.json` as
 `configuration`, alongside `configurationSource` (the file path, or empty when
-none was used). The configuration file is also part of the incremental build
+none was used). Absolute path options use the final component in the model.
+The CLI-only `--markdown-target` defaults to `github`. The configuration file is also part of the incremental build
 fingerprint, so editing it invalidates cached output. Combined with
 `manifest.json`, a recorded build can be reproduced from the same commit,
 configuration file, and command line.

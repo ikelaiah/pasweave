@@ -92,6 +92,9 @@ begin
   WriteLn('  paren: ', Counts[dcsParen]);
   WriteLn('  slash: ', Counts[dcsSlash]);
   WriteLn('Review flags: ', ReviewCount);
+  WriteLn('Build coverage counts API symbols only. Candidates include units.');
+  if ReviewCount > 0 then
+    WriteLn('Check flagged blocks for unrelated notes before publishing.');
   if AProject.Errors.Count > 0 then
     WriteLn('Incomplete inspection. Resolve the errors before choosing styles.')
   else if Found = [] then

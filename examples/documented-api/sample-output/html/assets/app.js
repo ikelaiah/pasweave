@@ -1,5 +1,52 @@
 (function () {
   "use strict";
+  var directory = document.querySelector("[data-unit-filter]");
+  if (directory) {
+    directory.hidden = false;
+    var rows = document.querySelectorAll(".unit-list li");
+    directory.querySelector("input").addEventListener("input", function () {
+      var query = this.value.trim().toLowerCase();
+      var count = 0;
+      rows.forEach(function (row) {
+        row.hidden = !row.querySelector("div").textContent.toLowerCase().includes(query);
+        if (!row.hidden) count++;
+      });
+      document.querySelector("[data-unit-count]").textContent = count ?
+        count + " of " + rows.length + " units" : "No matching units. Clear the filter to show all units.";
+    });
+  }
+  document.querySelectorAll(".prose pre > code.language-pascal").forEach(function (code) {
+    var pre = code.parentElement;
+    var sample = document.createElement("div");
+    sample.className = "code-sample";
+    pre.before(sample);
+    var tools = document.createElement("div");
+    tools.className = "code-tools";
+    tools.textContent = "Pascal";
+    var copy = document.createElement("button");
+    copy.type = "button";
+    copy.textContent = "Copy example";
+    copy.setAttribute("aria-live", "polite");
+    tools.appendChild(copy);
+    sample.append(tools, pre);
+    pre.tabIndex = 0;
+    var reset;
+    copy.addEventListener("click", async function () {
+      clearTimeout(reset);
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        copy.textContent = "Copied";
+      } catch (error) {
+        var range = document.createRange();
+        range.selectNodeContents(code);
+        var selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        copy.textContent = "Selected for copying";
+      }
+      reset = setTimeout(function () { copy.textContent = "Copy example"; }, 3000);
+    });
+  });
   var input = document.querySelector("[data-search-input]");
   if (!input) return;
   var panel = document.querySelector("[data-search-panel]");

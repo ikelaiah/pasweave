@@ -6,15 +6,28 @@ unit PasWeave.Render.Links;
 interface
 
 uses
-  PasWeave.Model;
+  Classes, PasWeave.Model;
+
+type
+  { DocSprout derives fragment IDs from visible heading text. Build the
+    complete map before rendering any page, including forward references. }
+  TDocSproutHeadings = class
+  private
+    FSymbols: TStringList;
+  public
+    constructor Create(AProject: TDocProject);
+    destructor Destroy; override;
+    function Title(ASymbol: TDocSymbol): string;
+    function Anchor(ASymbol: TDocSymbol): string;
+  end;
 
 function RenderMarkdownSeeLink(AProject: TDocProject; ACurrentUnit: TDocUnit;
-  ADirective: TDocDirective): UTF8String;
+  ADirective: TDocDirective; AHeadings: TDocSproutHeadings = nil): UTF8String;
 function RenderHTMLSeeLink(AProject: TDocProject; ACurrentUnit: TDocUnit;
   ADirective: TDocDirective): UTF8String;
 function RenderMarkdownSymbolLink(AProject: TDocProject;
   ACurrentUnit: TDocUnit; const ATargetSymbolID,
-  ADisplayName: string): UTF8String;
+  ADisplayName: string; AHeadings: TDocSproutHeadings = nil): UTF8String;
 function RenderHTMLSymbolLink(AProject: TDocProject;
   ACurrentUnit: TDocUnit; const ATargetSymbolID,
   ADisplayName: string): UTF8String;
@@ -24,6 +37,92 @@ implementation
 uses
   SysUtils, PasWeave.Render.Support;
 
+type
+  THeading = class
+    Title, Anchor: string;
+  end;
+
+function NameSlug(const AName: string): string;
+var
+  C: Char;
+begin
+  Result := '';
+  for C in LowerCase(AName) do
+    if (C in ['a'..'z', '0'..'9']) or (Ord(C) >= 128) then
+      Result := Result + C;
+  if Result = '' then
+    Result := 'section';
+end;
+
+constructor TDocSproutHeadings.Create(AProject: TDocProject);
+var
+  I, J, N: Integer;
+  Symbols, Used: TStringList;
+  Symbol: TDocSymbol;
+  Heading: THeading;
+  Slug: string;
+begin
+  inherited Create;
+  FSymbols := TOrdinalStringList.Create;
+  FSymbols.OwnsObjects := True;
+  FSymbols.Sorted := True;
+  FSymbols.CaseSensitive := True;
+  Used := TStringList.Create;
+  try
+    Used.Sorted := True;
+    for I := 0 to AProject.Units.Count - 1 do
+    begin
+      Used.Clear;
+      Symbols := SortedSymbols(TDocUnit(AProject.Units[I]), AllKinds - [skUnit]);
+      try
+        for J := 0 to Symbols.Count - 1 do
+        begin
+          Symbol := TDocSymbol(Symbols.Objects[J]);
+          Heading := THeading.Create;
+          FSymbols.AddObject(Symbol.ID, Heading);
+          Slug := NameSlug(Symbol.QualifiedName);
+          Heading.Title := '`' + Symbol.QualifiedName + '`';
+          Heading.Anchor := Slug;
+          N := 1;
+          while Used.IndexOf(Heading.Anchor) >= 0 do
+          begin
+            Inc(N);
+            Heading.Anchor := Slug + '-' + IntToStr(N);
+          end;
+          if N > 1 then
+            Heading.Title := Heading.Title + ' (' + IntToStr(N) + ')';
+          Used.Add(Heading.Anchor);
+        end;
+      finally
+        Symbols.Free;
+      end;
+    end;
+  finally
+    Used.Free;
+  end;
+end;
+
+destructor TDocSproutHeadings.Destroy;
+begin
+  FSymbols.Free;
+  inherited Destroy;
+end;
+
+function TDocSproutHeadings.Title(ASymbol: TDocSymbol): string;
+begin
+  Result := THeading(FSymbols.Objects[FSymbols.IndexOf(ASymbol.ID)]).Title;
+end;
+
+function TDocSproutHeadings.Anchor(ASymbol: TDocSymbol): string;
+var
+  I: Integer;
+begin
+  I := FSymbols.IndexOf(ASymbol.ID);
+  if I < 0 then
+    Exit('');
+  Result := THeading(FSymbols.Objects[I]).Anchor;
+end;
+
 function MarkdownCode(const AText: string): UTF8String;
 begin
   Result := UTF8String('`' + StringReplace(AText, '`', '''',
@@ -31,15 +130,15 @@ begin
 end;
 
 function RenderMarkdownSeeLink(AProject: TDocProject; ACurrentUnit: TDocUnit;
-  ADirective: TDocDirective): UTF8String;
+  ADirective: TDocDirective; AHeadings: TDocSproutHeadings): UTF8String;
 begin
   Result := RenderMarkdownSymbolLink(AProject, ACurrentUnit,
-    ADirective.TargetSymbolID, ADirective.Subject);
+    ADirective.TargetSymbolID, ADirective.Subject, AHeadings);
 end;
 
 function RenderMarkdownSymbolLink(AProject: TDocProject;
   ACurrentUnit: TDocUnit; const ATargetSymbolID,
-  ADisplayName: string): UTF8String;
+  ADisplayName: string; AHeadings: TDocSproutHeadings): UTF8String;
 var
   TargetSymbol: TDocSymbol;
   TargetUnit: TDocUnit;
@@ -48,10 +147,16 @@ begin
   TargetSymbol := FindProjectSymbolByID(AProject, ATargetSymbolID, TargetUnit);
   if not Assigned(TargetSymbol) or not Assigned(TargetUnit) then
     Exit(MarkdownCode(ADisplayName));
-  if TargetUnit = ACurrentUnit then
-    Target := '#' + DocumentationSymbolAnchor(TargetSymbol)
+  if Assigned(AHeadings) then
+    Target := AHeadings.Anchor(TargetSymbol)
   else
-    Target := TargetUnit.Name + '.md#' + DocumentationSymbolAnchor(TargetSymbol);
+    Target := DocumentationSymbolAnchor(TargetSymbol);
+  if Target <> '' then
+    Target := '#' + Target
+  else if TargetSymbol.Kind <> skUnit then
+    Exit(MarkdownCode(ADisplayName));
+  if (TargetUnit <> ACurrentUnit) or (Target = '') then
+    Target := SafeFileNameBase(TargetUnit.Name) + '.md' + Target;
   Result := '[' + MarkdownCode(ADisplayName) + '](' +
     UTF8String(Target) + ')';
 end;

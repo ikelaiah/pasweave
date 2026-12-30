@@ -134,6 +134,8 @@ type
   public
     Name: string;
     SourceRoot: string;
+    { Paths of units omitted after a parse or resolution error. }
+    FailedFiles: string;
     RepositoryURL: string;
     SourceLinkTemplate: string;
     { Header brand mark; see @link(IsValidProjectMark). }

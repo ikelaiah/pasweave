@@ -1,0 +1,94 @@
+"""Publish both examples and a collision fixture with DocSprout 1.22.0."""
+
+from html.parser import HTMLParser
+import json
+from pathlib import Path
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
+from urllib.parse import unquote, urlsplit
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PASWEAVE = ROOT / "build/bin/pasweave"
+
+
+class Page(HTMLParser):
+    def __init__(self, path):
+        super().__init__()
+        self.links = []
+        self.ids = set()
+        self.feed(path.read_text(encoding="utf-8"))
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == "a" and "href" in attributes:
+            self.links.append(urlsplit(attributes["href"]))
+        if "id" in attributes:
+            self.ids.add(attributes["id"])
+
+
+def check_links(site):
+    pages = {path: Page(path) for path in site.rglob("*.html")}
+    for path, page in pages.items():
+        for link in page.links:
+            if link.scheme or link.netloc:
+                continue
+            target = (path.parent / unquote(link.path)).resolve() if link.path else path
+            assert target in pages, (path, link)
+            if link.fragment:
+                assert unquote(link.fragment) in pages[target].ids, (path, link)
+
+
+def publish(root, source, links):
+    def run(*args):
+        subprocess.run(args, cwd=root, check=True)
+
+    docs = root / "docs"
+    docs.mkdir()
+    shutil.copytree(ROOT / source, root / "src", ignore=shutil.ignore_patterns("sample-output"))
+    guide = "# Getting started\n\n" + "\n\n".join(
+        f"Read [{name}](api/units/{fragment})." for name, fragment in links.items()
+    )
+    (docs / "index.md").write_text(guide, encoding="utf-8")
+    run(PASWEAVE, "build", root / "src", "--output", root / "out",
+        "--markdown-target=docsprout", "--project-name=Reference")
+    shutil.copytree(root / "out/markdown", docs / "api")
+    pages = [{"path": str(path.relative_to(docs)), "title": path.stem}
+             for path in sorted((docs / "api").rglob("*.md"))]
+    layout = {
+        "schema_version": 1, "home": {"path": "index.md"}, "unlisted": "exclude",
+        "navigation": [
+            {"title": "Learn", "pages": [{"title": "Introduction", "path": "index.md"}]},
+            {"title": "API", "pages": pages},
+        ],
+    }
+    (docs / "layout.json").write_text(json.dumps(layout), encoding="utf-8")
+    config = {"schema_version": 1, "project": {"name": "Pascal guide"}}
+    (docs / "docsprout.json").write_text(json.dumps(config), encoding="utf-8")
+    run("docsprout", "check")
+    run("docsprout", "audit", "--strict")
+    run("docsprout", "build", "--offline-archive", "build/manual.zip")
+    assert (root / "build/manual.zip").is_file()
+    site = root / "build/docs-site"
+    check_links(site)
+    for page in site.rglob("*.html"):
+        assert str(root) not in page.read_text(encoding="utf-8")
+    assert (docs / "index.md").read_text(encoding="utf-8") == guide
+    if source.endswith("publishing"):
+        html = (site / "api/units/Overloads.html").read_text(encoding="utf-8")
+        integer, text = html.split('id="overloadsshow"')[1].split('id="overloadsshow-2"')
+        assert "Writes an integer." in integer and 'href="#overloadsshowtext-2"' in integer
+        assert "Writes a string." in text and 'href="#overloadsshowtext"' in text
+        assert "Prints the short label." in html.split('id="overloadsshowtext-2"')[1]
+
+
+if __name__ == "__main__":
+    for source, links in [
+        ("examples/scientific-api", {"Angles": "Scientific.Core.md#scientificcoreanglebetween"}),
+        ("examples/documented-api", {"Greetings": "Demo.Core.md#democoretgreeter"}),
+        ("tests/fixtures/publishing", {"Integer": "Overloads.md#overloadsshow",
+                                       "String": "Overloads.md#overloadsshow-2"}),
+    ]:
+        with TemporaryDirectory() as temporary:
+            publish(Path(temporary).resolve(), source, links)

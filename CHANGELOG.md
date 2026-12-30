@@ -7,6 +7,24 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-30
+
+### Added
+
+- Export DocSprout Markdown with `--markdown-target=docsprout`. Keep the
+  default GitHub anchors and standalone HTML URLs.
+- Suggest recursive discovery when matching nested sources exist. Report
+  documented API totals, omitted sources and both entry pages on cache hits
+  as well as full builds.
+- Show unit introductions before categories and diagrams. Filter larger
+  unit lists and copy Pascal examples in HTML.
+
+### Changed
+
+- Remove absolute source roots from reader pages. Shorten absolute path
+  options in the JSON configuration while keeping full inputs in the cache key.
+- Link detailed Markdown diagnostics from the index and keep failures visible.
+
 ## [0.9.0] - 2026-12-30
 
 ### Changed
@@ -634,7 +652,8 @@ pipeline and a portable Windows release.
 - Verified the portable executable in isolation, including all 67 extracted
   third-party assets byte-for-byte.
 
-[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/ikelaiah/pasweave/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/ikelaiah/pasweave/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/ikelaiah/pasweave/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/ikelaiah/pasweave/compare/v0.8.0...v0.8.1

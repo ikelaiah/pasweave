@@ -40,15 +40,18 @@ rules for `file://` URLs do not disable search.
 - Unit pages render public, protected, published, automated, and
   strict-protected API. Private and strict-private symbols, including members
   beneath private parents, remain JSON-only.
-- The project index is ordered for documentation discovery: project summary,
-  a **Browse API** section linking the symbol index, the units table,
-  architecture diagrams, and build diagnostics last.
+- A short project summary leads into the linked units and their introductions.
+  For more than five units a filter searches names and introductions.
+  Without JavaScript all units remain visible. API categories, diagrams and
+  detailed diagnostics follow. Omitted sources appear at the top.
+- Pascal examples offer a copy button. When clipboard permission is unavailable,
+  the button selects the code for manual copying.
 - A generated `symbols.html` symbol index lists every renderable non-unit
   API symbol, ordered by name and grouped into A–Z and `#` sections, with
   category filters for types, routines, members, constants, and variables.
 - Every page header exposes a persistent **Symbols Index** destination alongside
   the units destination, and a keyboard-accessible reader theme control.
-- HTML and Markdown use the same stable symbol anchors.
+- HTML and default Markdown use the same stable symbol anchors.
 - Resolved dependency, parent, `@see`, inheritance, and implementation targets
   use model identities and those same anchors; unresolved targets remain
   visible as plain text rather than becoming guessed links.
@@ -127,9 +130,8 @@ such as `symbols.html#types` pre-select that filter when the script is
 available.
 
 The project index introduces the page through a **Browse API** section placed
-directly beneath the project summary: a primary card linking the symbol index
-with the total symbol count, plus one card per non-empty category that deep-links the
-matching filter. The header also persists a **Symbols Index** link on every
+after the unit directory. A link opens the symbol index
+with the total symbol count. Each category link opens its matching filter. The header also persists a **Symbols Index** link on every
 generated page, including unit pages, while global search remains the fastest
 known-name lookup and the project index remains the canonical unit and
 architecture overview.
@@ -265,7 +267,7 @@ the focused native link. Selecting a result on the same unit dismisses
 search and focuses the symbol. Previews stop before display math without
 changing the indexed summary. At 960 CSS pixels or below search spans the
 header width and the Filters disclosure starts closed. At 480 CSS pixels
-or below the filter fields, statistics and Browse API cards stack vertically.
+or below the filter fields and Browse API links stack vertically.
 
 ## Repository source links
 

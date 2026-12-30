@@ -264,6 +264,19 @@ begin
   Expect('a parse error should fail the build', ExitCode = 1);
   Expect('a parse error should be reported',
     Pos('[error ', StdOut) > 0);
+  Expect('name omitted sources and link complete diagnostics',
+    (Pos('Omitted sources: InvalidUnit.pas', StdOut) > 0) and
+    (Pos('InvalidUnit.pas', string(ReadUTF8File(PartialOutputDirectory +
+      '/html/index.html'))) > 0) and
+    (Pos('](diagnostics.md)', string(ReadUTF8File(PartialOutputDirectory +
+      '/markdown/index.md'))) > 0) and
+    (Pos('InvalidUnit.pas', string(ReadUTF8File(PartialOutputDirectory +
+      '/markdown/diagnostics.md'))) > 0));
+  ExitCode := RunCli(['build', PartialFixture, '--output',
+    PartialOutputDirectory], StdOut, StdErr);
+  Expect('cache hits should report omitted units and preserve failure',
+    (ExitCode = 1) and (Pos('[up-to-date]', StdOut) > 0) and
+    (Pos('Omitted sources: InvalidUnit.pas', StdOut) > 0));
 end;
 
 procedure CheckCommentSelection;
@@ -460,6 +473,95 @@ begin
   DeleteTree(ProjectDirectory);
 end;
 
+procedure CheckDiscoveryHints;
+const
+  Root = 'build/cli-test/nested project';
+var
+  StdOut, StdErr: string;
+  ExitCode: Integer;
+begin
+  WriteTextFile(Root + '/src/SimpleUnit.pas', string(ReadUTF8File(SimpleFixture)));
+  WriteTextFile(Root + '/First.lpi', '');
+  WriteTextFile(Root + '/Second.lpk', '');
+  ExitCode := RunCli(['build', Root], StdOut, StdErr);
+  Expect('shallow discovery should suggest a quoted command and both projects',
+    (ExitCode = 2) and
+    (Pos('pasweave build "' + Root + '" --recursive', StdErr) > 0) and
+    (Pos('First.lpi', StdErr) > 0) and (Pos('Second.lpk', StdErr) > 0));
+  ExitCode := RunCli(['inspect', Root, '--exclude=src'], StdOut, StdErr);
+  Expect('excluded folders should not prompt recursive discovery',
+    (ExitCode = 2) and (Pos('--recursive', StdErr) = 0));
+  ExitCode := RunCli(['build', Root, '--include=*.pp'], StdOut, StdErr);
+  Expect('a nonmatching include should not prompt recursive discovery',
+    (ExitCode = 2) and (Pos('--recursive', StdErr) = 0));
+end;
+
+procedure CheckPublishing;
+const
+  Output = 'build/cli-test/publishing';
+  Source = 'tests/fixtures/publishing';
+  Page = Output + '/markdown/units/Overloads.md';
+  Summary = '4 of 4 public API symbols documented across 1 unit';
+var
+  StdOut, StdErr, Content, HTML, Location: string;
+  ExitCode: Integer;
+
+  procedure CheckSummary;
+  begin
+    Expect('show coverage and both destinations on every build',
+      (ExitCode = 0) and (Pos(Summary, StdOut) > 0) and
+      (Pos('HTML       ' + Output + PathDelim + 'html' + PathDelim +
+        'index.html', StdOut) > 0) and
+      (Pos('Markdown   ' + Output + PathDelim + 'markdown' + PathDelim +
+        'index.md', StdOut) > 0));
+  end;
+
+begin
+  ExitCode := RunCli(['build', ExpandFileName(Source), '--output', Output],
+    StdOut, StdErr);
+  CheckSummary;
+  Content := string(ReadUTF8File(Page));
+  Expect('GitHub should keep stable explicit anchors',
+    (Pos('<a id="symbol-overloads-show-', Content) > 0) and
+    (Pos('#### Parameters', Content) > 0));
+  Location := StringReplace(GetCurrentDir, '\', '/', [rfReplaceAll]);
+  HTML := string(ReadUTF8File(Output + '/html/index.html'));
+  Expect('checkout paths should stay out of published output and configuration',
+    (Pos(Location, HTML) = 0) and
+    (Pos(Location, string(ReadUTF8File(Output + '/markdown/index.md'))) = 0) and
+    (Pos(Location, string(ReadUTF8File(Output + '/api-model.json'))) = 0));
+  Expect('show the unit introduction in both indexes',
+    (Pos('Converts values for display.', HTML) > 0) and
+    (Pos('Converts values for display.',
+      string(ReadUTF8File(Output + '/markdown/index.md'))) > 0));
+
+  ExitCode := RunCli(['build', ExpandFileName(Source), '--output', Output,
+    '--markdown-target=github'], StdOut, StdErr);
+  CheckSummary;
+  Expect('explicit github output should reuse the default build',
+    Pos('[up-to-date]', StdOut) > 0);
+  ExitCode := RunCli(['build', ExpandFileName(Source), '--output', Output,
+    '--markdown-target=docsprout'], StdOut, StdErr);
+  CheckSummary;
+  Expect('changing the Markdown target should force a rebuild',
+    Pos('[up-to-date]', StdOut) = 0);
+  Content := string(ReadUTF8File(Page));
+  Expect('DocSprout should disambiguate overloads and normalized names',
+    (Pos('<a id=', Content) = 0) and
+    (Pos('### `Overloads.Show` (2)', Content) > 0) and
+    (Pos('[`Show_Text`](#overloadsshowtext-2)', Content) > 0) and
+    (Pos('[`ShowText`](#overloadsshowtext)', Content) > 0));
+  Expect('nest authored headings and use compact metadata labels',
+    (Pos('#### Example - `Overloads.Show`', Content) > 0) and
+    (Pos('**Parameters**', Content) > 0));
+  Expect('HTML must be independent of the Markdown target',
+    HTML = string(ReadUTF8File(Output + '/html/index.html')));
+  ExitCode := RunCli(['build', Source, '--markdown-target=unknown'],
+    StdOut, StdErr);
+  Expect('unknown Markdown targets should fail clearly', (ExitCode = 2) and
+    (Pos('expected github or docsprout', StdErr) > 0));
+end;
+
 procedure CheckSourceLinkValidation;
 var
   StdOut: string;
@@ -483,6 +585,8 @@ begin
   RunCase('failure policies', @CheckFailurePolicies);
   RunCase('comment selection and inspection', @CheckCommentSelection);
   RunCase('project configuration', @CheckProjectConfiguration);
+  RunCase('discovery hints', @CheckDiscoveryHints);
+  RunCase('publishing', @CheckPublishing);
   RunCase('source link validation', @CheckSourceLinkValidation);
   DeleteTree('build/cli-test');
   if Failures > 0 then

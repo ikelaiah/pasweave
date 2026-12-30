@@ -19,13 +19,13 @@ function RenderMarkdownUnit(AProject: TDocProject;
   AUnit: TDocUnit): UTF8String;
 { Writes the Markdown index and unit pages under `AOutputDirectory`. }
 procedure WriteMarkdownDocumentation(AProject: TDocProject;
-  const AOutputDirectory: string);
+  const AOutputDirectory: string; ADocSprout: Boolean = False);
 
 implementation
 
 uses
   Classes, SysUtils, PasWeave.Diagnostics, PasWeave.Render.Support,
-  PasWeave.Render.Links, PasWeave.SourceLinks, PasWeave.Output;
+  PasWeave.Markdown.Fences, PasWeave.Render.Links, PasWeave.SourceLinks, PasWeave.Output;
 
 function EscapeTableCell(const AText: string): UTF8String;
 begin
@@ -49,7 +49,7 @@ begin
 end;
 
 procedure RenderDirectives(var AOutput: UTF8String; AProject: TDocProject;
-  AUnit: TDocUnit; ASymbol: TDocSymbol);
+  AUnit: TDocUnit; ASymbol: TDocSymbol; AHeadings: TDocSproutHeadings);
 var
   I: Integer;
   Directive: TDocDirective;
@@ -58,6 +58,15 @@ var
   HasSee: Boolean;
   HasReturns: Boolean;
   HasSince: Boolean;
+
+  procedure LabelLine(const AText: string);
+  begin
+    if Assigned(AHeadings) then
+      AppendLine(AOutput, '**' + UTF8String(AText) + '**')
+    else
+      AppendLine(AOutput, '#### ' + UTF8String(AText));
+  end;
+
 begin
   HasParameters := False;
   HasRaises := False;
@@ -83,7 +92,7 @@ begin
     begin
       if not HasParameters then
       begin
-        AppendLine(AOutput, '#### Parameters');
+        LabelLine('Parameters');
         AppendLine(AOutput);
         AppendLine(AOutput, '| Name | Description |');
         AppendLine(AOutput, '|---|---|');
@@ -102,7 +111,7 @@ begin
       Directive := TDocDirective(ASymbol.Directives[I]);
       if not HasReturns then
       begin
-        AppendLine(AOutput, '#### Returns');
+        LabelLine('Returns');
         AppendLine(AOutput);
         HasReturns := True;
       end;
@@ -115,7 +124,7 @@ begin
     begin
       if not HasRaises then
       begin
-        AppendLine(AOutput, '#### Raises');
+        LabelLine('Raises');
         AppendLine(AOutput);
         AppendLine(AOutput, '| Exception | Condition |');
         AppendLine(AOutput, '|---|---|');
@@ -149,24 +158,85 @@ begin
     begin
       if not HasSee then
       begin
-        AppendLine(AOutput, '#### See also');
+        LabelLine('See also');
         AppendLine(AOutput);
         HasSee := True;
       end;
       Directive := TDocDirective(ASymbol.Directives[I]);
       if Directive.Text <> '' then
         AppendLine(AOutput, '- ' + RenderMarkdownSeeLink(AProject, AUnit,
-          Directive) + ' - ' + UTF8String(Directive.Text))
+          Directive, AHeadings) + ' - ' + UTF8String(Directive.Text))
       else
         AppendLine(AOutput, '- ' + RenderMarkdownSeeLink(AProject, AUnit,
-          Directive));
+          Directive, AHeadings));
     end;
   if HasSee then
     AppendLine(AOutput);
 end;
 
+function NestedDocumentation(ASymbol: TDocSymbol;
+  AHeadings: TDocSproutHeadings): UTF8String;
+var
+  Lines: TStringList;
+  Line, Marker, Owner: string;
+  I, N, Level, FirstLevel, Ordinal: Integer;
+begin
+  if not Assigned(AHeadings) then
+    Exit(UTF8String(ASymbol.MarkdownDocumentation));
+  if ASymbol.Kind = skUnit then
+  begin
+    Owner := '`' + ASymbol.QualifiedName + '`';
+    Level := 2;
+  end
+  else
+  begin
+    Owner := AHeadings.Title(ASymbol);
+    Level := 4;
+  end;
+  Marker := '';
+  FirstLevel := 0;
+  Ordinal := 0;
+  Lines := TStringList.Create;
+  try
+    Lines.LineBreak := #10;
+    Lines.Text := ASymbol.MarkdownDocumentation;
+    for I := 0 to Lines.Count - 1 do
+    begin
+      Line := Trim(Lines[I]);
+      if Marker <> '' then
+      begin
+        if ClosesFence(Line, Marker) or ((Marker = '$$') and (Line = Marker)) then
+          Marker := '';
+        Continue;
+      end;
+      Marker := OpeningFence(Line);
+      if Line = '$$' then
+        Marker := Line;
+      N := 0;
+      while (N < Length(Line)) and (Line[N + 1] = '#') do
+        Inc(N);
+      if (N = 0) or (N > 6) or (N >= Length(Line)) or (Line[N + 1] <> ' ') then
+        Continue;
+      if FirstLevel = 0 then
+        FirstLevel := N;
+      Inc(Ordinal);
+      Delete(Line, 1, N);
+      N := Level + N - FirstLevel;
+      if N < Level then N := Level;
+      if N > 6 then N := 6;
+      Lines[I] := StringOfChar('#', N) + ' ' + TrimLeft(Line) +
+        ' - ' + Owner;
+      if Ordinal > 1 then
+        Lines[I] := Lines[I] + ' (' + IntToStr(Ordinal) + ')';
+    end;
+    Result := UTF8String(Lines.Text);
+  finally
+    Lines.Free;
+  end;
+end;
+
 procedure RenderDocumentation(var AOutput: UTF8String; AProject: TDocProject;
-  AUnit: TDocUnit; ASymbol: TDocSymbol);
+  AUnit: TDocUnit; ASymbol: TDocSymbol; AHeadings: TDocSproutHeadings);
 begin
   if Trim(ASymbol.MarkdownDocumentation) = '' then
   begin
@@ -176,12 +246,12 @@ begin
   end
   else
   begin
-    AOutput := AOutput + UTF8String(ASymbol.MarkdownDocumentation);
+    AOutput := AOutput + NestedDocumentation(ASymbol, AHeadings);
     if (AOutput = '') or (AOutput[Length(AOutput)] <> #10) then
       AppendLine(AOutput);
     AppendLine(AOutput);
   end;
-  RenderDirectives(AOutput, AProject, AUnit, ASymbol);
+  RenderDirectives(AOutput, AProject, AUnit, ASymbol, AHeadings);
 end;
 
 procedure RenderDeclaration(var AOutput: UTF8String;
@@ -230,16 +300,21 @@ begin
 end;
 
 procedure RenderSymbol(var AOutput: UTF8String; AProject: TDocProject;
-  AUnit: TDocUnit; ASymbol: TDocSymbol);
+  AUnit: TDocUnit; ASymbol: TDocSymbol; AHeadings: TDocSproutHeadings);
 var
   I: Integer;
   ParentSymbol: TDocSymbol;
   Relationship: TDocTypeRelationship;
   RelationshipLabel: string;
 begin
-  AppendLine(AOutput, '<a id="' +
-    UTF8String(MarkdownSymbolAnchor(ASymbol)) + '"></a>');
-  AppendLine(AOutput, '### `' + UTF8String(ASymbol.QualifiedName) + '`');
+  if Assigned(AHeadings) then
+    AppendLine(AOutput, '### ' + UTF8String(AHeadings.Title(ASymbol)))
+  else
+  begin
+    AppendLine(AOutput, '<a id="' +
+      UTF8String(MarkdownSymbolAnchor(ASymbol)) + '"></a>');
+    AppendLine(AOutput, '### `' + UTF8String(ASymbol.QualifiedName) + '`');
+  end;
   AppendLine(AOutput);
   AppendLine(AOutput, '**Kind:** `' + UTF8String(SymbolKindName(ASymbol.Kind)) +
     '`; **Visibility:** `' +
@@ -252,7 +327,7 @@ begin
   if Assigned(ParentSymbol) and (ParentSymbol.Kind <> skUnit) then
   begin
     AppendLine(AOutput, '**Parent:** ' + RenderMarkdownSymbolLink(AProject,
-      AUnit, ParentSymbol.ID, ParentSymbol.QualifiedName));
+      AUnit, ParentSymbol.ID, ParentSymbol.QualifiedName, AHeadings));
     AppendLine(AOutput);
   end;
 
@@ -269,17 +344,18 @@ begin
         RelationshipLabel := 'Inherits from';
       AppendLine(AOutput, '- ' + UTF8String(RelationshipLabel) + ' ' +
         RenderMarkdownSymbolLink(AProject, AUnit,
-        Relationship.TargetSymbolID, Relationship.DisplayName));
+        Relationship.TargetSymbolID, Relationship.DisplayName, AHeadings));
     end;
     AppendLine(AOutput);
   end;
 
   RenderDeclaration(AOutput, ASymbol.DeclarationText);
-  RenderDocumentation(AOutput, AProject, AUnit, ASymbol);
+  RenderDocumentation(AOutput, AProject, AUnit, ASymbol, AHeadings);
 end;
 
 procedure RenderSymbolGroup(var AOutput: UTF8String; AProject: TDocProject;
-  AUnit: TDocUnit; const AHeading: string; AKinds: TSymbolKinds);
+  AUnit: TDocUnit; const AHeading: string; AKinds: TSymbolKinds;
+  AHeadings: TDocSproutHeadings);
 var
   Symbols: TStringList;
   I: Integer;
@@ -292,7 +368,7 @@ begin
     AppendLine(AOutput);
     for I := 0 to Symbols.Count - 1 do
       RenderSymbol(AOutput, AProject, AUnit,
-        TDocSymbol(Symbols.Objects[I]));
+        TDocSymbol(Symbols.Objects[I]), AHeadings);
   finally
     Symbols.Free;
   end;
@@ -305,14 +381,16 @@ var
   UnitModel: TDocUnit;
   PublicCount: Integer;
   DocumentedCount: Integer;
-  Diagnostic: TDiagnostic;
 begin
   Result := '';
   AppendLine(Result, '# ' + UTF8String(AProject.Name) + ' API');
   AppendLine(Result);
-  AppendLine(Result, '**Source root:** `' + UTF8String(AProject.SourceRoot) +
-    '`');
-  AppendLine(Result);
+  if AProject.FailedFiles <> '' then
+  begin
+    AppendLine(Result, '> **Incomplete API.** Omitted sources: `' +
+      UTF8String(AProject.FailedFiles) + '`');
+    AppendLine(Result);
+  end;
   if AProject.Units.Count = 1 then
     AppendLine(Result, 'Generated from 1 unit and ' +
       UTF8String(IntToStr(AProject.SymbolCount)) + ' declarations.')
@@ -337,15 +415,16 @@ begin
 
   AppendLine(Result, '## Units');
   AppendLine(Result);
-  AppendLine(Result, '| Unit | Source | API symbols | Documented |');
-  AppendLine(Result, '|---|---|---:|---:|');
+  AppendLine(Result, '| Unit | Purpose | Source | API symbols | Documented |');
+  AppendLine(Result, '|---|---|---|---:|---:|');
   Units := SortedUnits(AProject);
   try
     for I := 0 to Units.Count - 1 do
     begin
       UnitModel := TDocUnit(Units.Objects[I]);
       AppendLine(Result, '| [' + UTF8String(UnitModel.Name) + '](units/' +
-        UTF8String(MarkdownUnitFilename(UnitModel)) + ') | `' +
+        UTF8String(MarkdownUnitFilename(UnitModel)) + ') | ' +
+        EscapeTableCell(UnitSummary(UnitModel)) + ' | `' +
         EscapeTableCell(UnitModel.SourceFilename) + '` | ' +
         UTF8String(IntToStr(IndexedSymbolCount(UnitModel))) + ' | ' +
         UTF8String(IntToStr(DocumentedIndexedSymbolCount(UnitModel))) + ' |');
@@ -359,26 +438,42 @@ begin
   begin
     AppendLine(Result, '## Build diagnostics');
     AppendLine(Result);
-    for I := 0 to AProject.Warnings.Count - 1 do
-    begin
-      Diagnostic := TDiagnostic(AProject.Warnings[I]);
-      AppendLine(Result, '- **Warning ' + UTF8String(Diagnostic.Code) + '** `' +
-        UTF8String(DiagnosticLocation(Diagnostic)) + '`: ' +
-        UTF8String(Diagnostic.MessageText));
-    end;
-    for I := 0 to AProject.Errors.Count - 1 do
-    begin
-      Diagnostic := TDiagnostic(AProject.Errors[I]);
-      AppendLine(Result, '- **Error ' + UTF8String(Diagnostic.Code) + '** `' +
-        UTF8String(DiagnosticLocation(Diagnostic)) + '`: ' +
-        UTF8String(Diagnostic.MessageText));
-    end;
+    AppendLine(Result, '[Review ' + UTF8String(IntToStr(AProject.Warnings.Count)) +
+      ' warnings and ' + UTF8String(IntToStr(AProject.Errors.Count)) +
+      ' errors](diagnostics.md)');
     AppendLine(Result);
   end;
 end;
 
-function RenderMarkdownUnit(AProject: TDocProject;
-  AUnit: TDocUnit): UTF8String;
+function RenderMarkdownDiagnostics(AProject: TDocProject): UTF8String;
+
+  procedure AppendDiagnostics(AList: TList; const ALabel: string);
+  var
+    I: Integer;
+    D: TDiagnostic;
+  begin
+    for I := 0 to AList.Count - 1 do
+    begin
+      D := TDiagnostic(AList[I]);
+      AppendLine(Result, UTF8String(ALabel + ' ' + D.Code + ' ' +
+        DiagnosticLocation(D) + ': ' + D.MessageText));
+    end;
+  end;
+
+begin
+  Result := '';
+  AppendLine(Result, '# Build diagnostics');
+  AppendLine(Result);
+  AppendLine(Result, '[Project index](index.md)');
+  AppendLine(Result);
+  AppendLine(Result, '```text');
+  AppendDiagnostics(AProject.Errors, 'Error');
+  AppendDiagnostics(AProject.Warnings, 'Warning');
+  AppendLine(Result, '```');
+end;
+
+function RenderUnitPage(AProject: TDocProject; AUnit: TDocUnit;
+  AHeadings: TDocSproutHeadings): UTF8String;
 var
   I: Integer;
   Dependency: string;
@@ -407,7 +502,7 @@ begin
       AppendLine(Result);
     end
     else
-      RenderDocumentation(Result, AProject, AUnit, ThisUnitSymbol);
+      RenderDocumentation(Result, AProject, AUnit, ThisUnitSymbol, AHeadings);
   end;
 
   AppendLine(Result, '## Interface dependencies');
@@ -432,17 +527,24 @@ begin
     AppendLine(Result);
   end;
 
-  RenderSymbolGroup(Result, AProject, AUnit, 'Types', TypeKinds);
-  RenderSymbolGroup(Result, AProject, AUnit, 'Routines', RoutineKinds);
-  RenderSymbolGroup(Result, AProject, AUnit, 'Members', MemberKinds);
+  RenderSymbolGroup(Result, AProject, AUnit, 'Types', TypeKinds, AHeadings);
+  RenderSymbolGroup(Result, AProject, AUnit, 'Routines', RoutineKinds, AHeadings);
+  RenderSymbolGroup(Result, AProject, AUnit, 'Members', MemberKinds, AHeadings);
   RenderSymbolGroup(Result, AProject, AUnit, 'Constants and variables',
-    ValueKinds);
+    ValueKinds, AHeadings);
+end;
+
+function RenderMarkdownUnit(AProject: TDocProject;
+  AUnit: TDocUnit): UTF8String;
+begin
+  Result := RenderUnitPage(AProject, AUnit, nil);
 end;
 
 procedure WriteMarkdownDocumentation(AProject: TDocProject;
-  const AOutputDirectory: string);
+  const AOutputDirectory: string; ADocSprout: Boolean);
 var
   UnitsDirectory: string;
+  Headings: TDocSproutHeadings;
   Units: TStringList;
   I: Integer;
   UnitModel: TDocUnit;
@@ -454,17 +556,24 @@ begin
 
   WriteOutputFile(IncludeTrailingPathDelimiter(AOutputDirectory) + 'index.md',
     RenderMarkdownIndex(AProject));
+  if (AProject.Warnings.Count > 0) or (AProject.Errors.Count > 0) then
+    WriteOutputFile(IncludeTrailingPathDelimiter(AOutputDirectory) +
+      'diagnostics.md', RenderMarkdownDiagnostics(AProject));
 
+  Headings := nil;
   Units := SortedUnits(AProject);
   try
+    if ADocSprout then
+      Headings := TDocSproutHeadings.Create(AProject);
     for I := 0 to Units.Count - 1 do
     begin
       UnitModel := TDocUnit(Units.Objects[I]);
       WriteOutputFile(IncludeTrailingPathDelimiter(UnitsDirectory) +
         MarkdownUnitFilename(UnitModel),
-        RenderMarkdownUnit(AProject, UnitModel));
+        RenderUnitPage(AProject, UnitModel, Headings));
     end;
   finally
+    Headings.Free;
     Units.Free;
   end;
 end;
