@@ -10,6 +10,7 @@ uses
 type
   { Raised when the requested input or options cannot form a valid build. }
   EPasWeaveInputError = class(Exception);
+  ENoMatchingSources = class(EPasWeaveInputError);
 
   (*
     Controls recursive directory discovery and include/exclude globs.
@@ -49,6 +50,16 @@ type
     property HasExplicitSettings: Boolean read GetHasExplicitSettings;
     property Recursive: Boolean read FRecursive write FRecursive;
   end;
+
+(*
+  Checks for an eligible unit after shallow discovery returned no files.
+  Stops at the first match and leaves the configured recursion setting alone.
+
+  @param APath Directory searched by the original command.
+  @param AOptions Include and exclude patterns to apply during the probe.
+*)
+function HasNestedSources(const APath: string;
+  AOptions: TSourceDiscoveryOptions): Boolean;
 
 (*
   Builds a project from `ASourcePath` with default comment styles and
@@ -326,7 +337,7 @@ end;
 
 procedure DiscoverDirectoryFiles(const ARootDirectory,
   ARelativeDirectory: string; AOptions: TSourceDiscoveryOptions;
-  AFiles: TStrings);
+  AFiles: TStrings; AProbeNested: Boolean = False);
 var
   CurrentDirectory: string;
   FullPath: string;
@@ -354,17 +365,33 @@ begin
 
       if (Search.Attr and faDirectory) <> 0 then
       begin
-        if Assigned(AOptions) and AOptions.Recursive and
+        if (AProbeNested or (Assigned(AOptions) and AOptions.Recursive)) and
           not IsSymbolicLink(Search.Attr) and
           not ShouldSkipDiscoveredDirectory(RelativePath, AOptions) then
           DiscoverDirectoryFiles(ARootDirectory, RelativePath, AOptions,
-            AFiles);
+            AFiles, AProbeNested);
       end
       else if ShouldIncludeDiscoveredFile(RelativePath, AOptions) then
         AFiles.Add(FullPath);
+      if AProbeNested and (AFiles.Count > 0) then
+        Break;
     until FindNext(Search) <> 0;
   finally
     FindClose(Search);
+  end;
+end;
+
+function HasNestedSources(const APath: string;
+  AOptions: TSourceDiscoveryOptions): Boolean;
+var
+  Files: TStringList;
+begin
+  Files := TStringList.Create;
+  try
+    DiscoverDirectoryFiles(ExpandFileName(APath), '', AOptions, Files, True);
+    Result := Files.Count > 0;
+  finally
+    Files.Free;
   end;
 end;
 
@@ -374,6 +401,9 @@ begin
     Result := ExtractFileName(ExcludeTrailingPathDelimiter(ASourcePath))
   else
     Result := ChangeFileExt(ExtractFileName(ASourcePath), '');
+  if (Result = '.') or (Result = '..') then
+    Result := ExtractFileName(ExcludeTrailingPathDelimiter(
+      ExpandFileName(ASourcePath)));
   if Result = '' then
     Result := 'PasWeaveProject';
 end;
@@ -613,6 +643,9 @@ begin
       else
         Result.Name := DefaultProjectName(ASourceRoot);
       Result.SourceRoot := NormalisePath(ADisplayRoot);
+      if (ExtractFileDrive(ADisplayRoot) <> '') or
+        (Copy(Result.SourceRoot, 1, 1) = '/') then
+        Result.SourceRoot := '.';
       for I := 0 to Files.Count - 1 do
       begin
         AttemptedFiles.Add(Files[I]);
@@ -665,6 +698,14 @@ begin
             Result.Errors.Add(Diagnostic);
         end;
         Inc(DependencyUnitIndex);
+      end;
+      { Capture input failures before validation adds project diagnostics. }
+      for I := 0 to Result.Errors.Count - 1 do
+      begin
+        if Result.FailedFiles <> '' then
+          Result.FailedFiles := Result.FailedFiles + ', ';
+        Result.FailedFiles := Result.FailedFiles +
+          TDiagnostic(Result.Errors[I]).SourceFilename;
       end;
       ResolveTypeRelationships(Result);
       ValidateProject(Result);
@@ -719,7 +760,7 @@ begin
       Files.Add(ExpandFileName(ASourcePath));
     end;
     if Files.Count = 0 then
-      raise EPasWeaveInputError.CreateFmt(
+      raise ENoMatchingSources.CreateFmt(
         'no Pascal unit files (*.pas or *.pp) matched source discovery in: %s',
         [ASourcePath]);
     EffectiveProjectName := AProjectName;

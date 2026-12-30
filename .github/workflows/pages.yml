@@ -35,6 +35,13 @@ jobs:
           make test
           make
 
+      - name: Verify Markdown with DocSprout 1.22.0
+        run: |
+          python3 -m venv "$RUNNER_TEMP/docsprout"
+          source "$RUNNER_TEMP/docsprout/bin/activate"
+          python -m pip install "https://github.com/ikelaiah/docsprout/archive/refs/tags/v1.22.0.zip#sha256=a292246cb9df825d759e986e7cae84f9422940464bab411cb8406aa005d84ddf"
+          python scripts/check-docsprout.py
+
       - name: Check documentation links
         run: pwsh -NoProfile -File scripts/check-docs-links.ps1
 

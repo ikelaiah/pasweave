@@ -60,6 +60,9 @@ begin
     Exit('');
   RootPath := IncludeTrailingPathDelimiter(ExpandFileName(ASourceRoot));
   Result := ExtractRelativePath(RootPath, ExpandFileName(AFileName));
+  { A file on a different Windows drive has no relative path. }
+  if ExtractFileDrive(Result) <> '' then
+    Result := ExtractFileName(Result);
   Result := NormalisePath(Result);
 end;
 

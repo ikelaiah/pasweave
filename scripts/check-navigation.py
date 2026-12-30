@@ -26,6 +26,9 @@ def check_target(page, selector):
 def check_navigation(page, root, width):
     page.goto(root + "index.html")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    expect(page.locator(".unit-link").first).to_be_in_viewport()
+    expect(page.locator(".unit-list p").first).to_be_in_viewport()
+    expect(page.locator(".unit-list p").first).to_contain_text("numerical methods")
     page.keyboard.press("Tab")
     skip = page.locator(".skip-link")
     expect(skip).to_be_focused()
@@ -83,6 +86,42 @@ def check_navigation(page, root, width):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def check_example(browser, root):
+    for touch in (True, False):
+        page = browser.new_page(viewport={"width": 390 if touch else 1366, "height": 844},
+                                has_touch=touch, color_scheme="dark" if touch else "light")
+        if touch:
+            page.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: undefined})")
+        else:
+            page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        page.goto(root)
+        page.keyboard.press("/")
+        page.keyboard.type("AngleBetween")
+        page.keyboard.press("ArrowDown")
+        page.keyboard.press("Enter")
+        article = page.locator("article:target")
+        expect(article.locator("h3")).to_contain_text("AngleBetween")
+        expect(article).to_contain_text("a zero vector has no direction")
+        button = article.get_by_role("button", name="Copy example")
+        if touch:
+            button.tap()
+            expect(article.get_by_text("Selected for copying")).to_be_visible()
+            copied = page.evaluate("getSelection().toString()")
+        else:
+            button.press("Enter")
+            expect(article.get_by_text("Copied", exact=True)).to_be_visible()
+            copied = page.evaluate("navigator.clipboard.readText()")
+        assert copied.strip() == "WriteLn(AngleBetween(Vector2(1, 0), Vector2(0, 1)):0:4);"
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.close()
+    page = browser.new_page(java_script_enabled=False, viewport={"width": 390, "height": 844})
+    page.goto(root)
+    expect(page.locator(".unit-link")).to_have_count(2)
+    page.locator(".unit-link", has_text="Scientific.Core").click()
+    expect(page.locator(".prose pre").first).to_contain_text("AngleBetween")
+    page.close()
+
+
 def main(directory):
     if not (directory / "units/Scientific.Core.html").is_file():
         raise SystemExit("Pass the generated scientific showcase html directory.")
@@ -92,6 +131,8 @@ def main(directory):
         root = f"http://127.0.0.1:{server.server_port}/"
         browser = pw.chromium.launch(executable_path=which("chromium"))
         try:
+            check_example(browser, root)
+            print("Copy, touch and script-free navigation passed", flush=True)
             for width in (320, 390, 600, 768, 1024, 1366):
                 page = browser.new_page(viewport={"width": width, "height": 844})
                 errors = []

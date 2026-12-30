@@ -55,7 +55,9 @@ contracts.
 ## Markdown
 
 `markdown/index.md` contains project totals, documentation coverage, links to
-each successfully parsed unit, and build diagnostics. Unit pages contain:
+each successfully parsed unit with a short introduction when available,
+and a link to `markdown/diagnostics.md` when there are warnings or errors.
+Failed sources appear up front. Unit pages contain:
 
 - source and interface-dependency information;
 - linked public and protected symbols;
@@ -63,6 +65,11 @@ each successfully parsed unit, and build diagnostics. Unit pages contain:
 - preserved Markdown and mathematical delimiters;
 - parameter, return, exception, deprecation, version, and see-also sections;
 - a visible warning for each undocumented API symbol.
+
+The default `--markdown-target=github` keeps the stable HTML-compatible
+symbol IDs. Choose `--markdown-target=docsprout` for heading-based links,
+nested notes and compact directive labels. See the [DocSprout guide](docsprout.md)
+to publish a combined API reference and tutorial.
 
 ## JSON model and diagnostics
 
@@ -87,12 +94,17 @@ When source links are configured, the top-level model records the normalized
 `repositoryUrl` and `sourceLinkTemplate`. The effective branding tokens
 (`projectMark`, `themeAccent`, `themeAccentAlt`, and `themeFont`) are recorded
 alongside them. `configurationSource` names the `pasweave.json` file used, and
-`configuration` records the effective normalized build options (the same text
-hashed into the incremental fingerprint). These fields are additive schema-v1
-changes. See the [project configuration guide](project-configuration.md).
+`configuration` records the effective options with absolute filesystem
+arguments shortened to their final component. Absolute source roots are
+shown as `.`. The fingerprint still uses full paths. See the [project configuration guide](project-configuration.md).
 
-`diagnostics.json` contains the same stable diagnostic codes shown on the HTML
-and Markdown indexes, ready for CI systems to consume.
+`diagnostics.json` contains stable codes for CI. Keep the model, diagnostics
+and manifest in your build workspace. Publish the HTML or Markdown tree after
+reviewing source comments, links and diagnostics.
+
+The terminal summary counts the API symbols included by the visibility policy.
+This excludes unit declarations. The coverage gate includes units. Both a
+full build and a cache hit report the HTML and Markdown entry paths.
 
 ## Incremental builds and manifest
 

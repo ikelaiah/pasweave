@@ -1,6 +1,6 @@
 # PasWeave roadmap
 
-PasWeave is on `v0.9.0`. The parser-to-site
+PasWeave is on `v0.9.1`. The parser-to-site
 pipeline works; the path to `v1.0.0` is about making that pipeline understand
 real project builds, improving author feedback and navigation, scaling it
 safely, and then freezing the public contracts.
@@ -440,7 +440,17 @@ The read-only `inspect` command helps maintainers review an existing library
 before publishing. See the [upgrade notes](docs/release-notes/RELEASE_NOTE_v0.9.0.md)
 and [comment guide](docs/documentation-comments.md).
 
+## `v0.9.1` — First build and publishing
+
+The CLI reports both entry pages, unit introductions lead the index and
+[DocSprout export](docs/docsprout.md) links tutorials to generated API
+headings. See the [design and comparison](docs/plans/v0.9.1.md) for the
+baseline and proposed maintainer pilot.
+
 ## `v0.9.x` — Portability and ecosystem validation
+
+Next, make members easy to find from each type, including the declaring
+owner and overload signatures for inherited methods.
 
 The following goals remain open for the rest of the v0.9 release series.
 

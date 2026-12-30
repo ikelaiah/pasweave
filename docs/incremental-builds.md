@@ -13,7 +13,7 @@ SHA-256 over a canonical serialization of every input that can change the
 output:
 
 - the PasWeave version;
-- every build-affecting option: source path, project name, comment styles,
+- every build-affecting option: source path, project name, comment styles, Markdown target,
   discovery globs and recursion, compiler paths/defines/targets, Lazarus build
   mode and package paths, repository and source-link settings, branding tokens,
   coverage threshold, failure severity, and the output directory;
@@ -36,9 +36,14 @@ machine-specific data are stored. It records:
 
 ```text
 schemaVersion, pasweaveVersion, inputFingerprint,
-unitCount, symbolCount, attemptedCount, warningCount, errorCount,
+unitCount, symbolCount, apiCount, documentedCount, failedFiles,
+attemptedCount, warningCount, errorCount,
 outputs: [ { path, sha256, size }, ... ]
 ```
+
+The additive `apiCount`, `documentedCount` and `failedFiles` fields allow
+unchanged builds to report coverage and omitted sources. Older manifests
+trigger a rebuild while retaining their records of generated files.
 
 The manifest is also the source of truth for ownership. PasWeave only ever
 deletes files that a previous manifest proves it created.

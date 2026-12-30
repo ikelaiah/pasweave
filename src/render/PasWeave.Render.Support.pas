@@ -13,7 +13,9 @@ const
 type
   TOrdinalStringList = class(TStringList)
   protected
-    function CompareStrings(const S1, S2: string): Integer; override;
+    { FPC 3.2.2 uses DoCompareText directly for sorted insertion, lookup
+      and sorting. Overriding CompareStrings alone leaves locale sorting on. }
+    function DoCompareText(const S1, S2: string): PtrInt; override;
   end;
 
   TSymbolKinds = set of TSymbolKind;
@@ -58,6 +60,12 @@ procedure SetRenderVisibilityPolicy(APolicy: TRenderVisibilityPolicy);
 { Returns the active visibility policy. }
 function RenderVisibilityPolicy: TRenderVisibilityPolicy;
 function SortedSymbols(AUnit: TDocUnit; AKinds: TSymbolKinds): TStringList;
+(*
+  Extracts a short introduction for both project indexes.
+
+  @param AUnit Unit whose opening comment supplies the prose.
+*)
+function UnitSummary(AUnit: TDocUnit): string;
 function UnitSymbol(AUnit: TDocUnit): TDocSymbol;
 function IndexedSymbolCount(AUnit: TDocUnit): Integer;
 function DocumentedIndexedSymbolCount(AUnit: TDocUnit): Integer;
@@ -144,7 +152,7 @@ begin
   Result := AKind <> skUnit;
 end;
 
-function TOrdinalStringList.CompareStrings(const S1, S2: string): Integer;
+function TOrdinalStringList.DoCompareText(const S1, S2: string): PtrInt;
 var
   I: Integer;
   SharedLength: Integer;
@@ -302,6 +310,52 @@ begin
     Symbol := TDocSymbol(AUnit.Symbols[I]);
     if (Symbol.Kind in AKinds) and IsEffectivelyRenderable(AUnit, Symbol) then
       Result.AddObject(DocumentationSymbolSortKey(Symbol), Symbol);
+  end;
+end;
+
+function UnitSummary(AUnit: TDocUnit): string;
+var
+  Symbol: TDocSymbol;
+  Lines: TStringList;
+  I, N: Integer;
+  Line: string;
+begin
+  Result := '';
+  Symbol := UnitSymbol(AUnit);
+  if not Assigned(Symbol) then
+    Exit;
+  Lines := TStringList.Create;
+  try
+    Lines.Text := Trim(Symbol.MarkdownDocumentation);
+    for I := 0 to Lines.Count - 1 do
+    begin
+      Line := Trim(Lines[I]);
+      if (Line = '') or (Line[1] in ['#', '>', '|']) or
+        (Copy(Line, 1, 3) = '```') or (Copy(Line, 1, 3) = '~~~') or
+        (Pos('$', Line) > 0) then
+        Break;
+      if Result <> '' then
+        Result := Result + ' ';
+      Result := Result + Line;
+      N := Pos('. ', Result);
+      if N > 0 then
+        Exit(Copy(Result, 1, N));
+      if Length(Result) > 160 then
+      begin
+        N := 157;
+        while (N > 0) and (Result[N] <> ' ') do
+          Dec(N);
+        if N = 0 then
+        begin
+          N := 157;
+          while (Ord(Result[N]) and $C0) = $80 do
+            Dec(N);
+        end;
+        Exit(Copy(Result, 1, N - 1) + '...');
+      end;
+    end;
+  finally
+    Lines.Free;
   end;
 end;
 

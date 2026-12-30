@@ -43,6 +43,7 @@ begin
   WriteLn('  pasweave build [<unit-or-directory>] [--output <directory>]');
   WriteLn('                 [--config=<pasweave.json>] [--visibility=<public|all>]');
   WriteLn('                 [--project-name <name>] [--doc-comments=<styles>]');
+  WriteLn('                 [--markdown-target=github|docsprout]');
   WriteLn('                 [--recursive|--no-recursive] [--include=<glob>]');
   WriteLn('                 [--exclude=<glob>]');
   WriteLn('                 [--unit-path=<directory>] [--include-path=<directory>]');
@@ -144,7 +145,8 @@ type
     AttemptedCount: Integer;
     StartTick: QWord;
     Fingerprint: string;
-    ConfigText: string;
+    ConfigText, PublishedConfig: string;
+    procedure ReportOutput(AManifest: TManifest);
     procedure AppendConfigLine(const ALine: string);
     procedure AppendConfigValue(const AKey, AValue: string);
     procedure AppendConfigFlag(const AKey: string; AValue: Boolean);
@@ -180,11 +182,27 @@ end;
 procedure TBuildPipeline.AppendConfigLine(const ALine: string);
 begin
   ConfigText := ConfigText + ALine + #10;
+  PublishedConfig := PublishedConfig + ALine + #10;
+end;
+
+function LocalPathLabel(const APath: string): string;
+begin
+  Result := StringReplace(APath, '\', '/', [rfReplaceAll]);
+  if (Copy(Result, 1, 1) = '/') or (ExtractFileDrive(APath) <> '') then
+    Result := ExtractFileName(ExcludeTrailingPathDelimiter(APath));
 end;
 
 procedure TBuildPipeline.AppendConfigValue(const AKey, AValue: string);
 begin
-  AppendConfigLine(AKey + '=' + AValue);
+  { Preserve the actual paths in the fingerprint only. }
+  if (AKey = 'source-path') or (AKey = 'output') or (AKey = 'config') or
+    (AKey = 'unit-path') or (AKey = 'package-path') or (AKey = 'include-path') then
+  begin
+    ConfigText := ConfigText + AKey + '=' + AValue + #10;
+    PublishedConfig := PublishedConfig + AKey + '=' + LocalPathLabel(AValue) + #10;
+  end
+  else
+    AppendConfigLine(AKey + '=' + AValue);
 end;
 
 procedure TBuildPipeline.AppendConfigFlag(const AKey: string; AValue: Boolean);
@@ -235,6 +253,13 @@ begin
   Result.InputFingerprint := Fingerprint;
   Result.UnitCount := Project.Units.Count;
   Result.SymbolCount := Project.SymbolCount;
+  Result.FailedFiles := Project.FailedFiles;
+  for I := 0 to Project.Units.Count - 1 do
+  begin
+    Inc(Result.APICount, IndexedSymbolCount(TDocUnit(Project.Units[I])));
+    Inc(Result.DocumentedCount,
+      DocumentedIndexedSymbolCount(TDocUnit(Project.Units[I])));
+  end;
   Result.AttemptedCount := AttemptedCount;
   Result.WarningCount := Project.Warnings.Count;
   Result.ErrorCount := Project.Errors.Count;
@@ -301,6 +326,7 @@ begin
   AppendConfigValue('source-path',
     StringReplace(Options.SourcePath, '\', '/', [rfReplaceAll]));
   AppendConfigValue('project-name', Options.ProjectName);
+  AppendConfigValue('markdown-target', Options.MarkdownTarget);
   AppendConfigValue('doc-comments',
     DocumentationCommentStylesText(Options.CommentStyles));
   AppendConfigFlag('recursive', Options.DiscoveryOptions.Recursive);
@@ -377,15 +403,12 @@ begin
     WriteLn(StdErr, 'pasweave: warning: manifest.json is unreadable or ' +
       'invalid; rebuilding from scratch');
   if (not Options.CleanBuild) and Assigned(OldManifest) and
+    (OldManifest.APICount >= 0) and (OldManifest.DocumentedCount >= 0) and
     (OldManifest.InputFingerprint = Fingerprint) and
     ManifestOutputsPresent(OldManifest, Options.OutputPath) then
   begin
     WriteLn('[up-to-date] output already matches current inputs');
-    WriteLn('Generated ', OldManifest.SymbolCount, ' symbols from ',
-      OldManifest.UnitCount, ' of ', OldManifest.AttemptedCount,
-      ' units, with ', OldManifest.WarningCount, ' warnings and ',
-      OldManifest.ErrorCount, ' errors.');
-    WriteLn('Wrote ', ManifestFilePath(Options.OutputPath), ' (unchanged)');
+    ReportOutput(OldManifest);
     if Options.Verbose then
       WriteLn('elapsed=', MonotonicMilliseconds - StartTick, ' ms; ' +
         'peak-heap=', PeakHeapBytes, ' bytes');
@@ -411,11 +434,38 @@ begin
   SamplePeakHeap;
 end;
 
+procedure TBuildPipeline.ReportOutput(AManifest: TManifest);
+var
+  Root, Scope, UnitLabel: string;
+begin
+  Root := IncludeTrailingPathDelimiter(Options.OutputPath);
+  Scope := 'public';
+  if Options.VisibilityPolicy <> rvpPublicAPI then
+    Scope := 'indexed';
+  UnitLabel := ' units';
+  if AManifest.UnitCount = 1 then
+    UnitLabel := ' unit';
+  WriteLn('Generated ', AManifest.SymbolCount, ' symbols from ',
+    AManifest.UnitCount, ' of ', AManifest.AttemptedCount,
+    ' units, with ', AManifest.WarningCount, ' warnings and ',
+    AManifest.ErrorCount, ' errors.');
+  if AManifest.FailedFiles <> '' then
+    WriteLn('Omitted sources: ', AManifest.FailedFiles);
+  if (AManifest.ErrorCount + AManifest.WarningCount) > 0 then
+    WriteLn('Diagnostics  ', Root, 'diagnostics.json');
+  if (AManifest.UnitCount > 0) and (AManifest.DocumentedCount = 0) then
+    WriteLn('No API symbol descriptions found. Run pasweave inspect with the same input ',
+      'to check comment styles.');
+  WriteLn(AManifest.DocumentedCount, ' of ', AManifest.APICount, ' ', Scope,
+    ' API symbols documented across ', AManifest.UnitCount, UnitLabel);
+  WriteLn('HTML       ', Root, 'html', PathDelim, 'index.html');
+  WriteLn('Markdown   ', Root, 'markdown', PathDelim, 'index.md');
+end;
+
 function TBuildPipeline.RenderAndReport: Integer;
 var
   I: Integer;
   UnitModel: TDocUnit;
-  ParsedCount, DocumentedAPI: Integer;
   Diagnostic: TDiagnostic;
   OutputFile: string;
   DiagnosticOutputFile: string;
@@ -436,8 +486,8 @@ begin
     Project.ThemeAccentAlt := Options.ThemeAccentAlt;
   if Options.HasThemeFont then
     Project.ThemeFont := Options.ThemeFont;
-  Project.ConfigurationSource := Options.ConfigSource;
-  Project.ConfigurationText := ConfigText;
+  Project.ConfigurationSource := LocalPathLabel(Options.ConfigSource);
+  Project.ConfigurationText := PublishedConfig;
   if Options.ConfigSource <> '' then
     WriteLn('Using configuration ', Options.ConfigSource);
   if Options.HasMinimumCoverage then
@@ -449,15 +499,14 @@ begin
   WriteDiagnosticsJSON(Project, DiagnosticOutputFile);
   MarkdownOutputPath := IncludeTrailingPathDelimiter(Options.OutputPath) +
     'markdown';
-  WriteMarkdownDocumentation(Project, MarkdownOutputPath);
+  WriteMarkdownDocumentation(Project, MarkdownOutputPath,
+    Options.MarkdownTarget = 'docsprout');
   HTMLOutputPath := IncludeTrailingPathDelimiter(Options.OutputPath) + 'html';
   WriteHTMLDocumentation(Project, HTMLOutputPath);
 
-  DocumentedAPI := 0;
   for I := 0 to Project.Units.Count - 1 do
   begin
     UnitModel := TDocUnit(Project.Units[I]);
-    Inc(DocumentedAPI, DocumentedIndexedSymbolCount(UnitModel));
     WriteLn('[ok]    ', UnitModel.SourceFilename, '  ',
       UnitModel.Symbols.Count, ' symbols');
   end;
@@ -472,21 +521,6 @@ begin
     PrintDiagnostic(Diagnostic, Options.Verbose);
   end;
 
-  ParsedCount := Project.Units.Count;
-  WriteLn;
-  WriteLn('Generated ', Project.SymbolCount, ' symbols from ', ParsedCount,
-    ' of ', AttemptedCount, ' units, with ', Project.Warnings.Count,
-    ' warnings and ', Project.Errors.Count, ' errors.');
-  if (ParsedCount > 0) and (DocumentedAPI = 0) then
-    WriteLn('No API symbol descriptions found. Run pasweave inspect with the same input ',
-      'to check comment styles.');
-  WriteLn('Wrote ', OutputFile);
-  WriteLn('Wrote ', DiagnosticOutputFile);
-  WriteLn('Wrote ', IncludeTrailingPathDelimiter(MarkdownOutputPath),
-    'index.md and ', Project.Units.Count, ' unit pages');
-  WriteLn('Wrote ', IncludeTrailingPathDelimiter(HTMLOutputPath),
-    'index.html, search assets, and ', Project.Units.Count, ' unit pages');
-
   NewManifest := BuildManifestFromLedger;
   try
     NewPaths := LedgerPaths(Options.OutputPath);
@@ -496,10 +530,10 @@ begin
       NewPaths.Free;
     end;
     WriteManifest(Options.OutputPath, NewManifest);
+    ReportOutput(NewManifest);
   finally
     NewManifest.Free;
   end;
-  WriteLn('Wrote ', ManifestFilePath(Options.OutputPath));
 
   SamplePeakHeap;
   if Options.Verbose then
@@ -538,6 +572,46 @@ begin
   Result := Ord(Project.Errors.Count > 0);
 end;
 
+function DiscoveryHints(AOptions: TBuildOptions): string;
+var
+  I: Integer;
+  Arg, Command, Root, Ext: string;
+  Search: TSearchRec;
+begin
+  Result := '';
+  if not AOptions.DiscoveryOptions.Recursive and
+    HasNestedSources(AOptions.SourcePath, AOptions.DiscoveryOptions) then
+  begin
+    Command := 'pasweave';
+    for I := 1 to ParamCount do
+    begin
+      Arg := ParamStr(I);
+      if Arg = '--no-recursive' then
+        Continue;
+      if (Arg = '') or (Pos(' ', Arg) > 0) or (Pos('*', Arg) > 0) or
+        (Pos('?', Arg) > 0) then
+        Arg := '"' + Arg + '"';
+      Command := Command + ' ' + Arg;
+    end;
+    Result := LineEnding + 'Found nested Pascal sources. Try ' + Command +
+      ' --recursive';
+  end;
+  Root := IncludeTrailingPathDelimiter(AOptions.SourcePath);
+  if FindFirst(Root + '*', faAnyFile, Search) = 0 then
+  try
+    repeat
+      Ext := LowerCase(ExtractFileExt(Search.Name));
+      if ((Search.Attr and faDirectory) = 0) and
+        ((Ext = '.lpi') or (Ext = '.lpk')) and
+        not AOptions.DiscoveryOptions.IsExcluded(Search.Name) then
+        Result := Result + LineEnding + 'Lazarus input: "' + Root +
+          Search.Name + '" (select a mode with --build-mode if needed)';
+    until FindNext(Search) <> 0;
+  finally
+    FindClose(Search);
+  end;
+end;
+
 function RunBuild(AInspect: Boolean): Integer;
 var
   Options: TBuildOptions;
@@ -554,10 +628,15 @@ begin
     end;
     Pipeline := TBuildPipeline.Create(Options, StartTick);
     try
-      if AInspect then
-        Result := Pipeline.Inspect
-      else
-        Result := Pipeline.Run;
+      try
+        if AInspect then
+          Result := Pipeline.Inspect
+        else
+          Result := Pipeline.Run;
+      except
+        on E: ENoMatchingSources do
+          raise EPasWeaveInputError.Create(E.Message + DiscoveryHints(Options));
+      end;
     finally
       Pipeline.Free;
     end;

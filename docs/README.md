@@ -10,6 +10,7 @@ page that matches your task.
 |---|---|
 | [Documentation comments](documentation-comments.md) | Pascal blocks, optional `///`, inspection, association rules, and directives |
 | [Generated output](generated-output.md) | HTML, Markdown, JSON, diagnostics, directory layout, and exit codes |
+| [Publish with DocSprout](docsprout.md) | Stage Markdown, link tutorials to symbols, validate and build an offline manual |
 | [Building from source](building-from-source.md) | Requirements, direct FPC commands, tests, and release builds |
 
 ## Guides
@@ -34,6 +35,7 @@ page that matches your task.
 | [Contributing](../CONTRIBUTING.md) | Local workflow, tests, documentation rules, and review expectations |
 | [Code walkthrough](code-walkthrough.md) | Trace a declaration from source to output; ownership, change locations, and tests |
 | [Release procedure](releasing.md) | Versioning, validation gates, and publishing |
+| [v0.9.1 design and comparison](plans/v0.9.1.md) | First build, reader navigation, DocSprout compatibility and comparison with PasDoc and FPDoc |
 | [Windows CI troubleshooting](windows-ci-troubleshooting.md) | Runner, path, and tooling fixes |
 
 ## Architecture decisions

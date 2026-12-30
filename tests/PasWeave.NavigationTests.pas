@@ -382,9 +382,9 @@ begin
     'interactive search and navigation controls should have visible focus');
   Check(Pos('@media (max-width: 480px)', string(Stylesheet)) > 0,
     'the generated site should define a phone-width layout');
-  Check(Pos('.stats { grid-template-columns: 1fr; }',
+  Check(Pos('.unit-list li:not([hidden]) { flex-direction: column;',
     string(Stylesheet)) > 0,
-    'phone-width statistics should not force horizontal overflow');
+    'phone-width unit summaries should not force horizontal overflow');
   Check(Pos('.unit-switcher-panel {', string(Stylesheet)) > 0,
     'the unit switcher should have a distinct, usable panel');
   Check(Pos('.unit-switcher summary::before { content: "\25B8";',

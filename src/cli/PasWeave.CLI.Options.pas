@@ -30,6 +30,7 @@ type
     SourcePath: string;
     OutputPath: string;
     ProjectName: string;
+    MarkdownTarget: string;
     ProjectNameExplicit: Boolean;
     BuildMode: string;
     Verbose: Boolean;
@@ -226,6 +227,13 @@ begin
       ProjectName := OptionValue;
       ProjectNameExplicit := True;
     end
+    else if MatchValueOption(ParamStr(I), '--markdown-target', I, OptionValue) then
+    begin
+      MarkdownTarget := LowerCase(OptionValue);
+      if (MarkdownTarget <> 'github') and (MarkdownTarget <> 'docsprout') then
+        raise EPasWeaveInputError.Create(
+          'invalid --markdown-target (expected github or docsprout)');
+    end
     else if MatchValueOption(ParamStr(I), '--doc-comments', I, OptionValue) then
     begin
       if not TryParseDocumentationCommentStyles(OptionValue, CommentStyles) then
@@ -392,6 +400,7 @@ constructor TBuildOptions.Create;
 begin
   inherited Create;
   OutputPath := 'build/docs';
+  MarkdownTarget := 'github';
   FailureSeverity := dsError;
   CommentStyles := DefaultDocumentationCommentStyles;
   VisibilityPolicy := rvpPublicAPI;

@@ -98,22 +98,17 @@ begin
       'repeated symbol-index rendering should be deterministic');
 
     IndexHTML := RenderHTMLIndex(Project);
-    Check(Pos('Browse the API using the symbol index, explore individual ' +
-      'units, or search the complete public API reference.',
-      string(IndexHTML)) > 0,
-      'the hero copy should describe the symbol index, units, and search');
+    Check(Pos('class="unit-list"', string(IndexHTML)) > 0,
+      'the index should provide a linked unit directory');
     Check(Pos('<p>Browse symbols by name or filter by kind.</p>',
       string(IndexHTML)) > 0,
       'the Browse API description should not claim A–Z-only names');
-    Check(Pos('Every public API symbol, indexed by name and filterable by ' +
-      'kind.', string(IndexHTML)) > 0,
-      'the Symbols Index card should not claim A–Z-only names');
-    Check(Pos('<strong>9</strong><span>Parsed declarations</span>',
+    Check(Pos('href="symbols.html"><strong>Symbols Index</strong>',
+      string(IndexHTML)) > 0,
+      'the Symbols Index link should have a descriptive label');
+    Check(Pos('9 parsed declarations',
       string(IndexHTML)) > 0,
       'the project index should count every parsed declaration');
-    Check(Pos('<strong>7</strong><span>Public API symbols</span>',
-      string(IndexHTML)) > 0,
-      'the public API symbol total should match the symbol index population');
     Check(Pos('3 of 7 API symbols documented', string(IndexHTML)) > 0,
       'coverage should use the indexed API population');
     Check(Pos('<h2>Browse API</h2>', string(IndexHTML)) > 0,
@@ -158,8 +153,8 @@ begin
     'Index ordering', AttemptedCount);
   try
     IndexHTML := RenderHTMLIndex(Project);
-    LetterPositions[1] := Pos('<h2>Browse API</h2>', string(IndexHTML));
-    LetterPositions[2] := Pos('<h2>Units</h2>', string(IndexHTML));
+    LetterPositions[1] := Pos('<h2>Units</h2>', string(IndexHTML));
+    LetterPositions[2] := Pos('<h2>Browse API</h2>', string(IndexHTML));
     LetterPositions[3] := Pos('<h2 id="unit-dependencies">',
       string(IndexHTML));
     LetterPositions[4] := Pos('<h2>Diagnostics</h2>', string(IndexHTML));
@@ -167,7 +162,7 @@ begin
       (LetterPositions[3] > 0) and
       (LetterPositions[1] < LetterPositions[2]) and
       (LetterPositions[2] < LetterPositions[3]),
-      'the project index should order summary, Browse API, units, then ' +
+      'the project index should order summary, units, Browse API, then ' +
       'architecture');
   finally
     Project.Free;
@@ -196,8 +191,8 @@ begin
     'Diagnostics ordering', AttemptedCount);
   try
     IndexHTML := RenderHTMLIndex(Project);
-    LetterPositions[1] := Pos('<h2>Browse API</h2>', string(IndexHTML));
-    LetterPositions[2] := Pos('<h2>Units</h2>', string(IndexHTML));
+    LetterPositions[1] := Pos('<h2>Units</h2>', string(IndexHTML));
+    LetterPositions[2] := Pos('<h2>Browse API</h2>', string(IndexHTML));
     LetterPositions[3] := Pos('<h2 id="unit-dependencies">',
       string(IndexHTML));
     LetterPositions[4] := Pos('<h2>Diagnostics</h2>', string(IndexHTML));
