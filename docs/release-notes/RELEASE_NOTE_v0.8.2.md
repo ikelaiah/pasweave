@@ -1,5 +1,3 @@
-# PasWeave v0.8.2
-
 This patch keeps examples and paragraphs intact when you generate docs
 from Pascal comments. It also makes symbol lookup usable on smaller screens.
 
@@ -13,7 +11,7 @@ from Pascal comments. It also makes symbol lookup usable on smaller screens.
 - HTML nests authored headings under the unit or symbol heading. Fenced
   examples and declarations start directly on the first code line.
 
-See the [comment guide](../documentation-comments.md) for an example.
+See the [comment guide](https://github.com/ikelaiah/pasweave/blob/v0.8.2/docs/documentation-comments.md) for an example.
 
 ## Reading
 
