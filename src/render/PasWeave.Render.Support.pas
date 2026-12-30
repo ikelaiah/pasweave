@@ -13,7 +13,9 @@ const
 type
   TOrdinalStringList = class(TStringList)
   protected
-    function CompareStrings(const S1, S2: string): Integer; override;
+    { FPC 3.2.2 uses DoCompareText directly for sorted insertion, lookup
+      and sorting. Overriding CompareStrings alone leaves locale sorting on. }
+    function DoCompareText(const S1, S2: string): PtrInt; override;
   end;
 
   TSymbolKinds = set of TSymbolKind;
@@ -150,7 +152,7 @@ begin
   Result := AKind <> skUnit;
 end;
 
-function TOrdinalStringList.CompareStrings(const S1, S2: string): Integer;
+function TOrdinalStringList.DoCompareText(const S1, S2: string): PtrInt;
 var
   I: Integer;
   SharedLength: Integer;
