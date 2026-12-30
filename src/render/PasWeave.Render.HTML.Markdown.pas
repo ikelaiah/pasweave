@@ -5,13 +5,19 @@ unit PasWeave.Render.HTML.Markdown;
 
 interface
 
+/// Renders inline prose with escaped text and checked links.
+/// @param AText Markdown text without block delimiters.
 function RenderInlineMarkdown(const AText: string): UTF8String;
-function RenderMarkdownFragment(const AMarkdown: string): UTF8String;
+/// Renders a documentation body below its declaration heading.
+/// @param AMarkdown Normalized body without structured directives.
+/// @param AParentLevel Heading level of the enclosing unit or symbol.
+function RenderMarkdownFragment(const AMarkdown: string;
+  AParentLevel: Integer = 3): UTF8String;
 
 implementation
 
 uses
-  Classes, SysUtils, StrUtils, PasWeave.Render.Support;
+  Classes, SysUtils, StrUtils, PasWeave.Markdown.Fences, PasWeave.Render.Support;
 
 procedure AppendLine(var AOutput: UTF8String; const ALine: UTF8String = '');
 begin
@@ -221,7 +227,8 @@ begin
     AText := '';
 end;
 
-function RenderMarkdownFragment(const AMarkdown: string): UTF8String;
+function RenderMarkdownFragment(const AMarkdown: string;
+  AParentLevel: Integer): UTF8String;
 var
   Lines: TStringList;
   Normalized: string;
@@ -231,8 +238,8 @@ var
   ListText: string;
   FenceLanguage: string;
   I: Integer;
-  HeadingLevel: Integer;
-  InFence: Boolean;
+  HeadingLevel, HeadingOffset: Integer;
+  Fence: string;
   InMath: Boolean;
   InBulletList: Boolean;
   InOrderedList: Boolean;
@@ -268,7 +275,8 @@ begin
   try
     Lines.Text := Normalized;
     Paragraph := '';
-    InFence := False;
+    HeadingOffset := MaxInt;
+    Fence := '';
     InMath := False;
     InBulletList := False;
     InOrderedList := False;
@@ -277,12 +285,12 @@ begin
       Line := Lines[I];
       Trimmed := Trim(Line);
 
-      if InFence then
+      if Fence <> '' then
       begin
-        if Pos('```', Trimmed) = 1 then
+        if ClosesFence(Trimmed, Fence) then
         begin
           AppendLine(Result, '</code></pre>');
-          InFence := False;
+          Fence := '';
         end
         else
           AppendLine(Result, EscapeHTML(Line));
@@ -300,17 +308,17 @@ begin
         Continue;
       end;
 
-      if Pos('```', Trimmed) = 1 then
+      Fence := OpeningFence(Trimmed);
+      if Fence <> '' then
       begin
         CloseParagraph;
         CloseLists;
-        FenceLanguage := Trim(Copy(Trimmed, 4, MaxInt));
+        FenceLanguage := Trim(Copy(Trimmed, Length(Fence) + 1, MaxInt));
         if FenceLanguage <> '' then
-          AppendLine(Result, '<pre><code class="language-' +
-            EscapeHTML(FenceLanguage) + '">')
+          Result := Result + '<pre><code class="language-' +
+            EscapeHTML(FenceLanguage) + '">'
         else
-          AppendLine(Result, '<pre><code>');
-        InFence := True;
+          Result := Result + '<pre><code>';
         Continue;
       end;
 
@@ -340,7 +348,13 @@ begin
       begin
         CloseParagraph;
         CloseLists;
-        HeadingLevel := HeadingLevel + 3;
+        { Nest the first authored heading directly under the declaration
+          and preserve relative depth for the rest of the fragment. }
+        if HeadingOffset = MaxInt then
+          HeadingOffset := AParentLevel + 1 - HeadingLevel;
+        HeadingLevel := HeadingLevel + HeadingOffset;
+        if HeadingLevel <= AParentLevel then
+          HeadingLevel := AParentLevel + 1;
         if HeadingLevel > 6 then
           HeadingLevel := 6;
         AppendLine(Result, '<h' + UTF8String(IntToStr(HeadingLevel)) + '>' +
@@ -401,7 +415,7 @@ begin
 
     CloseParagraph;
     CloseLists;
-    if InFence then
+    if Fence <> '' then
       AppendLine(Result, '</code></pre>');
     if InMath then
       AppendLine(Result, '</div>');

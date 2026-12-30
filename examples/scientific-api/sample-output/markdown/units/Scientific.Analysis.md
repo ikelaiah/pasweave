@@ -5,6 +5,7 @@
 **Source:** [`Scientific.Analysis.pas`](https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L5)
 
 Provides numerical methods and elementary statistical transforms.
+
 The routines illustrate documentation ranging from short inline symbols
 such as $\mu$ and $\sigma$ to complete display equations.
 
@@ -40,6 +41,7 @@ end
 ```
 
 Represents a Gaussian density with mean $\mu$ and deviation $\sigma$.
+
 $$
 \mathcal{N}(x\mid\mu,\sigma^2)=
 \frac{1}{\sigma\sqrt{2\pi}}
@@ -58,6 +60,7 @@ function ArithmeticMean(const Values: Array of Double): Double
 ```
 
 Computes the arithmetic mean of $n$ observations.
+
 $$
 \bar{x}=\frac{1}{n}\sum_{i=1}^{n}x_i.
 $$
@@ -88,6 +91,7 @@ function Entropy(const Probabilities: Array of Double): Double
 ```
 
 Computes Shannon entropy in bits.
+
 $$
 H(P)=-\sum_{i=1}^{n}p_i\log_2 p_i,
 \qquad 0\log_2 0:=0.
@@ -119,6 +123,7 @@ function Logistic(const X: Double): Double
 ```
 
 Evaluates the logistic sigmoid.
+
 $$
 \operatorname{sigmoid}(x)=\frac{1}{1+e^{-x}}.
 $$
@@ -147,6 +152,7 @@ function NewtonStep(
 ```
 
 Performs one Newton-Raphson root update.
+
 $$
 x_{k+1}=x_k-\frac{f(x_k)}{f'(x_k)}.
 $$
@@ -183,6 +189,7 @@ function NormalPDF(
 ```
 
 Evaluates a normal probability density without constructing an object.
+
 $$
 p(x)=\frac{e^{-z^2/2}}{\sigma\sqrt{2\pi}},
 \qquad z=\frac{x-\mu}{\sigma}.
@@ -216,6 +223,7 @@ function PopulationVariance(const Values: Array of Double): Double
 ```
 
 Computes population variance around the arithmetic mean.
+
 $$
 \sigma^2=\frac{1}{n}\sum_{i=1}^{n}(x_i-\bar{x})^2.
 $$
@@ -250,6 +258,7 @@ function SimpsonEstimate(
 ```
 
 Estimates an integral with one Simpson panel.
+
 $$
 \int_a^b f(x)\,dx \approx
 \frac{b-a}{6}\left[
@@ -279,11 +288,13 @@ function Softmax(const Values: Array of Double): TDoubleArray
 ```
 
 Converts arbitrary scores into a categorical probability distribution.
+
 $$
 \operatorname{softmax}(z_i)=
 \frac{e^{z_i-m}}{\sum_{j=1}^{n}e^{z_j-m}},
 \qquad m=\max_j z_j.
 $$
+
 Subtracting $m$ leaves the result unchanged while improving numerical
 stability.
 

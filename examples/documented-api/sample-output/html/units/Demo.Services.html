@@ -43,6 +43,7 @@
 <label class="sr-only" for="site-search">Search API</label>
 <input id="site-search" data-testid="site-search" data-search-input type="search" autocomplete="off" placeholder="Search symbols…" aria-controls="search-results" aria-expanded="false">
 <div id="search-results" class="search-panel" data-search-panel hidden>
+<details data-search-options><summary>Filters<span data-filter-count></span></summary>
 <fieldset class="search-filters"><legend class="sr-only">Search filters</legend>
 <label>Unit<select data-search-unit><option value="">All units</option>
 <option value="Demo.Core">Demo.Core</option>
@@ -63,6 +64,7 @@
 </select></label>
 <label>Documentation<select data-search-documentation><option value="">Any status</option><option value="documented">Documented</option><option value="undocumented">Undocumented</option></select></label>
 </fieldset>
+</details>
 <p class="search-status" data-search-status role="status" aria-live="polite"></p><ul data-search-results></ul>
 </div>
 </div>
@@ -119,10 +121,8 @@
 <div class="type-relationships"><strong>Relationships:</strong><ul>
 <li>Inherits from <a href="Demo.Core.html#symbol-demo-core-tgreeter-fb605899cec8779b"><code>TGreeter</code></a></li>
 </ul></div>
-<pre class="declaration"><code class="language-pascal">
-TNamedGreeter = class(TGreeter)
-end
-</code></pre>
+<pre class="declaration"><code class="language-pascal">TNamedGreeter = class(TGreeter)
+end</code></pre>
 <div class="prose">
 <p>Associates a reusable greeter with one name.</p>
 </div>
@@ -137,9 +137,7 @@ end
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Services.pas#L20"><code>Demo.Services.pas:20:23</code></a></span></p>
 <p class="parent-link">Parent: <a href="#symbol-demo-services-tnamedgreeter-36c4f0e191f7812d"><code>Demo.Services.TNamedGreeter</code></a></p>
-<pre class="declaration"><code class="language-pascal">
-constructor Create(const AName: string)
-</code></pre>
+<pre class="declaration"><code class="language-pascal">constructor Create(const AName: string)</code></pre>
 <div class="prose">
 <p>Creates a greeter for <code>AName</code>.</p>
 </div>
@@ -157,9 +155,7 @@ constructor Create(const AName: string)
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Services.pas#L28"><code>Demo.Services.pas:28:18</code></a></span></p>
 <p class="parent-link">Parent: <a href="#symbol-demo-services-tnamedgreeter-36c4f0e191f7812d"><code>Demo.Services.TNamedGreeter</code></a></p>
-<pre class="declaration"><code class="language-pascal">
-Name : string
-</code></pre>
+<pre class="declaration"><code class="language-pascal">Name : string</code></pre>
 <div class="prose">
 <p>Name included by <code>Welcome</code>.</p>
 </div>
@@ -171,9 +167,7 @@ Name : string
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Services.pas#L25"><code>Demo.Services.pas:25:21</code></a></span></p>
 <p class="parent-link">Parent: <a href="#symbol-demo-services-tnamedgreeter-36c4f0e191f7812d"><code>Demo.Services.TNamedGreeter</code></a></p>
-<pre class="declaration"><code class="language-pascal">
-function Welcome: string
-</code></pre>
+<pre class="declaration"><code class="language-pascal">function Welcome: string</code></pre>
 <div class="prose">
 <p>Builds an excited greeting for the retained name.</p>
 </div>

@@ -23,6 +23,32 @@ Ordinary Markdown and mathematical delimiters are retained in
 `rawDocumentation`, while recognised directives are also emitted as structured
 objects.
 
+## Paragraphs and examples
+
+Use an empty documentation marker between paragraphs. A completely empty
+source line ends the group. To show a literal directive in an example,
+put it inside a code fence.
+
+~~~~pascal
+/// Prints a documentation template.
+///
+/// Copy this line into the comment for your own routine.
+///
+/// ```text
+/// @param Value Amount to print.
+/// ```
+///
+/// @since 1.0
+procedure PrintTemplate;
+~~~~
+
+Here `@param` stays in the example and only `@since` becomes metadata.
+Use three or more backticks or tildes to open a fence. Close it on a
+separate line with at least as many of the same character. A shorter
+fence inside the example remains literal. Indentation and blank lines
+inside the fence are preserved after removing the comment markers.
+An unclosed fence protects the rest of that documentation group.
+
 ## Supported comment forms
 
 Projects that use Pascal block comments for API documentation can opt into one

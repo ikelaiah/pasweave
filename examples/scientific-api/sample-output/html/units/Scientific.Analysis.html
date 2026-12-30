@@ -43,6 +43,7 @@
 <label class="sr-only" for="site-search">Search API</label>
 <input id="site-search" data-testid="site-search" data-search-input type="search" autocomplete="off" placeholder="Search symbols…" aria-controls="search-results" aria-expanded="false">
 <div id="search-results" class="search-panel" data-search-panel hidden>
+<details data-search-options><summary>Filters<span data-filter-count></span></summary>
 <fieldset class="search-filters"><legend class="sr-only">Search filters</legend>
 <label>Unit<select data-search-unit><option value="">All units</option>
 <option value="Scientific.Analysis">Scientific.Analysis</option>
@@ -66,6 +67,7 @@
 </select></label>
 <label>Documentation<select data-search-documentation><option value="">Any status</option><option value="documented">Documented</option><option value="undocumented">Undocumented</option></select></label>
 </fieldset>
+</details>
 <p class="search-status" data-search-status role="status" aria-live="polite"></p><ul data-search-results></ul>
 </div>
 </div>
@@ -104,7 +106,8 @@
 <p class="eyebrow">Unit</p><h1><code>Scientific.Analysis</code></h1>
 <p>Declared in <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L5"><code>Scientific.Analysis.pas</code></a></p></section>
 <div class="prose">
-<p>Provides numerical methods and elementary statistical transforms. The routines illustrate documentation ranging from short inline symbols such as <span class="math-inline" data-math-inline>$\mu$</span> and <span class="math-inline" data-math-inline>$\sigma$</span> to complete display equations.</p>
+<p>Provides numerical methods and elementary statistical transforms.</p>
+<p>The routines illustrate documentation ranging from short inline symbols such as <span class="math-inline" data-math-inline>$\mu$</span> and <span class="math-inline" data-math-inline>$\sigma$</span> to complete display equations.</p>
 </div>
 <section class="dependency-section">
 <div class="group-heading"><h2>Interface dependencies</h2><span>1</span></div>
@@ -120,9 +123,7 @@
 <a class="permalink" href="#symbol-scientific-analysis-tdoublearray-62038572069cc187" aria-label="Permanent link to Scientific.Analysis.TDoubleArray">#</a>
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L16"><code>Scientific.Analysis.pas:16:15</code></a></span></p>
-<pre class="declaration"><code class="language-pascal">
-TDoubleArray = Array of Double
-</code></pre>
+<pre class="declaration"><code class="language-pascal">TDoubleArray = Array of Double</code></pre>
 <div class="prose">
 <p>Owns a finite sequence <span class="math-inline" data-math-inline>$(x_1,\ldots,x_n)$</span> of real values.</p>
 </div>
@@ -136,10 +137,8 @@ TDoubleArray = Array of Double
 <div class="type-relationships"><strong>Relationships:</strong><ul>
 <li>Inherits from <a href="Scientific.Core.html#symbol-scientific-core-trealfunction-58d841dcd63cc0c9"><code>TRealFunction</code></a></li>
 </ul></div>
-<pre class="declaration"><code class="language-pascal">
-TGaussianFunction = class(TRealFunction)
-end
-</code></pre>
+<pre class="declaration"><code class="language-pascal">TGaussianFunction = class(TRealFunction)
+end</code></pre>
 <div class="prose">
 <p>Represents a Gaussian density with mean <span class="math-inline" data-math-inline>$\mu$</span> and deviation <span class="math-inline" data-math-inline>$\sigma$</span>.</p>
 <div class="math-display" data-math-display>
@@ -160,9 +159,7 @@ $$
 <a class="permalink" href="#symbol-scientific-analysis-arithmeticmean-32bb31d6362baf9d" aria-label="Permanent link to Scientific.Analysis.ArithmeticMean">#</a>
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L113"><code>Scientific.Analysis.pas:113:24</code></a></span></p>
-<pre class="declaration"><code class="language-pascal">
-function ArithmeticMean(const Values: Array of Double): Double
-</code></pre>
+<pre class="declaration"><code class="language-pascal">function ArithmeticMean(const Values: Array of Double): Double</code></pre>
 <div class="prose">
 <p>Computes the arithmetic mean of <span class="math-inline" data-math-inline>$n$</span> observations.</p>
 <div class="math-display" data-math-display>
@@ -194,9 +191,7 @@ $$
 <a class="permalink" href="#symbol-scientific-analysis-entropy-d5b13cab52c688ec" aria-label="Permanent link to Scientific.Analysis.Entropy">#</a>
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L151"><code>Scientific.Analysis.pas:151:17</code></a></span></p>
-<pre class="declaration"><code class="language-pascal">
-function Entropy(const Probabilities: Array of Double): Double
-</code></pre>
+<pre class="declaration"><code class="language-pascal">function Entropy(const Probabilities: Array of Double): Double</code></pre>
 <div class="prose">
 <p>Computes Shannon entropy in bits.</p>
 <div class="math-display" data-math-display>
@@ -229,9 +224,7 @@ $$
 <a class="permalink" href="#symbol-scientific-analysis-logistic-82af6173e9041dc9" aria-label="Permanent link to Scientific.Analysis.Logistic">#</a>
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L58"><code>Scientific.Analysis.pas:58:18</code></a></span></p>
-<pre class="declaration"><code class="language-pascal">
-function Logistic(const X: Double): Double
-</code></pre>
+<pre class="declaration"><code class="language-pascal">function Logistic(const X: Double): Double</code></pre>
 <div class="prose">
 <p>Evaluates the logistic sigmoid.</p>
 <div class="math-display" data-math-display>
@@ -257,13 +250,11 @@ $$
 <a class="permalink" href="#symbol-scientific-analysis-newtonstep-06f8729a1729c0f4" aria-label="Permanent link to Scientific.Analysis.NewtonStep">#</a>
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L85"><code>Scientific.Analysis.pas:85:20</code></a></span></p>
-<pre class="declaration"><code class="language-pascal">
-function NewtonStep(
+<pre class="declaration"><code class="language-pascal">function NewtonStep(
   const F: IRealFunction;
   const Derivative: IRealFunction;
   const X: Double
-): Double
-</code></pre>
+): Double</code></pre>
 <div class="prose">
 <p>Performs one Newton-Raphson root update.</p>
 <div class="math-display" data-math-display>
@@ -297,13 +288,11 @@ $$
 <a class="permalink" href="#symbol-scientific-analysis-normalpdf-e5fe8f59d32c3ffa" aria-label="Permanent link to Scientific.Analysis.NormalPDF">#</a>
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L72"><code>Scientific.Analysis.pas:72:19</code></a></span></p>
-<pre class="declaration"><code class="language-pascal">
-function NormalPDF(
+<pre class="declaration"><code class="language-pascal">function NormalPDF(
   const X: Double;
   const Mean: Double;
   const StandardDeviation: Double
-): Double
-</code></pre>
+): Double</code></pre>
 <div class="prose">
 <p>Evaluates a normal probability density without constructing an object.</p>
 <div class="math-display" data-math-display>
@@ -338,9 +327,7 @@ $$
 <a class="permalink" href="#symbol-scientific-analysis-populationvariance-58d817a56398aab5" aria-label="Permanent link to Scientific.Analysis.PopulationVariance">#</a>
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L124"><code>Scientific.Analysis.pas:124:28</code></a></span></p>
-<pre class="declaration"><code class="language-pascal">
-function PopulationVariance(const Values: Array of Double): Double
-</code></pre>
+<pre class="declaration"><code class="language-pascal">function PopulationVariance(const Values: Array of Double): Double</code></pre>
 <div class="prose">
 <p>Computes population variance around the arithmetic mean.</p>
 <div class="math-display" data-math-display>
@@ -372,13 +359,11 @@ $$
 <a class="permalink" href="#symbol-scientific-analysis-simpsonestimate-49bedd72e6d0699c" aria-label="Permanent link to Scientific.Analysis.SimpsonEstimate">#</a>
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L101"><code>Scientific.Analysis.pas:101:25</code></a></span></p>
-<pre class="declaration"><code class="language-pascal">
-function SimpsonEstimate(
+<pre class="declaration"><code class="language-pascal">function SimpsonEstimate(
   const F: IRealFunction;
   const A: Double;
   const B: Double
-): Double
-</code></pre>
+): Double</code></pre>
 <div class="prose">
 <p>Estimates an integral with one Simpson panel.</p>
 <div class="math-display" data-math-display>
@@ -409,9 +394,7 @@ $$
 <a class="permalink" href="#symbol-scientific-analysis-softmax-9058366060f8b88c" aria-label="Permanent link to Scientific.Analysis.Softmax">#</a>
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L139"><code>Scientific.Analysis.pas:139:17</code></a></span></p>
-<pre class="declaration"><code class="language-pascal">
-function Softmax(const Values: Array of Double): TDoubleArray
-</code></pre>
+<pre class="declaration"><code class="language-pascal">function Softmax(const Values: Array of Double): TDoubleArray</code></pre>
 <div class="prose">
 <p>Converts arbitrary scores into a categorical probability distribution.</p>
 <div class="math-display" data-math-display>
@@ -444,9 +427,7 @@ $$
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L35"><code>Scientific.Analysis.pas:35:23</code></a></span></p>
 <p class="parent-link">Parent: <a href="#symbol-scientific-analysis-tgaussianfunction-e84b5f2e25221487"><code>Scientific.Analysis.TGaussianFunction</code></a></p>
-<pre class="declaration"><code class="language-pascal">
-constructor Create(const AMean: Double; const AStandardDeviation: Double)
-</code></pre>
+<pre class="declaration"><code class="language-pascal">constructor Create(const AMean: Double; const AStandardDeviation: Double)</code></pre>
 <div class="prose">
 <p>Creates <span class="math-inline" data-math-inline>$\mathcal{N}(\mu,\sigma^2)$</span> for a positive <span class="math-inline" data-math-inline>$\sigma$</span>.</p>
 </div>
@@ -471,9 +452,7 @@ constructor Create(const AMean: Double; const AStandardDeviation: Double)
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L41"><code>Scientific.Analysis.pas:41:22</code></a></span></p>
 <p class="parent-link">Parent: <a href="#symbol-scientific-analysis-tgaussianfunction-e84b5f2e25221487"><code>Scientific.Analysis.TGaussianFunction</code></a></p>
-<pre class="declaration"><code class="language-pascal">
-function Evaluate(const X: Double): Double; override
-</code></pre>
+<pre class="declaration"><code class="language-pascal">function Evaluate(const X: Double): Double; override</code></pre>
 <div class="prose">
 <p>Evaluates the Gaussian probability density at <span class="math-inline" data-math-inline>$x$</span>.</p>
 </div>
@@ -495,9 +474,7 @@ function Evaluate(const X: Double): Double; override
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L44"><code>Scientific.Analysis.pas:44:18</code></a></span></p>
 <p class="parent-link">Parent: <a href="#symbol-scientific-analysis-tgaussianfunction-e84b5f2e25221487"><code>Scientific.Analysis.TGaussianFunction</code></a></p>
-<pre class="declaration"><code class="language-pascal">
-Mean : Double
-</code></pre>
+<pre class="declaration"><code class="language-pascal">Mean : Double</code></pre>
 <div class="prose">
 <p>Distribution mean <span class="math-inline" data-math-inline>$\mu=\mathbb{E}[X]$</span>.</p>
 </div>
@@ -509,9 +486,7 @@ Mean : Double
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L47"><code>Scientific.Analysis.pas:47:31</code></a></span></p>
 <p class="parent-link">Parent: <a href="#symbol-scientific-analysis-tgaussianfunction-e84b5f2e25221487"><code>Scientific.Analysis.TGaussianFunction</code></a></p>
-<pre class="declaration"><code class="language-pascal">
-StandardDeviation : Double
-</code></pre>
+<pre class="declaration"><code class="language-pascal">StandardDeviation : Double</code></pre>
 <div class="prose">
 <p>Standard deviation <span class="math-inline" data-math-inline>$\sigma=\sqrt{\operatorname{Var}(X)}$</span>.</p>
 </div>

@@ -128,10 +128,9 @@ begin
       'the Browse API section should link the routines category');
     Check(Pos('href="symbols.html#members"', string(IndexHTML)) > 0,
       'the Browse API section should link the members category');
-    Check(Pos('href="symbols.html#constants"', string(IndexHTML)) > 0,
-      'the Browse API section should link the constants category');
-    Check(Pos('href="symbols.html#variables"', string(IndexHTML)) > 0,
-      'the Browse API section should link the variables category');
+    Check((Pos('href="symbols.html#constants"', string(IndexHTML)) = 0) and
+      (Pos('href="symbols.html#variables"', string(IndexHTML)) = 0),
+      'Browse API should omit categories with no destinations');
     Check(Pos('aria-current="page"', string(IndexHTML)) > 0,
       'the project index should mark itself as the current section');
     Check(Pos('href="index.html" aria-current="page"',
@@ -139,6 +138,18 @@ begin
       'the header should mark the units destination as current');
     Check(Pos('href="symbols.html"', string(IndexHTML)) > 0,
       'the header should persist the symbol-index destination');
+  finally
+    Project.Free;
+  end;
+
+  Project := BuildProject('tests/fixtures/IndexValues.pas',
+    'Value categories', AttemptedCount);
+  try
+    IndexHTML := RenderHTMLIndex(Project);
+    Check(Pos('href="symbols.html#constants"', string(IndexHTML)) > 0,
+      'the Browse API section should link the constants category');
+    Check(Pos('href="symbols.html#variables"', string(IndexHTML)) > 0,
+      'the Browse API section should link the variables category');
   finally
     Project.Free;
   end;

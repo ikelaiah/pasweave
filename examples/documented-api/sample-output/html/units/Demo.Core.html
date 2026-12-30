@@ -43,6 +43,7 @@
 <label class="sr-only" for="site-search">Search API</label>
 <input id="site-search" data-testid="site-search" data-search-input type="search" autocomplete="off" placeholder="Search symbols…" aria-controls="search-results" aria-expanded="false">
 <div id="search-results" class="search-panel" data-search-panel hidden>
+<details data-search-options><summary>Filters<span data-filter-count></span></summary>
 <fieldset class="search-filters"><legend class="sr-only">Search filters</legend>
 <label>Unit<select data-search-unit><option value="">All units</option>
 <option value="Demo.Core">Demo.Core</option>
@@ -63,6 +64,7 @@
 </select></label>
 <label>Documentation<select data-search-documentation><option value="">Any status</option><option value="documented">Documented</option><option value="undocumented">Undocumented</option></select></label>
 </fieldset>
+</details>
 <p class="search-status" data-search-status role="status" aria-live="polite"></p><ul data-search-results></ul>
 </div>
 </div>
@@ -101,7 +103,8 @@
 <p class="eyebrow">Unit</p><h1><code>Demo.Core</code></h1>
 <p>Declared in <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Core.pas#L5"><code>Demo.Core.pas</code></a></p></section>
 <div class="prose">
-<p>Defines the core API for the documented PasWeave example. Every renderable declaration in this unit uses PasWeave&#39;s explicit <code>///</code> documentation marker.</p>
+<p>Defines the core API for the documented PasWeave example.</p>
+<p>Every renderable declaration in this unit uses PasWeave&#39;s explicit <code>///</code> documentation marker.</p>
 </div>
 <section class="dependency-section">
 <div class="group-heading"><h2>Interface dependencies</h2><span>0</span></div>
@@ -115,10 +118,8 @@
 <a class="permalink" href="#symbol-demo-core-tgreeter-fb605899cec8779b" aria-label="Permanent link to Demo.Core.TGreeter">#</a>
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Core.pas#L16"><code>Demo.Core.pas:16:11</code></a></span></p>
-<pre class="declaration"><code class="language-pascal">
-TGreeter = class
-end
-</code></pre>
+<pre class="declaration"><code class="language-pascal">TGreeter = class
+end</code></pre>
 <div class="prose">
 <p>Creates greetings for callers.</p>
 </div>
@@ -129,9 +130,7 @@ end
 <a class="permalink" href="#symbol-demo-core-tgreetingstyle-10cc0ecc6a6635c8" aria-label="Permanent link to Demo.Core.TGreetingStyle">#</a>
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Core.pas#L13"><code>Demo.Core.pas:13:17</code></a></span></p>
-<pre class="declaration"><code class="language-pascal">
-TGreetingStyle = (gsFriendly,gsExcited)
-</code></pre>
+<pre class="declaration"><code class="language-pascal">TGreetingStyle = (gsFriendly,gsExcited)</code></pre>
 <div class="prose">
 <p>Selects the punctuation used in a generated greeting.</p>
 </div>
@@ -145,11 +144,10 @@ TGreetingStyle = (gsFriendly,gsExcited)
 <a class="permalink" href="#symbol-demo-core-add-ce92e6099fa0d067" aria-label="Permanent link to Demo.Core.Add">#</a>
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Core.pas#L34"><code>Demo.Core.pas:34:13</code></a></span></p>
-<pre class="declaration"><code class="language-pascal">
-function Add(const A: Integer; const B: Integer): Integer
-</code></pre>
+<pre class="declaration"><code class="language-pascal">function Add(const A: Integer; const B: Integer): Integer</code></pre>
 <div class="prose">
-<p>Adds two integer values. The operation is <span class="math-inline" data-math-inline>$A + B$</span>.</p>
+<p>Adds two integer values.</p>
+<p>The operation is <span class="math-inline" data-math-inline>$A + B$</span>.</p>
 </div>
 <section class="directive-section">
 <h4>Parameters</h4>
@@ -173,12 +171,10 @@ function Add(const A: Integer; const B: Integer): Integer
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Core.pas#L23"><code>Demo.Core.pas:23:25</code></a></span></p>
 <p class="parent-link">Parent: <a href="#symbol-demo-core-tgreeter-fb605899cec8779b"><code>Demo.Core.TGreeter</code></a></p>
-<pre class="declaration"><code class="language-pascal">
-function GreetingFor(
+<pre class="declaration"><code class="language-pascal">function GreetingFor(
   const AName: string;
   AStyle: TGreetingStyle = gsFriendly
-): string
-</code></pre>
+): string</code></pre>
 <div class="prose">
 <p>Builds a greeting for one person.</p>
 </div>
