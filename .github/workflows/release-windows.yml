@@ -97,7 +97,19 @@ jobs:
           if ($env:GITHUB_REF.StartsWith('refs/tags/v')) {
             $buildArguments.ExpectedVersion = $env:GITHUB_REF_NAME.Substring(1)
           }
-          .\scripts\build-portable-windows.ps1 @buildArguments
+          try {
+            .\scripts\build-portable-windows.ps1 @buildArguments 2>&1 | ForEach-Object {
+              $line = "$_"
+              if ($line -match '^(FAIL: |.*\) (Error|Fatal): )') {
+                Write-Host "::error::$($line.Replace('%', '%25'))"
+              } else {
+                Write-Host $line
+              }
+            }
+          } catch {
+            Write-Host "::error::$($_.Exception.Message)"
+            throw
+          }
 
       - name: Publish the raw executable and checksum
         if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
