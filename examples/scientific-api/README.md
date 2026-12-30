@@ -1,13 +1,16 @@
 # Scientific API example
 
 > **Second step.** Read the [documented API example](../documented-api/README.md)
-> first for the minimal `///` pattern. This showcase adds equations, `@raises`,
+> first for the Pascal block comment patterns. This showcase adds equations, `@raises`,
 > cross-unit dependencies, and interface inheritance.
 
 This runnable two-unit library is PasWeave's equation-rich showcase. Its API
 documentation covers vector geometry, Gaussian densities, numerical methods,
 descriptive statistics, softmax, and Shannon entropy with inline and display
-mathematics.
+mathematics. The `AngleBetween` block in [Scientific.Core](Scientific.Core.pas)
+includes a worked example and explains the zero-vector case. Both Pascal
+block styles work by default in the source build. With the released v0.8.2
+binary, add `--doc-comments=brace,paren` to the documentation command.
 
 Build and run the small console program from the repository root:
 

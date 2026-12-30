@@ -104,7 +104,7 @@
 </div>
 <section class="unit-heading">
 <p class="eyebrow">Unit</p><h1><code>Scientific.Core</code></h1>
-<p>Declared in <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L8"><code>Scientific.Core.pas</code></a></p></section>
+<p>Declared in <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L10"><code>Scientific.Core.pas</code></a></p></section>
 <div class="prose">
 <p>Defines geometric primitives and scalar-function abstractions.</p>
 <p>Vectors use Cartesian coordinates:</p>
@@ -125,7 +125,7 @@ $$
 <div><span class="kind-badge">interface</span><h3><code>Scientific.Core.IRealFunction</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-irealfunction-7542e455abe9e55d" aria-label="Permanent link to Scientific.Core.IRealFunction">#</a>
 </div>
-<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L16"><code>Scientific.Core.pas:16:16</code></a></span></p>
+<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L20"><code>Scientific.Core.pas:20:16</code></a></span></p>
 <pre class="declaration"><code class="language-pascal">IRealFunction = interface
 end</code></pre>
 <div class="prose">
@@ -137,7 +137,7 @@ end</code></pre>
 <div><span class="kind-badge">class</span><h3><code>Scientific.Core.TRealFunction</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-trealfunction-58d841dcd63cc0c9" aria-label="Permanent link to Scientific.Core.TRealFunction">#</a>
 </div>
-<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L26"><code>Scientific.Core.pas:26:16</code></a></span></p>
+<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L32"><code>Scientific.Core.pas:32:16</code></a></span></p>
 <div class="type-relationships"><strong>Relationships:</strong><ul>
 <li>Inherits from <code>TInterfacedObject</code></li>
 <li>Implements <a href="#symbol-scientific-core-irealfunction-7542e455abe9e55d"><code>IRealFunction</code></a></li>
@@ -153,7 +153,7 @@ end</code></pre>
 <div><span class="kind-badge">record</span><h3><code>Scientific.Core.TVector2</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-tvector2-75d9385235314a7d" aria-label="Permanent link to Scientific.Core.TVector2">#</a>
 </div>
-<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L36"><code>Scientific.Core.pas:36:11</code></a></span></p>
+<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L46"><code>Scientific.Core.pas:46:11</code></a></span></p>
 <pre class="declaration"><code class="language-pascal">TVector2 = record
 end</code></pre>
 <div class="prose">
@@ -168,7 +168,7 @@ end</code></pre>
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Core.AngleBetween</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-anglebetween-b9e1c2e554d472b6" aria-label="Permanent link to Scientific.Core.AngleBetween">#</a>
 </div>
-<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L123"><code>Scientific.Core.pas:123:22</code></a></span></p>
+<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L157"><code>Scientific.Core.pas:157:22</code></a></span></p>
 <pre class="declaration"><code class="language-pascal">function AngleBetween(const A: TVector2; const B: TVector2): Double</code></pre>
 <div class="prose">
 <p>Measures the unsigned angle between two non-zero vectors.</p>
@@ -180,6 +180,10 @@ $$
 \right).
 $$
 </div>
+<h4>Example</h4>
+<pre><code class="language-pascal">WriteLn(AngleBetween(Vector2(1, 0), Vector2(0, 1)):0:4);
+</code></pre>
+<p>Perpendicular vectors give a quarter turn, or <code>1.5708</code> radians. If either vector is zero, this routine returns <code>0.0000</code> because a zero vector has no direction.</p>
 </div>
 <section class="directive-section">
 <h4>Parameters</h4>
@@ -198,7 +202,7 @@ $$
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Core.Distance</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-distance-b680cb2a8a7a51be" aria-label="Permanent link to Scientific.Core.Distance">#</a>
 </div>
-<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L80"><code>Scientific.Core.pas:80:18</code></a></span></p>
+<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L98"><code>Scientific.Core.pas:98:18</code></a></span></p>
 <pre class="declaration"><code class="language-pascal">function Distance(const A: TVector2; const B: TVector2): Double</code></pre>
 <div class="prose">
 <p>Computes the distance between two points.</p>
@@ -225,7 +229,7 @@ $$
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Core.Dot</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-dot-8ee6776b6c79d1ca" aria-label="Permanent link to Scientific.Core.Dot">#</a>
 </div>
-<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L59"><code>Scientific.Core.pas:59:13</code></a></span></p>
+<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L73"><code>Scientific.Core.pas:73:13</code></a></span></p>
 <pre class="declaration"><code class="language-pascal">function Dot(const A: TVector2; const B: TVector2): Double</code></pre>
 <div class="prose">
 <p>Computes the Euclidean inner product.</p>
@@ -252,7 +256,7 @@ $$
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Core.Magnitude</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-magnitude-29282b0347b7cb87" aria-label="Permanent link to Scientific.Core.Magnitude">#</a>
 </div>
-<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L69"><code>Scientific.Core.pas:69:19</code></a></span></p>
+<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L85"><code>Scientific.Core.pas:85:19</code></a></span></p>
 <pre class="declaration"><code class="language-pascal">function Magnitude(const Value: TVector2): Double</code></pre>
 <div class="prose">
 <p>Computes the Euclidean magnitude of a vector.</p>
@@ -278,7 +282,7 @@ $$
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Core.Normalize</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-normalize-8422b95fea32ee9b" aria-label="Permanent link to Scientific.Core.Normalize">#</a>
 </div>
-<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L93"><code>Scientific.Core.pas:93:19</code></a></span></p>
+<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L113"><code>Scientific.Core.pas:113:19</code></a></span></p>
 <pre class="declaration"><code class="language-pascal">function Normalize(const Value: TVector2): TVector2</code></pre>
 <div class="prose">
 <p>Produces a unit vector with the same direction.</p>
@@ -306,7 +310,7 @@ $$
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Core.Rotate</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-rotate-55b28a27294a60c3" aria-label="Permanent link to Scientific.Core.Rotate">#</a>
 </div>
-<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L109"><code>Scientific.Core.pas:109:16</code></a></span></p>
+<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L131"><code>Scientific.Core.pas:131:16</code></a></span></p>
 <pre class="declaration"><code class="language-pascal">function Rotate(const Value: TVector2; const Angle: Double): TVector2</code></pre>
 <div class="prose">
 <p>Rotates a vector counter-clockwise by <span class="math-inline" data-math-inline>$\theta$</span> radians.</p>
@@ -338,7 +342,7 @@ $$
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Core.Vector2</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-vector2-21cc96d192844bf4" aria-label="Permanent link to Scientific.Core.Vector2">#</a>
 </div>
-<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L48"><code>Scientific.Core.pas:48:17</code></a></span></p>
+<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L60"><code>Scientific.Core.pas:60:17</code></a></span></p>
 <pre class="declaration"><code class="language-pascal">function Vector2(const X: Double; const Y: Double): TVector2</code></pre>
 <div class="prose">
 <p>Constructs the vector <span class="math-inline" data-math-inline>$\mathbf{v}=(x,y)$</span>.</p>
@@ -363,7 +367,7 @@ $$
 <div><span class="kind-badge">method</span><h3><code>Scientific.Core.IRealFunction.Evaluate</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-irealfunction-evaluate-1d445661aa025b6e" aria-label="Permanent link to Scientific.Core.IRealFunction.Evaluate">#</a>
 </div>
-<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L22"><code>Scientific.Core.pas:22:22</code></a></span></p>
+<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L28"><code>Scientific.Core.pas:28:22</code></a></span></p>
 <p class="parent-link">Parent: <a href="#symbol-scientific-core-irealfunction-7542e455abe9e55d"><code>Scientific.Core.IRealFunction</code></a></p>
 <pre class="declaration"><code class="language-pascal">function Evaluate(const X: Double): Double</code></pre>
 <div class="prose">
@@ -385,7 +389,7 @@ $$
 <div><span class="kind-badge">method</span><h3><code>Scientific.Core.TRealFunction.Evaluate</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-trealfunction-evaluate-93e4b8afef78467c" aria-label="Permanent link to Scientific.Core.TRealFunction.Evaluate">#</a>
 </div>
-<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L32"><code>Scientific.Core.pas:32:22</code></a></span></p>
+<p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L40"><code>Scientific.Core.pas:40:22</code></a></span></p>
 <p class="parent-link">Parent: <a href="#symbol-scientific-core-trealfunction-58d841dcd63cc0c9"><code>Scientific.Core.TRealFunction</code></a></p>
 <pre class="declaration"><code class="language-pascal">function Evaluate(const X: Double): Double; virtual; abstract</code></pre>
 <div class="prose">
@@ -407,7 +411,7 @@ $$
 <div><span class="kind-badge">field</span><h3><code>Scientific.Core.TVector2.X</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-tvector2-x-06c946e523114366" aria-label="Permanent link to Scientific.Core.TVector2.X">#</a>
 </div>
-<p class="symbol-meta"><span>Visibility <code>default</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L38"><code>Scientific.Core.pas:38:5</code></a></span></p>
+<p class="symbol-meta"><span>Visibility <code>default</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L48"><code>Scientific.Core.pas:48:5</code></a></span></p>
 <p class="parent-link">Parent: <a href="#symbol-scientific-core-tvector2-75d9385235314a7d"><code>Scientific.Core.TVector2</code></a></p>
 <pre class="declaration"><code class="language-pascal">X : Double</code></pre>
 <div class="prose">
@@ -419,7 +423,7 @@ $$
 <div><span class="kind-badge">field</span><h3><code>Scientific.Core.TVector2.Y</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-tvector2-y-06c947e523114519" aria-label="Permanent link to Scientific.Core.TVector2.Y">#</a>
 </div>
-<p class="symbol-meta"><span>Visibility <code>default</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L40"><code>Scientific.Core.pas:40:5</code></a></span></p>
+<p class="symbol-meta"><span>Visibility <code>default</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L50"><code>Scientific.Core.pas:50:5</code></a></span></p>
 <p class="parent-link">Parent: <a href="#symbol-scientific-core-tvector2-75d9385235314a7d"><code>Scientific.Core.TVector2</code></a></p>
 <pre class="declaration"><code class="language-pascal">Y : Double</code></pre>
 <div class="prose">

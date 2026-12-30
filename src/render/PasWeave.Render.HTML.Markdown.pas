@@ -5,12 +5,16 @@ unit PasWeave.Render.HTML.Markdown;
 
 interface
 
-/// Renders inline prose with escaped text and checked links.
-/// @param AText Markdown text without block delimiters.
+(*
+  Renders inline prose with escaped text and checked links.
+  @param AText Markdown text without block delimiters.
+*)
 function RenderInlineMarkdown(const AText: string): UTF8String;
-/// Renders a documentation body below its declaration heading.
-/// @param AMarkdown Normalized body without structured directives.
-/// @param AParentLevel Heading level of the enclosing unit or symbol.
+(*
+  Renders a documentation body below its declaration heading.
+  @param AMarkdown Normalized body without structured directives.
+  @param AParentLevel Heading level of the enclosing unit or symbol.
+*)
 function RenderMarkdownFragment(const AMarkdown: string;
   AParentLevel: Integer = 3): UTF8String;
 

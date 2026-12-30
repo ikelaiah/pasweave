@@ -121,5 +121,6 @@ validation host and recorded in the release notes when they are exercised.
 
 Incremental builds are additive. The generated pages, JSON, Markdown, and
 assets are byte-for-byte unchanged from a non-incremental build; the only new
-output is `manifest.json`. Direct file input and the default `///` workflow
-behave exactly as before.
+output is `manifest.json`. The effective comment styles contribute to the
+fingerprint. The default and explicit `--doc-comments=brace,paren` share a
+cache entry. Switching to `--doc-comments=slash` forces a rebuild.

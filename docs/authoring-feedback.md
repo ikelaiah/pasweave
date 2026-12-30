@@ -55,7 +55,7 @@ Ambiguous, private, and unavailable targets retain an empty `targetSymbolId`
 and render as code rather than a misleading link.
 
 The rule set is independent of comment syntax. It applies identically to the
-default `///` form and the opt-in `{ ... }` and `(* ... *)` forms.
+default `{ ... }` and `(* ... *)` forms and the optional `///` form.
 
 ## Output integrity
 

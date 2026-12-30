@@ -1,5 +1,7 @@
-/// Shared Lazarus configuration helpers: XML access, path and macro
-/// expansion, and Free Pascal custom-option parsing.
+(*
+  Shared Lazarus configuration helpers: XML access, path and macro
+  expansion, and Free Pascal custom-option parsing.
+*)
 unit PasWeave.Lazarus.Support;
 
 {$mode objfpc}{$H+}{$J+}

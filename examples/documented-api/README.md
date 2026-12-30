@@ -5,9 +5,9 @@
 > builds, see the [scientific showcase](../scientific-api/README.md) for
 > equations, diagrams, and interface inheritance.
 
-This two-unit project demonstrates PasWeave's explicit `///` documentation
-marker. FPC treats these as ordinary `//` comments; PasWeave associates only
-the triple-slash form because `slash` is the default documentation style.
+The example uses `{ ... }` for short descriptions and `(* ... *)` for
+longer notes and directives. Both are enabled by default in the source build.
+With the released v0.8.2 binary, add `--doc-comments=brace,paren`.
 
 Build PasWeave from the repository root, then generate the example site:
 

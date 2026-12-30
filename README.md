@@ -15,8 +15,8 @@
 Modern API documentation for Free Pascal and Lazarus projects.
 
 PasWeave turns Pascal source into searchable, offline HTML documentation,
-linked Markdown, and structured JSON. Add `///` comments, run one command,
-and publish the generated files anywhere.
+linked Markdown, and structured JSON. Write your explanations and examples
+in Pascal comments, then generate all three formats in one command.
 
 **Zero runtime dependencies:** the portable Windows release is a single
 executable with everything PasWeave needs to generate documentation, including
@@ -45,6 +45,11 @@ Choose a starting point:
 
 ## 🚀 Quick start
 
+> **Upgrading from v0.8.2** — Source builds now read `{ ... }` and `(* ... *)`
+> by default. Pass `--doc-comments=slash` to keep the old `///` behaviour.
+> With the released v0.8.2 executable, pass `--doc-comments=brace,paren`
+> to try the new convention. The inspection command requires the newer source build.
+
 **Prerequisites:** none for the portable Windows release. To compile from
 source you need Free Pascal 3.2.2+, `fcl-passrc`, `fcl-json`, and `make`
 (see [building from source](docs/building-from-source.md)).
@@ -71,7 +76,7 @@ PasWeave accepts a Pascal unit, a directory of `.pas` and `.pp` units, a
 Lazarus project (`.lpi`), or a Lazarus package (`.lpk`).
 
 New to PasWeave? Start with the [documented API example](examples/documented-api/README.md)
-(8 of 8 symbols documented, minimal `///` usage), then explore the
+(8 of 8 symbols documented with Pascal blocks), then explore the
 [scientific showcase](examples/scientific-api/README.md) (28 symbols,
 equations, diagrams). Building on another platform? See
 [building from source](docs/building-from-source.md).
@@ -126,29 +131,42 @@ format details, schema notes, and exit codes.
 
 ## 📚 Document an API
 
-Place consecutive `///` lines immediately before an interface declaration:
+Place a standalone block immediately above the declaration. Braces work well
+for a short summary. Use a longer block for examples and parameter details.
 
 ~~~pascal
-/// Returns the standard normal probability density.
-///
-/// @param X Point at which the density is evaluated.
-/// @returns The probability density at `X`.
-function NormalPDF(const X: Double): Double;
+{ Returns the number of items in the queue. }
+function Count: Integer;
+
+(*
+  Returns the square of an integer.
+
+  ### Example
+
+  ```pascal
+  WriteLn(Square(5));  // 25
+  ```
+
+  @param X Value to multiply by itself.
+  @returns The product of `X` and `X`.
+*)
+function Square(X: Integer): Integer;
 ~~~
 
-Then build the source directory:
+For an existing project, review the comments before publishing.
 
 ~~~text
+pasweave inspect src --verbose
 pasweave build src --output docs
 ~~~
 
-PasWeave recognizes `@param`, `@returns`, `@raises`, `@deprecated`,
-`@see`, and `@since`. It can also read deliberately selected Pascal block
-comments. Ordinary `//` comments are never treated as API documentation.
+Both block styles are enabled by default. Section labels, disabled code, and
+internal notes directly above declarations can be published too. Use ordinary
+`//` for internal notes or separate them from the declaration with a blank line.
+Choose `--doc-comments=all` for a project that also uses `///`.
 
-See [documentation comments](docs/documentation-comments.md) for supported
-forms, association rules, structured directives, and the block-comment
-trade-offs.
+See [documentation comments](docs/documentation-comments.md) for the
+inspection report, association rules, and structured directives.
 
 ## 🧭 Common workflows
 

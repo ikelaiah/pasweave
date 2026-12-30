@@ -48,12 +48,14 @@ function FindUnitByName(AProject: TDocProject; const AName: string): TDocUnit;
 function IsDirectlyRenderable(ASymbol: TDocSymbol): Boolean;
 function IsEffectivelyRenderable(AUnit: TDocUnit;
   ASymbol: TDocSymbol): Boolean;
-/// Selects which declarations renderers and validation treat as documented.
-///
-/// Defaults to the public API policy; the CLI applies the effective project
-/// configuration before any rendering or validation runs.
+(*
+  Selects which declarations renderers and validation treat as documented.
+
+  Defaults to the public API policy; the CLI applies the effective project
+  configuration before any rendering or validation runs.
+*)
 procedure SetRenderVisibilityPolicy(APolicy: TRenderVisibilityPolicy);
-/// Returns the active visibility policy.
+{ Returns the active visibility policy. }
 function RenderVisibilityPolicy: TRenderVisibilityPolicy;
 function SortedSymbols(AUnit: TDocUnit; AKinds: TSymbolKinds): TStringList;
 function UnitSymbol(AUnit: TDocUnit): TDocSymbol;

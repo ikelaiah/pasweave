@@ -4,12 +4,16 @@ unit PasWeave.Markdown.Fences;
 
 interface
 
-/// Returns the opening run of backticks or tildes, or an empty string.
-/// @param ALine Trimmed Markdown line to check.
+(*
+  Returns the opening run of backticks or tildes, or an empty string.
+  @param ALine Trimmed Markdown line to check.
+*)
 function OpeningFence(const ALine: string): string;
-/// A closing fence has the same marker, at least as long, with no info string.
-/// @param ALine Trimmed Markdown line to check.
-/// @param AMarker Opening run returned by `OpeningFence`.
+(*
+  A closing fence has the same marker, at least as long, with no info string.
+  @param ALine Trimmed Markdown line to check.
+  @param AMarker Opening run returned by `OpeningFence`.
+*)
 function ClosesFence(const ALine, AMarker: string): Boolean;
 
 implementation

@@ -100,8 +100,9 @@ the suite. After an intentional output change:
 - Prefer a link to the canonical guide over repeating an explanation that will
   drift. `docs/incremental-builds.md`, for example, is the canonical source for
   cache behavior.
-- Use `///` comments for the public API of `src/` units; PasWeave should be
-  able to document itself.
+- Use standalone `{ ... }` or `(* ... *)` blocks for the public API of `src/`
+  units so PasWeave can document itself with its defaults. Keep internal notes
+  on ordinary `//` lines or separate them from declarations with a blank line.
 - Run the link checker before pushing; CI fails on broken relative links.
 
 ## Pull requests

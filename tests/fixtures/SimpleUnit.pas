@@ -8,12 +8,12 @@ uses
   Classes;
 
 type
-  /// Stores an integer value.
+  { Stores an integer value. }
   TCounter = class
   private
     FValue: Integer;
   public
-    /// Returns the stored value.
+    { Returns the stored value. }
     function GetValue: Integer;
     property Value: Integer read GetValue;
   end;
@@ -23,18 +23,20 @@ type
 
   TIntegerBox = specialize TBox<Integer>;
 
-/// Adds two integer values.
-///
-/// The mathematical definition is:
-///
-/// $$
-/// \operatorname{Add}(A, B) = A + B
-/// $$
-///
-/// @param A First value.
-/// @param B Second value.
-/// @returns The sum of `A` and `B`.
-/// @see Reset Clears the fixture state.
+(*
+  Adds two integer values.
+
+  The mathematical definition is:
+
+  $$
+  \operatorname{Add}(A, B) = A + B
+  $$
+
+  @param A First value.
+  @param B Second value.
+  @returns The sum of `A` and `B`.
+  @see Reset Clears the fixture state.
+*)
 function Add(const A, B: Integer): Integer;
 
 procedure Reset;

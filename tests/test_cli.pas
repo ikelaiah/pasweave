@@ -140,6 +140,11 @@ begin
   Expect('--help should document the build command',
     Pos('pasweave build', StdOut) > 0);
 
+  Expect('help should document Pascal defaults and explicit slash support',
+    (Pos('Default: brace,paren', StdOut) > 0) and
+    (Pos('--doc-comments=slash', StdOut) > 0) and
+    (Pos('pasweave inspect', StdOut) > 0));
+
   ExitCode := RunCli([], StdOut, StdErr);
   Expect('no arguments should print usage and exit 0', ExitCode = 0);
   Expect('no arguments should print usage', Pos('pasweave build', StdOut) > 0);
@@ -259,6 +264,90 @@ begin
   Expect('a parse error should fail the build', ExitCode = 1);
   Expect('a parse error should be reported',
     Pos('[error ', StdOut) > 0);
+end;
+
+procedure CheckCommentSelection;
+const
+  Fixture = 'tests/fixtures/comments/CommentDialects.pas';
+  Root = 'build/cli-test/comments';
+  Output = Root + '/docs';
+  Config = Root + '/pasweave.json';
+var
+  StdOut, StdErr: string;
+  ExitCode: Integer;
+
+  procedure CheckOutput(ABlocks, ASlash: Boolean);
+  var
+    Page: string;
+    procedure CheckText(const AFile: string);
+    begin
+      Page := string(ReadUTF8File(Output + '/' + AFile));
+      Expect('brace selection in ' + AFile,
+        (Pos('Brace documentation.', Page) > 0) = ABlocks);
+      Expect('paren selection in ' + AFile,
+        (Pos('Paren documentation.', Page) > 0) = ABlocks);
+      Expect('slash selection in ' + AFile,
+        (Pos('Slash documentation.', Page) > 0) = ASlash);
+      Expect('ordinary // excluded from ' + AFile,
+        Pos('Ordinary line comment', Page) = 0);
+    end;
+  begin
+    CheckText('html/units/CommentDialects.html');
+    CheckText('markdown/units/CommentDialects.md');
+    CheckText('api-model.json');
+  end;
+
+begin
+  DeleteTree(Root);
+  WriteTextFile(Config, '{"version":1,"output":"docs","comments":"slash"}');
+  ExitCode := RunCli(['inspect', Fixture, '--config=' + Config, '--verbose'],
+    StdOut, StdErr);
+  Expect('inspect should report all styles and respect the configured selection',
+    (ExitCode = 0) and (Pos('Selected for build: slash', StdOut) > 0) and
+    (Pos('brace: 6', StdOut) > 0) and (Pos('paren: 2', StdOut) > 0) and
+    (Pos('slash: 2', StdOut) > 0));
+  Expect('inspect should flag suspicious comments without exposing their text',
+    (Pos('possible section label', StdOut) > 0) and
+    (Pos('possible disabled declaration', StdOut) > 0) and
+    (Pos('RemovedRoutine', StdOut) = 0) and (Pos('FSecret', StdOut) = 0));
+  Expect('inspect should not create output', not DirectoryExists(Output));
+  ExitCode := RunCli(['inspect', PartialFixture, '--output', Output],
+    StdOut, StdErr);
+  Expect('inspect should report parse errors without writing partial pages',
+    (ExitCode = 1) and not DirectoryExists(Output) and
+    (Pos('Incomplete inspection', StdOut) > 0));
+  WriteTextFile(Root + '/Header.pas',
+    '{ Copyright 2026 }' + #10 + 'unit Header;' + #10 +
+    'interface' + #10 + 'implementation' + #10 + 'end.' + #10);
+  ExitCode := RunCli(['inspect', Root + '/Header.pas'], StdOut, StdErr);
+  Expect('inspect should flag possible license headers on units',
+    (ExitCode = 0) and (Pos('possible license header', StdOut) > 0));
+
+  ExitCode := RunCli(['build', Fixture, '--output', Output], StdOut, StdErr);
+  Expect('default build should succeed', ExitCode = 0);
+  CheckOutput(True, False);
+  ExitCode := RunCli(['build', Fixture, '--output', Output,
+    '--doc-comments=brace,paren'], StdOut, StdErr);
+  Expect('explicit Pascal styles should reuse default output',
+    (ExitCode = 0) and (Pos('[up-to-date]', StdOut) > 0));
+
+  ExitCode := RunCli(['build', Fixture, '--config=' + Config], StdOut, StdErr);
+  Expect('explicit slash config should succeed', ExitCode = 0);
+  CheckOutput(False, True);
+  ExitCode := RunCli(['build', Fixture, '--doc-comments=all',
+    '--config=' + Config], StdOut, StdErr);
+  Expect('CLI styles should override config and invalidate the cache',
+    (ExitCode = 0) and (Pos('[up-to-date]', StdOut) = 0));
+  CheckOutput(True, True);
+
+  ExitCode := RunCli(['build', 'tests/fixtures/validation/slash',
+    '--output', Output], StdOut, StdErr);
+  Expect('an empty documentation build should suggest inspection',
+    (ExitCode = 0) and (Pos('pasweave inspect', StdOut) > 0));
+  ExitCode := RunCli(['inspect', 'tests/fixtures/validation/slash'],
+    StdOut, StdErr);
+  Expect('inspect should suggest slash for a legacy library',
+    (ExitCode = 0) and (Pos('--doc-comments=slash', StdOut) > 0));
 end;
 
 procedure CheckProjectConfiguration;
@@ -392,6 +481,7 @@ begin
   RunCase('usage errors', @CheckUsageErrors);
   RunCase('build and incremental parity', @CheckBuildAndIncremental);
   RunCase('failure policies', @CheckFailurePolicies);
+  RunCase('comment selection and inspection', @CheckCommentSelection);
   RunCase('project configuration', @CheckProjectConfiguration);
   RunCase('source link validation', @CheckSourceLinkValidation);
   DeleteTree('build/cli-test');

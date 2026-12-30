@@ -8,45 +8,60 @@ uses
   Contnrs;
 
 type
-  /// A documentation comment form PasWeave can recognize.
+  { A documentation comment form PasWeave can recognize. }
   TDocumentationCommentStyle = (dcsSlash, dcsBrace, dcsParen);
   TDocumentationCommentStyles = set of TDocumentationCommentStyle;
 
 const
-  /// `///` lines only; the safe default that never captures ordinary `//`.
+  { Standalone Pascal blocks directly above a declaration. }
   DefaultDocumentationCommentStyles: TDocumentationCommentStyles =
-    [dcsSlash];
-  /// Every supported form: `///`, `{ ... }`, and `(* ... *)`.
+    [dcsBrace, dcsParen];
+  { Both block forms plus explicit triple-slash documentation. }
   AllDocumentationCommentStyles: TDocumentationCommentStyles =
     [dcsSlash, dcsBrace, dcsParen];
 
-/// Parses a `--doc-comments` value such as `slash,brace` or `all`.
-///
-/// @param AValue Comma-separated, case-insensitive style names.
-/// @param AStyles Receives the parsed set on success; emptied on failure so a
-///   rejected value cannot leave partial styles behind.
-/// @returns True when every name is recognized.
+(*
+  Parses a `--doc-comments` value such as `slash,brace` or `all`.
+
+  @param AValue Comma-separated, case-insensitive style names.
+  @param AStyles Receives the parsed set on success; emptied on failure so a
+    rejected value cannot leave partial styles behind.
+  @returns True when every name is recognized.
+*)
 function TryParseDocumentationCommentStyles(const AValue: string;
   out AStyles: TDocumentationCommentStyles): Boolean;
-/// Formats a style set as stable `--doc-comments` text.
-///
-/// @returns Comma-separated names in the fixed order `slash,brace,paren`.
+(*
+  Formats a style set as stable `--doc-comments` text.
+
+  @param AStyles Comment styles to format.
+  @returns Comma-separated names in the fixed order `slash,brace,paren`.
+*)
 function DocumentationCommentStylesText(
   AStyles: TDocumentationCommentStyles): string;
-/// Extracts the documentation group directly above a declaration.
-///
-/// Ordinary `//` comments are never documentation. A blank line, a disabled
-/// comment form, a compiler directive, or another source token ends the
-/// association. Raw text keeps the original delimiters; the Markdown text has
-/// them removed and structured directives stripped.
-///
-/// @param ASourceText Full source text of the unit.
-/// @param ADeclarationLine 1-based line of the declaration to attach to.
-/// @param AStyles Comment forms to consider.
-/// @param ARawDocumentation Receives the original comment text.
-/// @param AMarkdownDocumentation Receives the normalized documentation body.
-/// @param ADirectives Receives owned `TDocDirective` objects parsed from the
-///   group; caller frees them with the list.
+(*
+  Identifies the styles in a captured raw group, including mixed groups.
+
+  @param ARaw Original documentation group with delimiters.
+  @returns Each style present in the group, counted once.
+*)
+function CapturedCommentStyles(const ARaw: string): TDocumentationCommentStyles;
+
+(*
+  Extracts the documentation group directly above a declaration.
+
+  Ordinary `//` comments are never documentation. A blank line, a disabled
+  comment form, a compiler directive, or another source token ends the
+  association. Raw text keeps the original delimiters; the Markdown text has
+  them removed and structured directives stripped.
+
+  @param ASourceText Full source text of the unit.
+  @param ADeclarationLine 1-based line of the declaration to attach to.
+  @param AStyles Comment forms to consider.
+  @param ARawDocumentation Receives the original comment text.
+  @param AMarkdownDocumentation Receives the normalized documentation body.
+  @param ADirectives Receives owned `TDocDirective` objects parsed from the
+    group; caller frees them with the list.
+*)
 procedure ParseDocumentationComment(const ASourceText: string;
   ADeclarationLine: Integer; AStyles: TDocumentationCommentStyles;
   out ARawDocumentation, AMarkdownDocumentation: string;
@@ -374,16 +389,34 @@ function TryCaptureComment(const ASource: string; AEndPosition: Integer;
   AStyles: TDocumentationCommentStyles; out AStartPosition: Integer;
   out AFragment: TCommentFragment): Boolean;
 begin
+  { A slash line can itself end with a block delimiter or a TeX brace. }
+  Result := TryCaptureSlashComment(ASource, AEndPosition, AStyles,
+    AStartPosition, AFragment);
+  if Result then
+    Exit;
   Result := TryCaptureBraceComment(ASource, AEndPosition, AStyles,
     AStartPosition, AFragment);
   if Result then
     Exit;
   Result := TryCaptureParenComment(ASource, AEndPosition, AStyles,
     AStartPosition, AFragment);
-  if Result then
-    Exit;
-  Result := TryCaptureSlashComment(ASource, AEndPosition, AStyles,
-    AStartPosition, AFragment);
+end;
+
+function CapturedCommentStyles(const ARaw: string): TDocumentationCommentStyles;
+var
+  Position, StartPosition, Newlines: Integer;
+  Fragment: TCommentFragment;
+begin
+  Result := [];
+  Position := Length(ARaw);
+  while (Position > 0) and TryCaptureComment(ARaw, Position,
+    AllDocumentationCommentStyles, StartPosition, Fragment) do
+  begin
+    Include(Result, Fragment.Style);
+    Fragment.Free;
+    Position := StartPosition - 1;
+    SkipWhitespaceBackward(ARaw, Position, Newlines);
+  end;
 end;
 
 function LeadingWhitespaceLength(const AText: string): Integer;
@@ -560,7 +593,7 @@ var
   Fragment: TCommentFragment;
   Fragments: TObjectList;
   I: Integer;
-  GroupStartPosition: Integer;
+  StandaloneCount: Integer;
   Body: string;
 begin
   ARawDocumentation := '';
@@ -577,21 +610,23 @@ begin
 
   Fragments := TObjectList.Create(True);
   try
-    GroupStartPosition := 0;
+    StandaloneCount := 0;
     while TryCaptureComment(Source, Position, AStyles, StartPosition,
       Fragment) do
     begin
       Fragments.Add(Fragment);
-      GroupStartPosition := StartPosition;
+      if CommentStartsSourceLine(Source, StartPosition) then
+        StandaloneCount := Fragments.Count;
       Position := StartPosition - 1;
       SkipWhitespaceBackward(Source, Position, NewlineCount);
       if (Position <= 0) or (NewlineCount > 1) then
         Break;
     end;
 
-    if (Fragments.Count > 0) and
-      not CommentStartsSourceLine(Source, GroupStartPosition) then
-      Fragments.Clear;
+    { Scanning backwards can reach a trailing comment on the previous field.
+      Keep the standalone group below it, including same-line fragments. }
+    while Fragments.Count > StandaloneCount do
+      Fragments.Delete(Fragments.Count - 1);
 
     { A slash fragment is one line. Split the whole group once so bare
       markers and fences crossing adjacent fragments keep their meaning. }

@@ -7,6 +7,28 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking default change.** Standalone `{ ... }` and `(* ... *)` comments
+  directly above declarations now supply documentation. A configuration
+  without `comments` inherits this change. Use `--doc-comments=slash` or
+  `"comments": "slash"` to keep the previous `///` behaviour. Review internal
+  notes and section labels before publishing.
+- Migrate PasWeave's public API and both examples to Pascal blocks. Add
+  a worked `AngleBetween` example to the scientific showcase.
+
+### Added
+
+- `pasweave inspect` reviews comment styles and flags possible section
+  headings, disabled declarations and unit license headers without writing
+  documentation. Use `--verbose` for every candidate location.
+
+### Fixed
+
+- Preserve a standalone documentation group immediately below a declaration
+  with a trailing comment. Keep a closing TeX brace on a `///` line inside
+  the line comment when all styles are enabled.
+
 ## [0.8.2] - 2026-12-30
 
 ### Fixed

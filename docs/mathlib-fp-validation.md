@@ -4,6 +4,31 @@ PasWeave's first substantial external test is
 [`ikelaiah/mathlib-fp`](https://github.com/ikelaiah/mathlib-fp), as planned in
 the project brief.
 
+## Pascal block defaults and inspection
+
+The source build was checked on Linux with FPC 3.2.2 and the 50 units in
+[`mathlib-fp` at b5aea1c](https://github.com/ikelaiah/mathlib-fp/tree/b5aea1c2d841fd82f9e98cb770c00fc04c2d9b17/src).
+
+```text
+pasweave inspect mathlib-fp/src --recursive
+pasweave build mathlib-fp/src --recursive --output build/mathlib-docs
+```
+
+The default `brace,paren` build parsed 50 of 50 units and 2,978 symbols
+with 2,846 authoring warnings and zero errors. Inspection reported 579
+visible declarations with brace comments, none with parenthesis or
+triple-slash comments, and nine possible section headings. For example,
+`TSignalKit.MovingAverage` picked up a dashed heading. Review flags leave
+the original comments intact.
+
+One recovered group illustrates why association boundaries matter. In
+`GeometryLib.Geometry` the inline note after `TVector2D.Perpendicular`
+previously hid the standalone description of the following addition operator.
+The current parser keeps the arithmetic explanation and omits the inline note.
+
+The older reports below used `slash` as their default. To reproduce that
+selection with the current source build, pass `--doc-comments=slash`.
+
 ## `v0.5.2` API-discovery and reader-theme revalidation
 
 The latest `mathlib-fp` `main` revision available on 2026-08-15 was
@@ -200,7 +225,7 @@ pasweave build C:\tmp\pasweave-mathlib-fp\src --output build\mathlib-docs --proj
 pasweave build C:\tmp\pasweave-mathlib-fp\src --output build\mathlib-brace-docs --project-name mathlib-fp --doc-comments=brace
 ```
 
-## Default `slash` (`///` only) results
+## Historical `slash` (`///` only) results
 
 | Check | Result |
 |---|---:|
@@ -351,7 +376,7 @@ diagram containers hidden, both linked text fallbacks expanded, and no SVGs.
 This verifies the interaction layer does not weaken the non-interactive
 fallback contract.
 
-## Default documentation coverage
+## Historical slash-only coverage
 
 The model contains zero documented symbols for this revision. This is not a
 comment-association or parser error:
@@ -365,19 +390,17 @@ The CLI name `slash` means only PasWeave's consecutive `///` documentation
 marker, not ordinary `//` comments. FPC treats `///` as a normal `//` comment;
 the documentation meaning belongs to PasWeave. Treating every plain `{ ... }`
 block as public API documentation would also capture section labels and
-implementation notes, so PasWeave does not do that implicitly.
+implementation notes, which explains the earlier opt-in policy.
 
 The Markdown renderer therefore emits 2,227 explicit undocumented warnings:
 45 unit-level warnings and 2,182 symbol-level warnings. It omits 111 private
 or strict-private symbols from the API pages; those symbols remain available
 in the JSON model.
 
-Projects can now either:
+The current block default reads this project's comments directly.
+Use `--doc-comments=brace` to reproduce the brace-only audit below.
 
-1. opt into brace-comment documentation with `--doc-comments=brace`; or
-2. migrate selected public API comments in `mathlib-fp` to `///`.
-
-## Opt-in `brace` audit
+## Historical `brace` audit
 
 The brace-mode run parsed the same 45 units and generated the same 2,338
 symbols with no warnings or errors. It associated brace documentation with 615

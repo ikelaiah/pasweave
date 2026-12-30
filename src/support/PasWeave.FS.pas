@@ -1,7 +1,9 @@
-/// Shared filesystem helpers for source discovery and incremental builds.
-///
-/// This is a leaf unit: it depends only on the RTL so parsers, discovery, and
-/// output code can share one definition of path and file handling.
+(*
+  Shared filesystem helpers for source discovery and incremental builds.
+
+  This is a leaf unit: it depends only on the RTL so parsers, discovery, and
+  output code can share one definition of path and file handling.
+*)
 unit PasWeave.FS;
 
 {$mode objfpc}{$H+}{$J+}
@@ -11,18 +13,20 @@ interface
 uses
   Classes;
 
-/// Converts Windows separators to `/` for stable comparisons.
+{ Converts Windows separators to `/` for stable comparisons. }
 function NormalisePath(const APath: string): string;
-/// Reads a whole file as a byte string, preserving its encoding.
+{ Reads a whole file as a byte string, preserving its encoding. }
 function ReadFileToString(const AFilename: string): string;
-/// True for `.pas` and `.pp` source files.
+{ True for `.pas` and `.pp` source files. }
 function IsPascalSourceFile(const AFilename: string): Boolean;
-/// True for every extension that can contribute to a build fingerprint
-/// (`.pas`, `.pp`, `.inc`, `.lpi`, `.lpk`).
+(*
+  True for every extension that can contribute to a build fingerprint
+  (`.pas`, `.pp`, `.inc`, `.lpi`, `.lpk`).
+*)
 function HasBuildInputExtension(const AFilename: string): Boolean;
-/// True when the directory can be opened for listing.
+{ True when the directory can be opened for listing. }
 function DirectoryIsReadable(const APath: string): Boolean;
-/// True when search attributes mark a symbolic link.
+{ True when search attributes mark a symbolic link. }
 function IsSymbolicLink(AAttributes: LongInt): Boolean;
 
 implementation

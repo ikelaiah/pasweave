@@ -33,7 +33,7 @@ Associates a reusable greeter with one name.
 <a id="symbol-demo-services-tnamedgreeter-create-495e8336f5e7fef9"></a>
 ### `Demo.Services.TNamedGreeter.Create`
 
-**Kind:** `constructor`; **Visibility:** `public`; **Source:** [`Demo.Services.pas:20:23`](https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Services.pas#L20)
+**Kind:** `constructor`; **Visibility:** `public`; **Source:** [`Demo.Services.pas:22:23`](https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Services.pas#L22)
 
 **Parent:** [`Demo.Services.TNamedGreeter`](#symbol-demo-services-tnamedgreeter-36c4f0e191f7812d)
 
@@ -52,7 +52,7 @@ Creates a greeter for `AName`.
 <a id="symbol-demo-services-tnamedgreeter-name-65470d0c8492e87a"></a>
 ### `Demo.Services.TNamedGreeter.Name`
 
-**Kind:** `property`; **Visibility:** `public`; **Source:** [`Demo.Services.pas:28:18`](https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Services.pas#L28)
+**Kind:** `property`; **Visibility:** `public`; **Source:** [`Demo.Services.pas:32:18`](https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Services.pas#L32)
 
 **Parent:** [`Demo.Services.TNamedGreeter`](#symbol-demo-services-tnamedgreeter-36c4f0e191f7812d)
 
@@ -65,7 +65,7 @@ Name included by `Welcome`.
 <a id="symbol-demo-services-tnamedgreeter-welcome-39c026d5b69e81c2"></a>
 ### `Demo.Services.TNamedGreeter.Welcome`
 
-**Kind:** `method`; **Visibility:** `public`; **Source:** [`Demo.Services.pas:25:21`](https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Services.pas#L25)
+**Kind:** `method`; **Visibility:** `public`; **Source:** [`Demo.Services.pas:29:21`](https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Services.pas#L29)
 
 **Parent:** [`Demo.Services.TNamedGreeter`](#symbol-demo-services-tnamedgreeter-36c4f0e191f7812d)
 

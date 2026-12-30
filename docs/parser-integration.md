@@ -75,10 +75,9 @@ explicitly unresolved.
 
 ## Known behaviour and uncertainty
 
-- Documentation comment styles are selected per build. `slash` means exactly
-  consecutive `///` lines and is the default; it never includes ordinary `//`
-  comments. `brace`, `paren`, comma-separated combinations, and `all` are
-  explicit opt-ins.
+- Documentation comment styles are selected per build. `brace,paren` is
+  the default. Explicit `slash` enables consecutive `///` lines. Ordinary
+  `//` comments remain excluded. `all` enables all three styles.
 - A blank line, compiler directive, disabled comment form, or source token
   ends a documentation group. The earliest block in a group must begin on an
   otherwise blank source line, preventing a trailing comment on one

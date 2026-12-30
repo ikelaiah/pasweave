@@ -1,7 +1,9 @@
-/// Converts fcl-passrc elements into the renderer-independent model.
-///
-/// Kept separate from the parser adapter so the adapter unit only owns tree
-/// construction and diagnostics.
+(*
+  Converts fcl-passrc elements into the renderer-independent model.
+
+  Kept separate from the parser adapter so the adapter unit only owns tree
+  construction and diagnostics.
+*)
 unit PasWeave.FPCAdapter.Symbols;
 
 {$mode objfpc}{$H+}{$J+}

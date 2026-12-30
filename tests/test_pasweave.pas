@@ -40,7 +40,7 @@ begin
     ExampleIndexHTML := RenderHTMLIndex(ExampleProject);
     Check(Pos('8 of 8 API symbols documented',
       string(ExampleIndexHTML)) > 0,
-      'the documented example should showcase complete /// coverage');
+      'the documented example should showcase complete Pascal block coverage');
     ExampleCoreUnit := FindUnitModel(ExampleProject, 'Demo.Core');
     ExampleServicesUnit := FindUnitModel(ExampleProject, 'Demo.Services');
     Check(Assigned(ExampleCoreUnit) and Assigned(ExampleServicesUnit),
@@ -475,7 +475,7 @@ begin
   BeginTest('mathematics');
   MathProject := BuildProject(
     'tests/fixtures/math/MathDocumentation.pas',
-    'MathDocumentationFixture', AttemptedCount);
+    'MathDocumentationFixture', AttemptedCount, [dcsSlash]);
   try
     Check(MathProject.Errors.Count = 0,
       'invalid KaTeX should not fail the documentation build');
@@ -568,10 +568,49 @@ begin
       'HTML and directive extraction should agree on tilde fences');
     ParseDocumentationComment('/// Notes' + #13#10 + '///' + #13#10 +
       '/// ```' + #13#10 + '/// @since literal' + #13#10 + 'procedure Run;',
-      5, DefaultDocumentationCommentStyles, Raw, Body, Symbol.Directives);
+      5, [dcsSlash], Raw, Body, Symbol.Directives);
     Check((Body = 'Notes' + #10#10 + '```' + #10 + '@since literal') and
       (Symbol.Directives.Count = 0),
       'an unclosed fence protects the remaining lines with CRLF input');
+  finally
+    Project.Free;
+  end;
+end;
+
+procedure CheckBlockGuides;
+var
+  Project: TDocProject;
+  Guide: TDocUnit;
+  Raw, Body: string;
+  HTML, Markdown: UTF8String;
+  Attempted: Integer;
+begin
+  BeginTest('default Pascal block guides');
+  Project := BuildProject('tests/fixtures/comments/GuideNotes.pas',
+    'Pascal guides', Attempted);
+  try
+    Guide := FindUnitModel(Project, 'GuideNotes');
+    HTML := RenderHTMLUnit(Project, Guide);
+    Markdown := RenderMarkdownUnit(Project, Guide);
+    Check((Pos('First paragraph.' + #10#10 + 'Second paragraph.', Markdown) > 0)
+      and (Pos('~~~' + #10 + '@see MissingTarget' + #10 + '~~~', Markdown) > 0)
+      and (Pos('<pre><code>@see MissingTarget', HTML) > 0),
+      'brace notes retain paragraphs and fenced examples');
+    Check((Pos('```text' + #10 + '@returns Literal text.', Markdown) > 0) and
+      (Pos('class="language-text">@returns Literal text.', HTML) > 0),
+      'parenthesis notes retain literal directives');
+    Check((Pos('Invoice calculations.', HTML) = 0) and
+      (Pos('Adds tax.', Markdown) = 0),
+      'slash notes require explicit selection for both units and routines');
+    ParseDocumentationComment('X: Integer; { internal note }' + #10 +
+      '{ Public } (* detail *)' + #10 + 'Y: Integer;', 3,
+      DefaultDocumentationCommentStyles, Raw, Body,
+      FindSymbol(Guide, 'BraceGuide').Directives);
+    Check((Raw = '{ Public }' + #10 + '(* detail *)') and
+      (Body = 'Public' + #10 + 'detail'),
+      'a trailing note must not swallow the next standalone group');
+    Check(CapturedCommentStyles('/// Formula: \sqrt{x}') = [dcsSlash],
+      'a trailing TeX brace should not change the comment style');
   finally
     Project.Free;
   end;
@@ -596,20 +635,48 @@ begin
     Check(DialectProject.Errors.Count = 0,
       'comment dialect fixture should parse with the default style');
     DialectUnit := TDocUnit(DialectProject.Units[0]);
+    Check(FindSymbol(DialectUnit, 'SlashOnly').MarkdownDocumentation = '',
+      'triple slashes require explicit opt-in');
+    Check(FindSymbol(DialectUnit, 'PlainSlashOnly').RawDocumentation = '',
+      'ordinary comments must remain private');
+    Check(FindSymbol(DialectUnit, 'BraceOnly').MarkdownDocumentation =
+      'Brace documentation.', 'brace comments should work by default');
+    Check(FindSymbol(DialectUnit, 'ParenOnly').MarkdownDocumentation =
+      'Paren documentation.', 'paren comments should work by default');
+    MixedSymbol := FindSymbol(DialectUnit, 'Mixed');
+    Check((MixedSymbol.MarkdownDocumentation =
+      'Mixed brace detail.' + #10 + 'Mixed paren detail.') and
+      (MixedSymbol.Directives.Count = 3) and
+      (Pos('///', MixedSymbol.RawDocumentation) = 0),
+      'adjacent Pascal blocks should merge up to a disabled slash group');
+    Check((FindSymbol(DialectUnit, 'AfterBlankLine').RawDocumentation = '') and
+      (FindSymbol(DialectUnit, 'Next').RawDocumentation = '') and
+      (FindSymbol(DialectUnit, 'BraceDirectiveBarrier').RawDocumentation = '') and
+      (FindSymbol(DialectUnit, 'ParenDirectiveBarrier').RawDocumentation = ''),
+      'blank lines, inline notes and directives must not become documentation');
+  finally
+    DialectProject.Free;
+  end;
+
+  DialectProject := BuildProject(
+    'tests/fixtures/comments/CommentDialects.pas',
+    'CommentDialectSlashFixture', AttemptedCount, [dcsSlash]);
+  try
+    DialectUnit := TDocUnit(DialectProject.Units[0]);
     Check(FindSymbol(DialectUnit, 'SlashOnly').MarkdownDocumentation =
-      'Slash documentation.', 'slash comments should remain the default');
+      'Slash documentation.', 'slash mode should retain triple slashes');
     Check(FindSymbol(DialectUnit,
       'PlainSlashOnly').MarkdownDocumentation = '',
       'slash mode should mean /// and never capture ordinary // comments');
     Check(FindSymbol(DialectUnit, 'BraceOnly').MarkdownDocumentation = '',
-      'brace comments should be disabled by default');
+      'brace comments should be disabled in slash mode');
     Check(FindSymbol(DialectUnit, 'ParenOnly').MarkdownDocumentation = '',
-      'paren comments should be disabled by default');
+      'paren comments should be disabled in slash mode');
     Check(FindSymbol(DialectUnit, 'Mixed').MarkdownDocumentation = '',
-      'a disabled adjacent form should stop a default slash group');
+      'a disabled adjacent form should stop a slash group');
     Check(FindSymbol(DialectUnit,
       'AfterSlashBlankLine').MarkdownDocumentation = '',
-      'a blank line should end default slash documentation association');
+      'a blank line should end slash documentation association');
   finally
     DialectProject.Free;
   end;
@@ -1436,8 +1503,8 @@ begin
       'routine ID should derive from its qualified name and signature');
     Check(AddSymbol.SourceLine > 0, 'source line should be captured');
     Check(AddSymbol.SourceColumn > 0, 'source column should be captured');
-    Check(Pos('/// Adds two integer values.', AddSymbol.RawDocumentation) > 0,
-      'raw documentation should retain /// syntax');
+    Check(Pos('(*' + #10 + '  Adds two integer values.', AddSymbol.RawDocumentation) > 0,
+      'raw documentation should retain block syntax');
     Check(Pos('\operatorname{Add}(A, B) = A + B',
       AddSymbol.MarkdownDocumentation) > 0,
       'mathematics should be preserved in Markdown');
@@ -1719,6 +1786,7 @@ begin
   RunCase('mathematics', @CheckMathematics);
   RunCase('comment dialects', @CheckCommentDialects);
   RunCase('guide notes', @CheckGuideNotes);
+  RunCase('default block guides', @CheckBlockGuides);
   RunCase('source discovery', @CheckSourceDiscovery);
   RunCase('project configuration', @RunConfigTests);
   RunCase('partial failure', @CheckPartialFailure);
