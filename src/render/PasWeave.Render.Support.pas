@@ -19,6 +19,7 @@ type
   end;
 
   TSymbolKinds = set of TSymbolKind;
+  TMemberRows = array of TDocSymbol;
 
 const
   TypeKinds: TSymbolKinds = [
@@ -66,6 +67,32 @@ function SortedSymbols(AUnit: TDocUnit; AKinds: TSymbolKinds): TStringList;
   @param AUnit Unit whose opening comment supplies the prose.
 *)
 function UnitSummary(AUnit: TDocUnit): string;
+(*
+  Lists visible declarations followed by inherited methods in owner order.
+  @param AType Type whose member links are being rendered.
+*)
+function VisibleMembers(AType: TDocSymbol): TMemberRows;
+(*
+  Returns a compact signature for a member link.
+  @param AMember Destination declaration.
+*)
+function MemberSignature(AMember: TDocSymbol): string;
+(*
+  Returns the member kind and any significant access restriction.
+  @param AMember Destination declaration.
+*)
+function MemberLabel(AMember: TDocSymbol): string;
+(*
+  Supplies a short sentence without duplicating code or extended notes.
+  @param ASymbol Source of the documentation.
+*)
+function SymbolSummary(ASymbol: TDocSymbol): string;
+(*
+  Shows the opening type line beside a populated member list.
+  @param ASymbol Declaration to preview.
+  @param AHasMembers Whether the list includes any visible members.
+*)
+function DeclarationPreview(ASymbol: TDocSymbol; AHasMembers: Boolean): string;
 function UnitSymbol(AUnit: TDocUnit): TDocSymbol;
 function IndexedSymbolCount(AUnit: TDocUnit): Integer;
 function DocumentedIndexedSymbolCount(AUnit: TDocUnit): Integer;
@@ -313,20 +340,81 @@ begin
   end;
 end;
 
-function UnitSummary(AUnit: TDocUnit): string;
+function VisibleMembers(AType: TDocSymbol): TMemberRows;
 var
-  Symbol: TDocSymbol;
+  I, N, Capacity: Integer;
+  Member: TDocSymbol;
+begin
+  Result := nil;
+  Capacity := 0;
+  if Assigned(AType.DeclaredMembers) then
+    Inc(Capacity, AType.DeclaredMembers.Count);
+  if Assigned(AType.InheritedMethods) then
+    Inc(Capacity, AType.InheritedMethods.Count);
+  if Capacity = 0 then
+    Exit;
+  SetLength(Result, Capacity);
+  N := 0;
+  if Assigned(AType.DeclaredMembers) then
+    for I := 0 to AType.DeclaredMembers.Count - 1 do
+    begin
+      Member := TDocSymbol(AType.DeclaredMembers[I]);
+      if (Member.Kind in MemberKinds) and IsDirectlyRenderable(Member) then
+      begin
+        Result[N] := Member;
+        Inc(N);
+      end;
+    end;
+  if Assigned(AType.InheritedMethods) then
+    for I := 0 to AType.InheritedMethods.Count - 1 do
+    begin
+      Result[N] := TDocSymbol(AType.InheritedMethods[I]);
+      Inc(N);
+    end;
+  SetLength(Result, N);
+end;
+
+function MemberSignature(AMember: TDocSymbol): string;
+begin
+  Result := AMember.Name + AMember.SignatureSuffix;
+  if AMember.IsClassMethod then
+    Result := 'class ' + Result;
+  if (AMember.Kind in [skField, skProperty]) and
+    (AMember.DeclarationText <> '') then
+    Result := StringReplace(AMember.DeclarationText, ' : ', ': ', []);
+end;
+
+function MemberLabel(AMember: TDocSymbol): string;
+begin
+  Result := SymbolKindName(AMember.Kind);
+  if not (AMember.Visibility in [svDefault, svPublic]) then
+    Result := SymbolVisibilityName(AMember.Visibility) + ' ' + Result;
+end;
+
+function DeclarationPreview(ASymbol: TDocSymbol; AHasMembers: Boolean): string;
+begin
+  Result := ASymbol.DeclarationText;
+  if AHasMembers and (Copy(Result, Length(Result) - 3, 4) = #10'end') then
+    SetLength(Result, Length(Result) - 4);
+end;
+
+function UnitSummary(AUnit: TDocUnit): string;
+begin
+  Result := SymbolSummary(UnitSymbol(AUnit));
+end;
+
+function SymbolSummary(ASymbol: TDocSymbol): string;
+var
   Lines: TStringList;
   I, N: Integer;
   Line: string;
 begin
   Result := '';
-  Symbol := UnitSymbol(AUnit);
-  if not Assigned(Symbol) then
+  if not Assigned(ASymbol) then
     Exit;
   Lines := TStringList.Create;
   try
-    Lines.Text := Trim(Symbol.MarkdownDocumentation);
+    Lines.Text := Trim(ASymbol.MarkdownDocumentation);
     for I := 0 to Lines.Count - 1 do
     begin
       Line := Trim(Lines[I]);

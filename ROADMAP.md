@@ -1,6 +1,6 @@
 # PasWeave roadmap
 
-PasWeave is on `v0.9.1`. The parser-to-site
+PasWeave is on `v0.9.2`. The parser-to-site
 pipeline works; the path to `v1.0.0` is about making that pipeline understand
 real project builds, improving author feedback and navigation, scaling it
 safely, and then freezing the public contracts.
@@ -447,10 +447,13 @@ The CLI reports both entry pages, unit introductions lead the index and
 headings. See the [design and comparison](docs/plans/v0.9.1.md) for the
 baseline and proposed maintainer pilot.
 
-## `v0.9.x` — Portability and ecosystem validation
+## `v0.9.2` — Members and inherited methods
 
-Next, make members easy to find from each type, including the declaring
-owner and overload signatures for inherited methods.
+Show linked signatures beside each type. Let readers search by the type they
+use and open the exact declaration, even across units. The [v0.9.2 plan](docs/plans/v0.9.2.md)
+compares PasDoc and FPDoc and sets out compiler-backed overload tests.
+
+## `v0.9.x` — Portability and ecosystem validation
 
 The following goals remain open for the rest of the v0.9 release series.
 

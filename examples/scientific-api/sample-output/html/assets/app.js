@@ -62,21 +62,33 @@
   options.open = window.matchMedia("(min-width: 961px)").matches;
   var entries = window.PASWEAVE_SEARCH_INDEX || [];
   var root = document.body.dataset.siteRoot || "";
-  function searchable(item) {
-    return [item.name, item.qualifiedName, item.kind, item.unit, item.summary].join(" ").toLowerCase();
-  }
-  function score(item, query) {
+  function matchEntry(item, query) {
     var name = item.name.toLowerCase();
+    var signature = (item.signature || "").toLowerCase();
     var qualified = item.qualifiedName.toLowerCase();
-    var value = searchable(item);
+    var value = [qualified, signature, item.kind, item.unit, item.summary].join(" ").toLowerCase();
+    var alias = "";
+    var score = item.summary ? 4 : 0;
     var tokens = query.split(/\s+/).filter(Boolean);
-    if (!tokens.every(function (token) { return value.indexOf(token) >= 0; })) return -1;
-    var result = item.summary ? 4 : 0;
-    if (name === query) result += 1000;
-    else if (name.indexOf(query) === 0) result += 500;
-    else if (qualified.indexOf(query) === 0) result += 220;
-    else if (name.indexOf(query) >= 0) result += 120;
-    return result;
+    for (var token of tokens) {
+      if (name === token) score += 1000;
+      else if (qualified === token || qualified.endsWith("." + token)) score += 900;
+      else if (name.startsWith(token)) score += 500;
+      else if (qualified.includes(token)) score += 220;
+      else if (token.includes(".") && item.inheritedBy) {
+        var owner = item.inheritedBy.find(function (type) {
+          return (type + "." + item.name).toLowerCase().includes(token);
+        });
+        if (owner) {
+          alias = owner + "." + item.name;
+          score += 800;
+          continue;
+        }
+        if (!value.includes(token)) return null;
+      } else if (signature.includes(token)) score += 120;
+      else if (!value.includes(token)) return null;
+    }
+    return { item: item, score: score, alias: alias };
   }
   function matchesFilters(item) {
     if (unitFilter.value && item.unit !== unitFilter.value) return false;
@@ -89,17 +101,27 @@
   function activeFilters() {
     return filters.filter(function (filter) { return filter.value; }).length;
   }
-  function addResult(item) {
+  function addResult(item, alias) {
     var li = document.createElement("li");
     var link = document.createElement("a");
     link.className = "search-result";
     link.href = root + item.url;
     var title = document.createElement("strong");
-    title.textContent = item.qualifiedName;
+    title.textContent = alias || item.qualifiedName;
+    if (item.signature) {
+      var suffix = document.createElement("code");
+      suffix.textContent = item.signature;
+      title.append(document.createElement("wbr"), suffix);
+    }
     var kind = document.createElement("span");
     kind.textContent = item.kind;
     link.appendChild(title);
     link.appendChild(kind);
+    if (alias) {
+      var origin = document.createElement("small");
+      origin.textContent = "Declared by " + item.qualifiedName.slice(0, -item.name.length - 1);
+      link.appendChild(origin);
+    }
     var preview = (item.summary || "").split(/(?:^|\s)\$\$(?:\s|$)/)[0];
     if (preview) {
       var summary = document.createElement("small");
@@ -133,13 +155,13 @@
     filterCount.textContent = count ? " (" + count + ")" : "";
     list.replaceChildren();
     if (!query && !count) { closeSearch(); return; }
-    var matches = entries.map(function (item) {
-      return { item: item, score: score(item, query) };
-    }).filter(function (match) { return match.score >= 0 && matchesFilters(match.item); });
+    var matches = entries.filter(matchesFilters).map(function (item) {
+      return matchEntry(item, query);
+    }).filter(Boolean);
     matches.sort(function (left, right) {
       return right.score - left.score || left.item.qualifiedName.localeCompare(right.item.qualifiedName);
     });
-    matches.slice(0, 24).forEach(function (match) { addResult(match.item); });
+    matches.slice(0, 24).forEach(function (match) { addResult(match.item, match.alias); });
     status.textContent = matches.length ? matches.length + (matches.length === 1 ? " result" : " results") + (matches.length > 24 ? "; first 24 shown" : "") : "No symbols match the current search and filters.";
     panel.hidden = false;
     input.setAttribute("aria-expanded", "true");

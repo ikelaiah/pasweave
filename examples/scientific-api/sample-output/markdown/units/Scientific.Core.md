@@ -25,10 +25,13 @@ None.
 
 ```pascal
 IRealFunction = interface
-end
 ```
 
 Represents a real-valued function $f\colon\mathbb{R}\to\mathbb{R}$.
+
+**Declared here**
+
+- [`Evaluate(const X: Double): Double`](#symbol-scientific-core-irealfunction-evaluate-1d445661aa025b6e) (method)
 
 <a id="symbol-scientific-core-trealfunction-58d841dcd63cc0c9"></a>
 ### `Scientific.Core.TRealFunction`
@@ -42,10 +45,13 @@ Represents a real-valued function $f\colon\mathbb{R}\to\mathbb{R}$.
 
 ```pascal
 TRealFunction = class(TInterfacedObject, IRealFunction)
-end
 ```
 
 Supplies reference counting for concrete real-valued functions.
+
+**Declared here**
+
+- [`Evaluate(const X: Double): Double`](#symbol-scientific-core-trealfunction-evaluate-93e4b8afef78467c) (method)
 
 <a id="symbol-scientific-core-tvector2-75d9385235314a7d"></a>
 ### `Scientific.Core.TVector2`
@@ -54,10 +60,14 @@ Supplies reference counting for concrete real-valued functions.
 
 ```pascal
 TVector2 = record
-end
 ```
 
 Stores a vector $\mathbf{v}=(v_x,v_y)$ in the Euclidean plane.
+
+**Declared here**
+
+- [`X: Double`](#symbol-scientific-core-tvector2-x-06c946e523114366) (field)
+- [`Y: Double`](#symbol-scientific-core-tvector2-y-06c947e523114519) (field)
 
 ## Routines
 

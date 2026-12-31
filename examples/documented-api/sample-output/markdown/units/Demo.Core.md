@@ -22,10 +22,13 @@ None.
 
 ```pascal
 TGreeter = class
-end
 ```
 
 Creates greetings for callers.
+
+**Declared here**
+
+- [`GreetingFor(const AName: string; AStyle: TGreetingStyle = gsFriendly): string`](#symbol-demo-core-tgreeter-greetingfor-26da7ea6d7daae6a) (method) - Builds a greeting for one person.
 
 <a id="symbol-demo-core-tgreetingstyle-10cc0ecc6a6635c8"></a>
 ### `Demo.Core.TGreetingStyle`

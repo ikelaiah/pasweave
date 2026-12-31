@@ -23,10 +23,19 @@ Demonstrates documented APIs that depend on another project unit.
 
 ```pascal
 TNamedGreeter = class(TGreeter)
-end
 ```
 
 Associates a reusable greeter with one name.
+
+**Declared here**
+
+- [`Create(const AName: string)`](#symbol-demo-services-tnamedgreeter-create-495e8336f5e7fef9) (constructor) - Creates a greeter for `AName`.
+- [`Welcome: string`](#symbol-demo-services-tnamedgreeter-welcome-39c026d5b69e81c2) (method) - Builds an excited greeting for the retained name.
+- [`Name: string`](#symbol-demo-services-tnamedgreeter-name-65470d0c8492e87a) (property) - Name included by `Welcome`.
+
+**Inherited from** [`Demo.Core.TGreeter`](Demo.Core.md#symbol-demo-core-tgreeter-fb605899cec8779b)
+
+- [`GreetingFor(const AName: string; AStyle: TGreetingStyle = gsFriendly): string`](Demo.Core.md#symbol-demo-core-tgreeter-greetingfor-26da7ea6d7daae6a) (method) - Builds a greeting for one person.
 
 ## Members
 

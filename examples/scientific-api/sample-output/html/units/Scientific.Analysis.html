@@ -117,7 +117,7 @@
 </section>
 <section class="symbol-group" aria-labelledby="types">
 <div class="group-heading"><h2 id="types">Types</h2><span>2</span></div>
-<article class="symbol" id="symbol-scientific-analysis-tdoublearray-62038572069cc187">
+<article class="symbol" id="symbol-scientific-analysis-tdoublearray-62038572069cc187" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">type-alias</span><h3><code>Scientific.Analysis.TDoubleArray</code></h3></div>
 <a class="permalink" href="#symbol-scientific-analysis-tdoublearray-62038572069cc187" aria-label="Permanent link to Scientific.Analysis.TDoubleArray">#</a>
@@ -128,7 +128,7 @@
 <p>Owns a finite sequence <span class="math-inline" data-math-inline>$(x_1,\ldots,x_n)$</span> of real values.</p>
 </div>
 </article>
-<article class="symbol" id="symbol-scientific-analysis-tgaussianfunction-e84b5f2e25221487">
+<article class="symbol" id="symbol-scientific-analysis-tgaussianfunction-e84b5f2e25221487" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">class</span><h3><code>Scientific.Analysis.TGaussianFunction</code></h3></div>
 <a class="permalink" href="#symbol-scientific-analysis-tgaussianfunction-e84b5f2e25221487" aria-label="Permanent link to Scientific.Analysis.TGaussianFunction">#</a>
@@ -137,8 +137,7 @@
 <div class="type-relationships"><strong>Relationships:</strong><ul>
 <li>Inherits from <a href="Scientific.Core.html#symbol-scientific-core-trealfunction-58d841dcd63cc0c9"><code>TRealFunction</code></a></li>
 </ul></div>
-<pre class="declaration"><code class="language-pascal">TGaussianFunction = class(TRealFunction)
-end</code></pre>
+<pre class="declaration"><code class="language-pascal">TGaussianFunction = class(TRealFunction)</code></pre>
 <div class="prose">
 <p>Represents a Gaussian density with mean <span class="math-inline" data-math-inline>$\mu$</span> and deviation <span class="math-inline" data-math-inline>$\sigma$</span>.</p>
 <div class="math-display" data-math-display>
@@ -149,11 +148,23 @@ $$
 $$
 </div>
 </div>
+<section class="member-list" id="members-symbol-scientific-analysis-tgaussianfunction-e84b5f2e25221487">
+<h4>Declared here</h4>
+<ul>
+<li><a href="#symbol-scientific-analysis-tgaussianfunction-create-1444eec387cfd1a5"><code>Create(const AMean: Double; const AStandardDeviation: Double)</code></a><small>constructor</small>
+</li>
+<li><a href="#symbol-scientific-analysis-tgaussianfunction-evaluate-bf9e752cc02b5d70"><code>Evaluate(const X: Double): Double</code></a><small>method</small>
+</li>
+<li><a href="#symbol-scientific-analysis-tgaussianfunction-mean-0a1055396fe14598"><code>Mean: Double</code></a><small>property</small>
+</li>
+<li><a href="#symbol-scientific-analysis-tgaussianfunction-standarddeviation-8f4e58e1f2de6bd0"><code>StandardDeviation: Double</code></a><small>property</small>
+</li>
+</ul></section>
 </article>
 </section>
 <section class="symbol-group" aria-labelledby="routines">
 <div class="group-heading"><h2 id="routines">Routines</h2><span>8</span></div>
-<article class="symbol" id="symbol-scientific-analysis-arithmeticmean-32bb31d6362baf9d">
+<article class="symbol" id="symbol-scientific-analysis-arithmeticmean-32bb31d6362baf9d" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Analysis.ArithmeticMean</code></h3></div>
 <a class="permalink" href="#symbol-scientific-analysis-arithmeticmean-32bb31d6362baf9d" aria-label="Permanent link to Scientific.Analysis.ArithmeticMean">#</a>
@@ -185,7 +196,7 @@ $$
 <tr><td><code>Exception</code></td><td>When the sequence is empty.</td></tr>
 </tbody></table></div></section>
 </article>
-<article class="symbol" id="symbol-scientific-analysis-entropy-d5b13cab52c688ec">
+<article class="symbol" id="symbol-scientific-analysis-entropy-d5b13cab52c688ec" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Analysis.Entropy</code></h3></div>
 <a class="permalink" href="#symbol-scientific-analysis-entropy-d5b13cab52c688ec" aria-label="Permanent link to Scientific.Analysis.Entropy">#</a>
@@ -218,7 +229,7 @@ $$
 <tr><td><code>Exception</code></td><td>When a probability lies outside <span class="math-inline" data-math-inline>$[0,1]$</span>.</td></tr>
 </tbody></table></div></section>
 </article>
-<article class="symbol" id="symbol-scientific-analysis-logistic-82af6173e9041dc9">
+<article class="symbol" id="symbol-scientific-analysis-logistic-82af6173e9041dc9" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Analysis.Logistic</code></h3></div>
 <a class="permalink" href="#symbol-scientific-analysis-logistic-82af6173e9041dc9" aria-label="Permanent link to Scientific.Analysis.Logistic">#</a>
@@ -244,7 +255,7 @@ $$
 <p>A value strictly between zero and one.</p>
 </section>
 </article>
-<article class="symbol" id="symbol-scientific-analysis-newtonstep-06f8729a1729c0f4">
+<article class="symbol" id="symbol-scientific-analysis-newtonstep-06f8729a1729c0f4" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Analysis.NewtonStep</code></h3></div>
 <a class="permalink" href="#symbol-scientific-analysis-newtonstep-06f8729a1729c0f4" aria-label="Permanent link to Scientific.Analysis.NewtonStep">#</a>
@@ -282,7 +293,7 @@ $$
 <tr><td><code>Exception</code></td><td>When <span class="math-inline" data-math-inline>$f&#39;(x_k)$</span> is numerically zero.</td></tr>
 </tbody></table></div></section>
 </article>
-<article class="symbol" id="symbol-scientific-analysis-normalpdf-e5fe8f59d32c3ffa">
+<article class="symbol" id="symbol-scientific-analysis-normalpdf-e5fe8f59d32c3ffa" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Analysis.NormalPDF</code></h3></div>
 <a class="permalink" href="#symbol-scientific-analysis-normalpdf-e5fe8f59d32c3ffa" aria-label="Permanent link to Scientific.Analysis.NormalPDF">#</a>
@@ -321,7 +332,7 @@ $$
 <tr><td><code>Exception</code></td><td>When <span class="math-inline" data-math-inline>$\sigma\leq 0$</span>.</td></tr>
 </tbody></table></div></section>
 </article>
-<article class="symbol" id="symbol-scientific-analysis-populationvariance-58d817a56398aab5">
+<article class="symbol" id="symbol-scientific-analysis-populationvariance-58d817a56398aab5" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Analysis.PopulationVariance</code></h3></div>
 <a class="permalink" href="#symbol-scientific-analysis-populationvariance-58d817a56398aab5" aria-label="Permanent link to Scientific.Analysis.PopulationVariance">#</a>
@@ -353,7 +364,7 @@ $$
 <tr><td><code>Exception</code></td><td>When the sequence is empty.</td></tr>
 </tbody></table></div></section>
 </article>
-<article class="symbol" id="symbol-scientific-analysis-simpsonestimate-49bedd72e6d0699c">
+<article class="symbol" id="symbol-scientific-analysis-simpsonestimate-49bedd72e6d0699c" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Analysis.SimpsonEstimate</code></h3></div>
 <a class="permalink" href="#symbol-scientific-analysis-simpsonestimate-49bedd72e6d0699c" aria-label="Permanent link to Scientific.Analysis.SimpsonEstimate">#</a>
@@ -388,7 +399,7 @@ $$
 <p>The Simpson estimate of the definite integral.</p>
 </section>
 </article>
-<article class="symbol" id="symbol-scientific-analysis-softmax-9058366060f8b88c">
+<article class="symbol" id="symbol-scientific-analysis-softmax-9058366060f8b88c" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Analysis.Softmax</code></h3></div>
 <a class="permalink" href="#symbol-scientific-analysis-softmax-9058366060f8b88c" aria-label="Permanent link to Scientific.Analysis.Softmax">#</a>
@@ -420,7 +431,7 @@ $$
 </section>
 <section class="symbol-group" aria-labelledby="members">
 <div class="group-heading"><h2 id="members">Members</h2><span>4</span></div>
-<article class="symbol" id="symbol-scientific-analysis-tgaussianfunction-create-1444eec387cfd1a5">
+<article class="symbol" id="symbol-scientific-analysis-tgaussianfunction-create-1444eec387cfd1a5" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">constructor</span><h3><code>Scientific.Analysis.TGaussianFunction.Create</code></h3></div>
 <a class="permalink" href="#symbol-scientific-analysis-tgaussianfunction-create-1444eec387cfd1a5" aria-label="Permanent link to Scientific.Analysis.TGaussianFunction.Create">#</a>
@@ -445,13 +456,14 @@ $$
 <tr><td><code>Exception</code></td><td>When <span class="math-inline" data-math-inline>$\sigma\leq 0$</span>.</td></tr>
 </tbody></table></div></section>
 </article>
-<article class="symbol" id="symbol-scientific-analysis-tgaussianfunction-evaluate-bf9e752cc02b5d70">
+<article class="symbol" id="symbol-scientific-analysis-tgaussianfunction-evaluate-bf9e752cc02b5d70" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">method</span><h3><code>Scientific.Analysis.TGaussianFunction.Evaluate</code></h3></div>
 <a class="permalink" href="#symbol-scientific-analysis-tgaussianfunction-evaluate-bf9e752cc02b5d70" aria-label="Permanent link to Scientific.Analysis.TGaussianFunction.Evaluate">#</a>
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L49"><code>Scientific.Analysis.pas:49:22</code></a></span></p>
 <p class="parent-link">Parent: <a href="#symbol-scientific-analysis-tgaussianfunction-e84b5f2e25221487"><code>Scientific.Analysis.TGaussianFunction</code></a></p>
+<p class="parent-link">Overrides <a href="Scientific.Core.html#symbol-scientific-core-trealfunction-evaluate-93e4b8afef78467c"><code>Scientific.Core.TRealFunction.Evaluate(const X: Double): Double</code></a></p>
 <pre class="declaration"><code class="language-pascal">function Evaluate(const X: Double): Double; override</code></pre>
 <div class="prose">
 <p>Evaluates the Gaussian probability density at <span class="math-inline" data-math-inline>$x$</span>.</p>
@@ -467,7 +479,7 @@ $$
 <p>The density <span class="math-inline" data-math-inline>$\mathcal{N}(x\mid\mu,\sigma^2)$</span>.</p>
 </section>
 </article>
-<article class="symbol" id="symbol-scientific-analysis-tgaussianfunction-mean-0a1055396fe14598">
+<article class="symbol" id="symbol-scientific-analysis-tgaussianfunction-mean-0a1055396fe14598" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">property</span><h3><code>Scientific.Analysis.TGaussianFunction.Mean</code></h3></div>
 <a class="permalink" href="#symbol-scientific-analysis-tgaussianfunction-mean-0a1055396fe14598" aria-label="Permanent link to Scientific.Analysis.TGaussianFunction.Mean">#</a>
@@ -479,7 +491,7 @@ $$
 <p>Distribution mean <span class="math-inline" data-math-inline>$\mu=\mathbb{E}[X]$</span>.</p>
 </div>
 </article>
-<article class="symbol" id="symbol-scientific-analysis-tgaussianfunction-standarddeviation-8f4e58e1f2de6bd0">
+<article class="symbol" id="symbol-scientific-analysis-tgaussianfunction-standarddeviation-8f4e58e1f2de6bd0" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">property</span><h3><code>Scientific.Analysis.TGaussianFunction.StandardDeviation</code></h3></div>
 <a class="permalink" href="#symbol-scientific-analysis-tgaussianfunction-standarddeviation-8f4e58e1f2de6bd0" aria-label="Permanent link to Scientific.Analysis.TGaussianFunction.StandardDeviation">#</a>

@@ -10,7 +10,7 @@ uses
   PasWeave.SourceLinks,
   PasWeave.Render.Markdown, PasWeave.Render.HTML,
   PasWeave.Render.HTML.Markdown, PasWeave.Render.HTML.Assets,
-  PasWeave.NavigationTests, PasWeave.SymbolIndexAndThemeTests,
+  PasWeave.MemberTests, PasWeave.NavigationTests, PasWeave.SymbolIndexAndThemeTests,
   PasWeave.ValidationTests, PasWeave.IncrementalTests, PasWeave.ConfigTests,
   PasWeave.TestSupport, PasWeave.Version;
 
@@ -1021,7 +1021,7 @@ var
   StyleProject: TDocProject;
   TypeRelationship: TDocTypeRelationship;
 begin
-  Check(PasWeaveVersion = '0.9.1',
+  Check(PasWeaveVersion = '0.9.2',
     'the tested application version should be explicit');
   Check(TryParseDocumentationCommentStyles('slash, brace,paren',
     CommentStyles), 'combined documentation comment styles should parse');
@@ -1774,6 +1774,7 @@ end;
 
 begin
   Failures := 0;
+  RunCase('type members', @RunMemberTests);
   RunCase('navigation', @RunNavigationTests);
   RunCase('symbol index and theme', @RunSymbolIndexAndThemeTests);
   RunCase('model, renderers, compiler, and Lazarus', @RunTests);

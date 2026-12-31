@@ -3,7 +3,9 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from shutil import which
+from shutil import copyfile, which
+import subprocess
+from tempfile import TemporaryDirectory
 import sys
 from threading import Thread
 
@@ -23,6 +25,18 @@ def check_target(page, selector):
     assert top >= max(0, header["y"] + header["height"]) - 1, (selector, top, header)
 
 
+def check_fields(page, root):
+    page.goto(root + "units/Scientific.Core.html#symbol-scientific-core-tvector2-75d9385235314a7d")
+    links = page.locator("article:target .member-list li a")
+    expect(links).to_have_text(["X: Double", "Y: Double"])
+    for link in links.all():
+        expect(link).to_be_in_viewport(ratio=1)
+        assert link.bounding_box()["height"] >= 44
+    links.first.click()
+    expect(page.locator("article:target h3")).to_have_text("Scientific.Core.TVector2.X")
+    check_target(page, "article:target")
+
+
 def check_navigation(page, root, width):
     page.goto(root + "index.html")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -38,6 +52,7 @@ def check_navigation(page, root, width):
     if width <= 480:
         assert page.locator(".browse-card").first.bounding_box()["width"] >= width - 32
 
+    check_fields(page, root)
     page.goto(root + "symbols.html")
     angle = page.get_by_role("link", name="AngleBetween", exact=True)
     for owner in ("IRealFunction", "TRealFunction"):
@@ -119,7 +134,76 @@ def check_example(browser, root):
     expect(page.locator(".unit-link")).to_have_count(2)
     page.locator(".unit-link", has_text="Scientific.Core").click()
     expect(page.locator(".prose pre").first).to_contain_text("AngleBetween")
+    check_fields(page, root)
     page.close()
+
+
+def check_members(browser, work):
+    repo = Path(__file__).resolve().parents[1]
+    source = work / "src"
+    source.mkdir()
+    for path in [repo / "tests/fixtures/members/MemberProbe.pas",
+                 *(repo / "examples/documented-api").glob("*.pas")]:
+        copyfile(path, source / path.name)
+    methods = "".join(f"procedure Method{i}(const VeryLongArgumentName: string);\n"
+                      for i in range(100))
+    (source / "Many.pas").write_text(
+        "unit Many; {$mode objfpc} interface uses MemberProbe; type\n"
+        + "{ " + "Long introduction. " * 20 + "}\n"
+        + "TMany = class(TLogWriter)\n" + methods + "end; implementation end.",
+        encoding="utf-8")
+    command = [repo / "build/bin/pasweave", "build", source, "--output", work / "out"]
+    subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
+    handler = partial(Handler, directory=str(work / "out/html"))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        root = f"http://127.0.0.1:{server.server_port}/"
+        for width in (320, 1366):
+            page = browser.new_page(viewport={"width": width, "height": 844},
+                                    color_scheme="dark" if width == 320 else "light")
+            page.goto(root)
+            search = page.locator("[data-search-input]")
+            results = page.locator(".search-result")
+            search.fill("TLogWriter.Put")
+            expect(results).to_have_count(3)
+            expect(results.locator("small").filter(has_text="Declared by")).to_have_count(3)
+            assert len({link.get_attribute("href") for link in results.all()}) == 3
+            search.fill("TNamedGreeter.GreetingFor")
+            expect(results).to_have_count(1)
+            expect(results).to_contain_text("gsFriendly")
+            expect(results).to_contain_text("Declared by Demo.Core.TGreeter")
+            search.press("ArrowDown")
+            page.keyboard.press("Enter")
+            expect(page.locator("article:target h3")).to_have_text("Demo.Core.TGreeter.GreetingFor")
+            expect(page.locator("article:target")).to_be_focused()
+            check_target(page, "article:target")
+            page.locator("[data-search-input]").fill("Put Boolean")
+            results.first.click()
+            expect(page.locator("article:target .declaration")).to_contain_text("Value: Boolean")
+            page.goto(root + "units/Many.html")
+            expect(page.locator(".member-list li")).to_have_count(105)
+            for label in ("Jump to members", "Jump to inherited methods"):
+                page.get_by_role("link", name=label, exact=True).click()
+                check_target(page, ":target")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.close()
+        # A 1366 x 850 display at 200% browser zoom has a 683 x 425 CSS viewport.
+        page = browser.new_page(java_script_enabled=False, has_touch=True,
+                                viewport={"width": 683, "height": 425}, device_scale_factor=2)
+        page.goto(root + "units/Demo.Services.html")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.locator(".member-list a", has_text="GreetingFor").tap()
+        expect(page.locator("article:target h3")).to_have_text("Demo.Core.TGreeter.GreetingFor")
+        page.close()
+        server.shutdown()
+
+    # A cached run preserves inherited links. Removing the base must invalidate them.
+    cached = subprocess.run(command, check=True, capture_output=True, text=True)
+    assert "[up-to-date]" in cached.stdout
+    (source / "MemberProbe.pas").unlink()
+    subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
+    for output in ("html/units/Many.html", "markdown/units/Many.md", "html/assets/search-index.js"):
+        assert "TFileWriter" not in (work / "out" / output).read_text(encoding="utf-8")
 
 
 def main(directory):
@@ -131,6 +215,9 @@ def main(directory):
         root = f"http://127.0.0.1:{server.server_port}/"
         browser = pw.chromium.launch(executable_path=which("chromium"))
         try:
+            with TemporaryDirectory() as work:
+                check_members(browser, Path(work))
+            print("Inherited search, overloads and 100-member navigation passed", flush=True)
             check_example(browser, root)
             print("Copy, touch and script-free navigation passed", flush=True)
             for width in (320, 390, 600, 768, 1024, 1366):

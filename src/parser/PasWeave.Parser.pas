@@ -106,7 +106,8 @@ function BuildProjectFromFiles(const ASourceRoot, AProjectName: string;
 implementation
 
 uses
-  PasWeave.Diagnostics, PasWeave.FPCAdapter, PasWeave.FS, PasWeave.Validation;
+  PasWeave.Diagnostics, PasWeave.FPCAdapter, PasWeave.FS, PasWeave.Validation,
+  PasWeave.Members;
 
 
 procedure SplitPath(const APath: string; AParts: TStrings);
@@ -708,6 +709,7 @@ begin
           TDiagnostic(Result.Errors[I]).SourceFilename;
       end;
       ResolveTypeRelationships(Result);
+      ResolveMembers(Result);
       ValidateProject(Result);
     except
       Result.Free;

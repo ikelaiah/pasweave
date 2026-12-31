@@ -109,6 +109,15 @@ usable, while global symbol search is unavailable. The category navigator is
 deliberately group-level; it does not duplicate the global search index with a
 link for every declaration.
 
+## Member navigation
+
+Type articles show a compact declaration header and keep their full notes.
+**Declared here** lists visible members. **Inherited from** links to each
+declaring ancestor, nearest first. Each signature leads to one declaration.
+Long introductions have a **Jump to members** link. Lists with more than ten
+entries and both local and inherited members offer **Jump to inherited
+methods**. All links work without JavaScript.
+
 ## Symbol index
 
 Every build writes `symbols.html` beside the project index. It is derived
@@ -260,6 +269,12 @@ general text matches. Native unit, kind, visibility, and documentation selects
 compose with the query and can also be used without text. At most 24 results
 are shown at once; the polite live status reports the total and explicitly
 states when no symbols match.
+
+Entries can also carry a `signature` suffix and an `inheritedBy` list of
+qualified type names. Try `Put Boolean` or `TLogWriter.Put` with the
+[writer fixture](../tests/fixtures/members/MemberProbe.pas). Child-qualified
+matches identify the declaring type. The unit filter always refers to that
+declaration. A bare method name returns each declaration once.
 
 Press `/` to focus search, ArrowDown to enter the results, ArrowUp or
 ArrowDown to wrap through result links, and Escape to close it. Enter follows

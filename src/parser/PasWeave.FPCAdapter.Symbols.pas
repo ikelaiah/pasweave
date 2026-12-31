@@ -611,14 +611,39 @@ begin
     Exit;
   ProcedureElement := TPasProcedure(AElement);
   ASymbol.HasReturnValue := AElement is TPasFunction;
+  ASymbol.IsClassMethod := (AElement is TPasClassProcedure) or
+    (AElement is TPasClassFunction);
+  ASymbol.IsOverload := pmOverload in ProcedureElement.Modifiers;
+  ASymbol.IsOverride := pmOverride in ProcedureElement.Modifiers;
+  ASymbol.IsVirtual := (ProcedureElement.Modifiers *
+    [pmVirtual, pmDynamic, pmOverride]) <> [];
+  if ASymbol.HasReturnValue and Assigned(TPasFunction(AElement).FuncType) and
+    Assigned(TPasFunction(AElement).FuncType.ResultEl) then
+    ASymbol.ResultType := TypeReferenceText(
+      TPasFunction(AElement).FuncType.ResultEl.ResultType);
   if not Assigned(ProcedureElement.ProcType) then
     Exit;
-  for I := 0 to ProcedureElement.ProcType.Args.Count - 1 do
+  SetLength(ASymbol.Parameters, ProcedureElement.ProcType.Args.Count);
+  for I := 0 to High(ASymbol.Parameters) do
   begin
     Argument := TPasArgument(ProcedureElement.ProcType.Args[I]);
     if Argument.Name <> '' then
       ASymbol.ParameterNames.Add(Argument.SafeName);
+    ASymbol.Parameters[I].PassingMode := Trim(AccessNames[Argument.Access]);
+    if Assigned(Argument.ArgType) then
+      ASymbol.Parameters[I].TypeName := TypeReferenceText(Argument.ArgType);
+    if I = 0 then
+      ASymbol.SignatureSuffix := '('
+    else
+      ASymbol.SignatureSuffix := ASymbol.SignatureSuffix + '; ';
+    ASymbol.SignatureSuffix := ASymbol.SignatureSuffix + ArgumentDeclaration(Argument);
   end;
+  if Length(ASymbol.Parameters) > 0 then
+    ASymbol.SignatureSuffix := ASymbol.SignatureSuffix + ')'
+  else if ASymbol.IsOverload then
+    ASymbol.SignatureSuffix := '()';
+  if ASymbol.ResultType <> '' then
+    ASymbol.SignatureSuffix := ASymbol.SignatureSuffix + ': ' + ASymbol.ResultType;
 end;
 
 procedure AddElementSymbols(AElement: TPasElement; AUnit: TDocUnit;

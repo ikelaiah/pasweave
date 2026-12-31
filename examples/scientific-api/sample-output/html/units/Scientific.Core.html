@@ -120,19 +120,24 @@ $$
 </section>
 <section class="symbol-group" aria-labelledby="types">
 <div class="group-heading"><h2 id="types">Types</h2><span>3</span></div>
-<article class="symbol" id="symbol-scientific-core-irealfunction-7542e455abe9e55d">
+<article class="symbol" id="symbol-scientific-core-irealfunction-7542e455abe9e55d" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">interface</span><h3><code>Scientific.Core.IRealFunction</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-irealfunction-7542e455abe9e55d" aria-label="Permanent link to Scientific.Core.IRealFunction">#</a>
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L20"><code>Scientific.Core.pas:20:16</code></a></span></p>
-<pre class="declaration"><code class="language-pascal">IRealFunction = interface
-end</code></pre>
+<pre class="declaration"><code class="language-pascal">IRealFunction = interface</code></pre>
 <div class="prose">
 <p>Represents a real-valued function <span class="math-inline" data-math-inline>$f\colon\mathbb{R}\to\mathbb{R}$</span>.</p>
 </div>
+<section class="member-list" id="members-symbol-scientific-core-irealfunction-7542e455abe9e55d">
+<h4>Declared here</h4>
+<ul>
+<li><a href="#symbol-scientific-core-irealfunction-evaluate-1d445661aa025b6e"><code>Evaluate(const X: Double): Double</code></a><small>method</small>
+</li>
+</ul></section>
 </article>
-<article class="symbol" id="symbol-scientific-core-trealfunction-58d841dcd63cc0c9">
+<article class="symbol" id="symbol-scientific-core-trealfunction-58d841dcd63cc0c9" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">class</span><h3><code>Scientific.Core.TRealFunction</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-trealfunction-58d841dcd63cc0c9" aria-label="Permanent link to Scientific.Core.TRealFunction">#</a>
@@ -142,28 +147,40 @@ end</code></pre>
 <li>Inherits from <code>TInterfacedObject</code></li>
 <li>Implements <a href="#symbol-scientific-core-irealfunction-7542e455abe9e55d"><code>IRealFunction</code></a></li>
 </ul></div>
-<pre class="declaration"><code class="language-pascal">TRealFunction = class(TInterfacedObject, IRealFunction)
-end</code></pre>
+<pre class="declaration"><code class="language-pascal">TRealFunction = class(TInterfacedObject, IRealFunction)</code></pre>
 <div class="prose">
 <p>Supplies reference counting for concrete real-valued functions.</p>
 </div>
+<section class="member-list" id="members-symbol-scientific-core-trealfunction-58d841dcd63cc0c9">
+<h4>Declared here</h4>
+<ul>
+<li><a href="#symbol-scientific-core-trealfunction-evaluate-93e4b8afef78467c"><code>Evaluate(const X: Double): Double</code></a><small>method</small>
+</li>
+</ul></section>
 </article>
-<article class="symbol" id="symbol-scientific-core-tvector2-75d9385235314a7d">
+<article class="symbol" id="symbol-scientific-core-tvector2-75d9385235314a7d" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">record</span><h3><code>Scientific.Core.TVector2</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-tvector2-75d9385235314a7d" aria-label="Permanent link to Scientific.Core.TVector2">#</a>
 </div>
 <p class="symbol-meta"><span>Visibility <code>public</code></span><span>Source <a class="source-link" href="https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Core.pas#L46"><code>Scientific.Core.pas:46:11</code></a></span></p>
-<pre class="declaration"><code class="language-pascal">TVector2 = record
-end</code></pre>
+<pre class="declaration"><code class="language-pascal">TVector2 = record</code></pre>
 <div class="prose">
 <p>Stores a vector <span class="math-inline" data-math-inline>$\mathbf{v}=(v_x,v_y)$</span> in the Euclidean plane.</p>
 </div>
+<section class="member-list" id="members-symbol-scientific-core-tvector2-75d9385235314a7d">
+<h4>Declared here</h4>
+<ul>
+<li><a href="#symbol-scientific-core-tvector2-x-06c946e523114366"><code>X: Double</code></a><small>field</small>
+</li>
+<li><a href="#symbol-scientific-core-tvector2-y-06c947e523114519"><code>Y: Double</code></a><small>field</small>
+</li>
+</ul></section>
 </article>
 </section>
 <section class="symbol-group" aria-labelledby="routines">
 <div class="group-heading"><h2 id="routines">Routines</h2><span>7</span></div>
-<article class="symbol" id="symbol-scientific-core-anglebetween-b9e1c2e554d472b6">
+<article class="symbol" id="symbol-scientific-core-anglebetween-b9e1c2e554d472b6" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Core.AngleBetween</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-anglebetween-b9e1c2e554d472b6" aria-label="Permanent link to Scientific.Core.AngleBetween">#</a>
@@ -197,7 +214,7 @@ $$
 <p>The angle <span class="math-inline" data-math-inline>$\theta\in[0,\pi]$</span>, or zero for a zero input.</p>
 </section>
 </article>
-<article class="symbol" id="symbol-scientific-core-distance-b680cb2a8a7a51be">
+<article class="symbol" id="symbol-scientific-core-distance-b680cb2a8a7a51be" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Core.Distance</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-distance-b680cb2a8a7a51be" aria-label="Permanent link to Scientific.Core.Distance">#</a>
@@ -224,7 +241,7 @@ $$
 <p>Their Euclidean distance.</p>
 </section>
 </article>
-<article class="symbol" id="symbol-scientific-core-dot-8ee6776b6c79d1ca">
+<article class="symbol" id="symbol-scientific-core-dot-8ee6776b6c79d1ca" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Core.Dot</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-dot-8ee6776b6c79d1ca" aria-label="Permanent link to Scientific.Core.Dot">#</a>
@@ -251,7 +268,7 @@ $$
 <p>The scalar inner product.</p>
 </section>
 </article>
-<article class="symbol" id="symbol-scientific-core-magnitude-29282b0347b7cb87">
+<article class="symbol" id="symbol-scientific-core-magnitude-29282b0347b7cb87" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Core.Magnitude</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-magnitude-29282b0347b7cb87" aria-label="Permanent link to Scientific.Core.Magnitude">#</a>
@@ -277,7 +294,7 @@ $$
 <p>Its non-negative magnitude.</p>
 </section>
 </article>
-<article class="symbol" id="symbol-scientific-core-normalize-8422b95fea32ee9b">
+<article class="symbol" id="symbol-scientific-core-normalize-8422b95fea32ee9b" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Core.Normalize</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-normalize-8422b95fea32ee9b" aria-label="Permanent link to Scientific.Core.Normalize">#</a>
@@ -305,7 +322,7 @@ $$
 <p><span class="math-inline" data-math-inline>$\widehat{\mathbf{v}}$</span> or <span class="math-inline" data-math-inline>$(0,0)$</span> for a zero input.</p>
 </section>
 </article>
-<article class="symbol" id="symbol-scientific-core-rotate-55b28a27294a60c3">
+<article class="symbol" id="symbol-scientific-core-rotate-55b28a27294a60c3" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Core.Rotate</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-rotate-55b28a27294a60c3" aria-label="Permanent link to Scientific.Core.Rotate">#</a>
@@ -337,7 +354,7 @@ $$
 <p>The rotated vector <span class="math-inline" data-math-inline>$\mathbf{v}&#39;$</span>.</p>
 </section>
 </article>
-<article class="symbol" id="symbol-scientific-core-vector2-21cc96d192844bf4">
+<article class="symbol" id="symbol-scientific-core-vector2-21cc96d192844bf4" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">routine</span><h3><code>Scientific.Core.Vector2</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-vector2-21cc96d192844bf4" aria-label="Permanent link to Scientific.Core.Vector2">#</a>
@@ -362,7 +379,7 @@ $$
 </section>
 <section class="symbol-group" aria-labelledby="members">
 <div class="group-heading"><h2 id="members">Members</h2><span>4</span></div>
-<article class="symbol" id="symbol-scientific-core-irealfunction-evaluate-1d445661aa025b6e">
+<article class="symbol" id="symbol-scientific-core-irealfunction-evaluate-1d445661aa025b6e" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">method</span><h3><code>Scientific.Core.IRealFunction.Evaluate</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-irealfunction-evaluate-1d445661aa025b6e" aria-label="Permanent link to Scientific.Core.IRealFunction.Evaluate">#</a>
@@ -384,7 +401,7 @@ $$
 <p>The scalar value <span class="math-inline" data-math-inline>$f(X)$</span>.</p>
 </section>
 </article>
-<article class="symbol" id="symbol-scientific-core-trealfunction-evaluate-93e4b8afef78467c">
+<article class="symbol" id="symbol-scientific-core-trealfunction-evaluate-93e4b8afef78467c" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">method</span><h3><code>Scientific.Core.TRealFunction.Evaluate</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-trealfunction-evaluate-93e4b8afef78467c" aria-label="Permanent link to Scientific.Core.TRealFunction.Evaluate">#</a>
@@ -406,7 +423,7 @@ $$
 <p>The scalar value <span class="math-inline" data-math-inline>$f(X)$</span>.</p>
 </section>
 </article>
-<article class="symbol" id="symbol-scientific-core-tvector2-x-06c946e523114366">
+<article class="symbol" id="symbol-scientific-core-tvector2-x-06c946e523114366" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">field</span><h3><code>Scientific.Core.TVector2.X</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-tvector2-x-06c946e523114366" aria-label="Permanent link to Scientific.Core.TVector2.X">#</a>
@@ -418,7 +435,7 @@ $$
 <p>Horizontal component <span class="math-inline" data-math-inline>$v_x$</span>.</p>
 </div>
 </article>
-<article class="symbol" id="symbol-scientific-core-tvector2-y-06c947e523114519">
+<article class="symbol" id="symbol-scientific-core-tvector2-y-06c947e523114519" tabindex="-1">
 <div class="symbol-heading">
 <div><span class="kind-badge">field</span><h3><code>Scientific.Core.TVector2.Y</code></h3></div>
 <a class="permalink" href="#symbol-scientific-core-tvector2-y-06c947e523114519" aria-label="Permanent link to Scientific.Core.TVector2.Y">#</a>

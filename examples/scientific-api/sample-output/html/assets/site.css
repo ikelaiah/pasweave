@@ -70,6 +70,7 @@ code { font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font
 .search-result { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 10px; color: var(--text); text-decoration: none; border-radius: 9px; }
 .search-result:hover { background: var(--surface-2); }
 .search-result strong { overflow-wrap: anywhere; }
+.search-result strong code { font-weight: 500; }
 .search-result small, .search-result span { color: var(--muted); }
 .search-result span { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; }
 .search-result small { grid-column: 1 / -1; overflow-wrap: anywhere; }
@@ -160,6 +161,16 @@ th { color: var(--muted); font-size: .76rem; letter-spacing: .05em; text-transfo
 .kind-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; color: var(--accent-ink); background: color-mix(in srgb, var(--accent-2) 10%, transparent); font-size: .75rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
 .permalink { color: var(--muted); font-size: 1.15rem; font-weight: 700; text-decoration: none; }
 .symbol-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 16px 0; color: var(--muted); font-size: .82rem; }
+.member-list, .parent-link { overflow-wrap: anywhere; }
+.member-list h4 { margin: 24px 0 8px; font-size: 1.05rem; }
+.member-list ul { list-style: none; padding: 0; margin: 0; }
+.member-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+.member-list li { column-gap: 16px; padding: 5px 0; border-top: 1px solid var(--line); }
+.member-list li > a { display: block; width: fit-content; max-width: 100%; padding: 10px 0; min-height: 44px; }
+.member-list li > a code { font-weight: 600; }
+.member-list small { color: var(--muted); font-size: .875rem; }
+.member-list p { grid-column: 1 / -1; max-width: 70ch; margin: -4px 0 8px; font-size: .94rem; }
+.member-jump { display: inline-block; padding: 10px 0; min-height: 44px; }
 .parent-link { font-size: .9rem; }
 .type-relationships { margin: 12px 0; font-size: .9rem; }
 .type-relationships ul { margin: 6px 0 0; }
@@ -247,6 +258,10 @@ pre code { font-size: .84rem; }
   .unit-list li:not([hidden]) { flex-direction: column; gap: 6px; }
   .index-section { margin-top: 28px; }
   .section-heading { align-items: start; flex-direction: column; }
+  .member-list li { grid-template-columns: minmax(0, 1fr); }
+  .member-list small { margin: -6px 0 6px; }
+  .member-list p { margin-top: 0; }
+  .search-result { grid-template-columns: minmax(0, 1fr); }
   .symbol { padding: 20px; }
   .symbol-meta { display: grid; }
   .declaration { white-space: pre-wrap; overflow-wrap: anywhere; }

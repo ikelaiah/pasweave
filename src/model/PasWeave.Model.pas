@@ -80,6 +80,11 @@ type
       const ATargetName, ADisplayName: string);
   end;
 
+  { Parameter identity without the local spelling of the argument name. }
+  TDocParameter = record
+    PassingMode, TypeName: string;
+  end;
+
   { One renderable declaration in a unit. }
   TDocSymbol = class
   public
@@ -105,6 +110,14 @@ type
     ParameterNames: TStringList;
     { True when a routine declares a return type. }
     HasReturnValue: Boolean;
+    { Signature data retained after the parser releases its syntax tree. }
+    Parameters: array of TDocParameter;
+    ResultType, SignatureSuffix: string;
+    IsOverload, IsOverride, IsVirtual, IsClassMethod: Boolean;
+    { Non-owning references. The unit owns the only copy of each symbol. }
+    MemberOwner, OverrideTarget: TDocSymbol;
+    DeclaredMembers, InheritedMethods, InheritedBy: TList;
+    HasOverloads: Boolean;
     { Owned `TDocTypeRelationship` objects. }
     TypeRelationships: TObjectList;
     { Owning symbol ID for members; empty for top-level declarations. }
@@ -229,6 +242,9 @@ end;
 
 destructor TDocSymbol.Destroy;
 begin
+  InheritedBy.Free;
+  InheritedMethods.Free;
+  DeclaredMembers.Free;
   RelatedSymbolIDs.Free;
   TypeRelationships.Free;
   ParameterNames.Free;

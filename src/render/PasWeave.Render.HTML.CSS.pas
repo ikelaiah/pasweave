@@ -162,6 +162,7 @@ begin
     'border-radius: 9px; }');
   AppendLine(Result, '.search-result:hover { background: var(--surface-2); }');
   AppendLine(Result, '.search-result strong { overflow-wrap: anywhere; }');
+  AppendLine(Result, '.search-result strong code { font-weight: 500; }');
   AppendLine(Result, '.search-result small, .search-result span { color: var(--muted); }');
   AppendLine(Result, '.search-result span { font-size: .75rem; text-transform: uppercase; ' +
     'letter-spacing: .06em; }');
@@ -333,6 +334,16 @@ begin
     'font-weight: 700; text-decoration: none; }');
   AppendLine(Result, '.symbol-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; ' +
     'margin: 16px 0; color: var(--muted); font-size: .82rem; }');
+  AppendLine(Result, '.member-list, .parent-link { overflow-wrap: anywhere; }');
+  AppendLine(Result, '.member-list h4 { margin: 24px 0 8px; font-size: 1.05rem; }');
+  AppendLine(Result, '.member-list ul { list-style: none; padding: 0; margin: 0; }');
+  AppendLine(Result, '.member-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }');
+  AppendLine(Result, '.member-list li { column-gap: 16px; padding: 5px 0; border-top: 1px solid var(--line); }');
+  AppendLine(Result, '.member-list li > a { display: block; width: fit-content; max-width: 100%; padding: 10px 0; min-height: 44px; }');
+  AppendLine(Result, '.member-list li > a code { font-weight: 600; }');
+  AppendLine(Result, '.member-list small { color: var(--muted); font-size: .875rem; }');
+  AppendLine(Result, '.member-list p { grid-column: 1 / -1; max-width: 70ch; margin: -4px 0 8px; font-size: .94rem; }');
+  AppendLine(Result, '.member-jump { display: inline-block; padding: 10px 0; min-height: 44px; }');
   AppendLine(Result, '.parent-link { font-size: .9rem; }');
   AppendLine(Result, '.type-relationships { margin: 12px 0; font-size: .9rem; }');
   AppendLine(Result, '.type-relationships ul { margin: 6px 0 0; }');
@@ -465,6 +476,10 @@ begin
   AppendLine(Result, '  .unit-list li:not([hidden]) { flex-direction: column; gap: 6px; }');
   AppendLine(Result, '  .index-section { margin-top: 28px; }');
   AppendLine(Result, '  .section-heading { align-items: start; flex-direction: column; }');
+  AppendLine(Result, '  .member-list li { grid-template-columns: minmax(0, 1fr); }');
+  AppendLine(Result, '  .member-list small { margin: -6px 0 6px; }');
+  AppendLine(Result, '  .member-list p { margin-top: 0; }');
+  AppendLine(Result, '  .search-result { grid-template-columns: minmax(0, 1fr); }');
   AppendLine(Result, '  .symbol { padding: 20px; }');
   AppendLine(Result, '  .symbol-meta { display: grid; }');
   AppendLine(Result, '  .declaration { white-space: pre-wrap; overflow-wrap: anywhere; }');
