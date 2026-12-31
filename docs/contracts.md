@@ -27,7 +27,8 @@ The option list in `pasweave --help` goes with these specifications.
 
 Exit 0 means the policy passed. Exit 1 means a diagnostic failed the policy
 and output is available for inspection. Exit 2 indicates an invocation or
-input problem. Publish only after exit 0.
+input problem. Exit 3 indicates an unexpected internal failure. Publish only
+after exit 0 and review any extra files before copying the site.
 
 ## JSON version 1
 

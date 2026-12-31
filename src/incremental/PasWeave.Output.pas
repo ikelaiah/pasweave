@@ -38,6 +38,8 @@ type
   { Deterministic record of one completed build. }
   TManifest = class
   public
+    { Only a complete checksummed inventory can be reused. }
+    Verified: Boolean;
     { Manifest schema version. }
     SchemaVersion: Integer;
     { PasWeave version that produced this manifest. }
@@ -72,6 +74,9 @@ function ManifestFilePath(const AOutputDirectory: string): string;
 
 { Create a directory only under ordinary output paths. }
 function EnsureOutputDirectory(const APath: string): Boolean;
+
+{ Resolve a relative output path, returning an empty string on traversal. }
+function ResolveOutputPath(const AOutputDirectory, ARelativePath: string): string;
 
 { Starts a fresh per-build ledger of generated files. }
 procedure BeginOutputLedger;
@@ -168,14 +173,16 @@ uses
 var
   GLedger: TStringList;
 
-const
-  TempFileSuffix = '.pasweave-tmp';
-
 {$IFDEF MSWINDOWS}
 const
   { Defined here instead of pulling in the Windows unit, whose FindFirst and
     friends would shadow SysUtils. }
   MoveFileReplaceExisting = $1;
+
+function CreateFileA(Name: PAnsiChar; Access, Share: DWORD; Security: Pointer;
+  Creation, Flags: DWORD; Template: THandle): THandle; stdcall;
+  external 'kernel32' name 'CreateFileA';
+function GetLastError: DWORD; stdcall; external 'kernel32' name 'GetLastError';
 
 function MoveFileExA(lpExistingFileName, lpNewFileName: PAnsiChar;
   dwFlags: DWORD): LongBool; stdcall; external 'kernel32' name 'MoveFileExA';
@@ -302,6 +309,7 @@ var
   Files: TJSONArray;
   I: Integer;
   Entry: TManifestEntry;
+  Digest: string;
 begin
   Result := nil;
   CheckOutputPath(ManifestFilePath(AOutputDirectory));
@@ -318,7 +326,15 @@ begin
     Root := TJSONObject(Data);
     if Root.Get('schemaVersion', 0) <> ManifestSchemaVersion then
       Exit;
+    I := Root.IndexOfName('manifestSha256');
+    if I >= 0 then
+    begin
+      Digest := Root.Get('manifestSha256', '');
+      Root.Delete(I);
+      if Digest <> SHA256HexString(Root.AsJSON) then Exit;
+    end;
     Result := TManifest.Create;
+    Result.Verified := I >= 0;
     Result.SchemaVersion := ManifestSchemaVersion;
     Result.PasWeaveVersion := Root.Get('pasweaveVersion', '');
     Result.InputFingerprint := Root.Get('inputFingerprint', '');
@@ -364,7 +380,7 @@ var
   FullPath: string;
 begin
   Result := False;
-  if not Assigned(AManifest) then
+  if not Assigned(AManifest) or (Length(AManifest.Entries) = 0) then
     Exit;
   for I := 0 to Length(AManifest.Entries) - 1 do
   begin
@@ -412,6 +428,7 @@ begin
       Outputs.Add(Item);
     end;
     Root.Add('outputs', Outputs);
+    Root.Add('manifestSha256', SHA256HexString(Root.AsJSON));
     Result := Root.FormatJSON([], 2);
     Result := UTF8String(StringReplace(string(Result), #13#10, #10,
       [rfReplaceAll]));
@@ -446,68 +463,77 @@ begin
     [ADestination]);
 end;
 
-procedure DiscardTempFile(const ATemp: string);
+{ Reserve a sibling file without opening or truncating any existing file.
+  Keep the original handle until all bytes have been written. }
+function ReserveTempFile(const ADestination: string; out ATemp: string): THandle;
+var
+  Directory: string;
+  Attempt: Integer;
 begin
-  if FileExists(ATemp) then
-    DeleteFile(ATemp);
+  CheckOutputPath(ADestination);
+  Directory := ExtractFileDir(ADestination);
+  if (Directory <> '') and not ForceDirectories(Directory) then
+    raise EFCreateError.CreateFmt('cannot create output directory: %s', [Directory]);
+  for Attempt := 0 to 63 do
+  begin
+    ATemp := Directory + '.pasweave-' + IntToHex(GetProcessID, 8) + '-' +
+      IntToHex(GetTickCount64, 16) + '-' + IntToStr(Attempt) + '.tmp';
+    {$IFDEF MSWINDOWS}
+    Result := CreateFileA(PAnsiChar(ATemp), $40000000, 0, nil, 1, $80, 0);
+    if Result <> THandle(-1) then Exit;
+    if GetLastError <> 80 then Break;
+    {$ELSE}
+    Result := fpOpen(PChar(ATemp), O_WRONLY or O_CREAT or O_EXCL, &666);
+    if Result <> THandle(-1) then Exit;
+    if fpGetErrno <> ESysEEXIST then Break;
+    {$ENDIF}
+  end;
+  raise EFCreateError.CreateFmt('cannot reserve temporary file for %s', [ADestination]);
 end;
 
-procedure WriteFileAtomic(const AFilename: string; const AData: UTF8String);
+procedure CommitOutput(const ADestination: string; const AData: UTF8String;
+  ASource: TStream);
 var
   Temp: string;
-  Stream: TFileStream;
-  ParentDirectory: string;
+  Handle: THandle;
+  Stream: THandleStream;
 begin
-  CheckOutputPath(AFilename + TempFileSuffix);
-  ParentDirectory := ExtractFileDir(AFilename);
-  if (ParentDirectory <> '') and not ForceDirectories(ParentDirectory) then
-    raise EFCreateError.CreateFmt('cannot create output directory: %s',
-      [ParentDirectory]);
-  Temp := AFilename + TempFileSuffix;
+  Handle := ReserveTempFile(ADestination, Temp);
   try
-    Stream := TFileStream.Create(Temp, fmCreate);
     try
-      if Length(AData) > 0 then
-        Stream.WriteBuffer(AData[1], Length(AData));
+      Stream := THandleStream.Create(Handle);
+      try
+        if Assigned(ASource) then
+          Stream.CopyFrom(ASource, 0)
+        else if Length(AData) > 0 then
+          Stream.WriteBuffer(AData[1], Length(AData));
+      finally
+        Stream.Free;
+      end;
     finally
-      Stream.Free;
+      FileClose(Handle);
     end;
-    CommitTempFile(Temp, AFilename);
+    CommitTempFile(Temp, ADestination);
   except
-    DiscardTempFile(Temp);
+    DeleteFile(Temp);
     raise;
   end;
 end;
 
+procedure WriteFileAtomic(const AFilename: string; const AData: UTF8String);
+begin
+  CommitOutput(AFilename, AData, nil);
+end;
+
 procedure WriteFileAtomicCopy(const ASource, ADestination: string);
 var
-  Temp: string;
-  SourceStream: TFileStream;
-  DestinationStream: TFileStream;
-  ParentDirectory: string;
+  Source: TFileStream;
 begin
-  CheckOutputPath(ADestination + TempFileSuffix);
-  ParentDirectory := ExtractFileDir(ADestination);
-  if (ParentDirectory <> '') and not ForceDirectories(ParentDirectory) then
-    raise EFCreateError.CreateFmt('cannot create output directory: %s',
-      [ParentDirectory]);
-  Temp := ADestination + TempFileSuffix;
+  Source := TFileStream.Create(ASource, fmOpenRead or fmShareDenyWrite);
   try
-    SourceStream := TFileStream.Create(ASource, fmOpenRead or fmShareDenyWrite);
-    try
-      DestinationStream := TFileStream.Create(Temp, fmCreate);
-      try
-        DestinationStream.CopyFrom(SourceStream, 0);
-      finally
-        DestinationStream.Free;
-      end;
-    finally
-      SourceStream.Free;
-    end;
-    CommitTempFile(Temp, ADestination);
-  except
-    DiscardTempFile(Temp);
-    raise;
+    CommitOutput(ADestination, '', Source);
+  finally
+    Source.Free;
   end;
 end;
 

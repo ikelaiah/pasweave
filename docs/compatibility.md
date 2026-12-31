@@ -64,7 +64,8 @@ covers the string and stream forms of `GetJSON`. For mathlib-fp, see
 | Windows x86-64 | FPC 3.2.2 | [Portable EXE and SHA-256](https://github.com/ikelaiah/pasweave/releases), [Windows CI](https://github.com/ikelaiah/pasweave/actions/workflows/release-windows.yml) |
 | Linux x86-64 | FPC 3.2.2 | [Build from source](building-from-source.md), [Linux CI](https://github.com/ikelaiah/pasweave/actions/workflows/pages.yml) |
 
-Both jobs build the pinned NoLCL package and compare a smaller project
+Both jobs check clean, cached and repeated clean output for the pinned
+NoLCL, FCL JSON and mathlib-fp sources. They compare a smaller project
 against the same [reference hashes](../scripts/compatibility-hashes.json).
 The fixture fixes the target to Linux x86-64 and covers CRLF input,
 mixed separators, spaces, UTF-8 prose, a local include and a mixed-case
