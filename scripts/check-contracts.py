@@ -67,6 +67,12 @@ def rehearse(work, binary):
             for anchor in ids:
                 assert page.count(f'id="{anchor}"') == 1, (path, anchor)
 
+    font = out / "html/assets/katex/fonts/KaTeX_Main-Regular.woff2"
+    font_bytes = font.read_bytes()
+    font.unlink()
+    assert b"[up-to-date]" not in build(*flags)
+    assert font.read_bytes() == font_bytes
+
     # Damaged manifests must never produce a green cache hit.
     ledger = out / "manifest.json"
     original = ledger.read_bytes()

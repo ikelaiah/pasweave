@@ -75,6 +75,9 @@ function ManifestFilePath(const AOutputDirectory: string): string;
 { Create a directory only under ordinary output paths. }
 function EnsureOutputDirectory(const APath: string): Boolean;
 
+{ Resolve a relative output path, returning an empty string on traversal. }
+function ResolveOutputPath(const AOutputDirectory, ARelativePath: string): string;
+
 { Starts a fresh per-build ledger of generated files. }
 procedure BeginOutputLedger;
 (*

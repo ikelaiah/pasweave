@@ -32,7 +32,7 @@ uses
   PasWeave.Render.HTML.CSS, PasWeave.Render.HTML.Scripts
   {$IFDEF PASWEAVE_PORTABLE_ASSETS}
   {$IFDEF MSWINDOWS}
-  , Zipper
+  , Zipper, PasWeave.FS
   {$ELSE}
   {$ERROR Portable asset embedding currently requires Windows}
   {$ENDIF}
@@ -345,6 +345,9 @@ end;
 type
   TEmbeddedAssetExtractor = class
   private
+    FDirectory: string;
+    procedure BeginAsset(Sender: TObject; var AStream: TStream; Item: TFullZipFileEntry);
+    procedure FinishAsset(Sender: TObject; var AStream: TStream; Item: TFullZipFileEntry);
     procedure CloseInputStream(Sender: TObject; var AStream: TStream);
     procedure OpenInputStream(Sender: TObject; var AStream: TStream);
   public
@@ -367,6 +370,37 @@ begin
   FreeAndNil(AStream);
 end;
 
+{ The default unzipper writes directly to disk, bypassing atomic replacement
+  and the output inventory. Keep one binary entry in memory at a time. }
+procedure TEmbeddedAssetExtractor.BeginAsset(Sender: TObject; var AStream: TStream;
+  Item: TFullZipFileEntry);
+begin
+  AStream := TMemoryStream.Create;
+end;
+
+procedure TEmbeddedAssetExtractor.FinishAsset(Sender: TObject; var AStream: TStream;
+  Item: TFullZipFileEntry);
+var
+  Relative, Destination: string;
+  Bytes: UTF8String;
+begin
+  try
+    { FPC invokes OnDoneStream from a finally block even on decompression errors. }
+    if (ExceptObject <> nil) or Item.IsDirectory then Exit;
+    Relative := NormalisePath(Item.ArchiveFileName);
+    Destination := ResolveOutputPath(FDirectory, Relative);
+    if Item.IsLink or (Destination = '') or
+      ((Pos('katex/', Relative) <> 1) and (Pos('mermaid/', Relative) <> 1)) then
+      raise EUnsafeOutput.CreateFmt('invalid embedded asset path: %s', [Relative]);
+    SetLength(Bytes, AStream.Size);
+    AStream.Position := 0;
+    if Length(Bytes) > 0 then AStream.ReadBuffer(Bytes[1], Length(Bytes));
+    WriteOutputFile(Destination, Bytes);
+  finally
+    FreeAndNil(AStream);
+  end;
+end;
+
 procedure TEmbeddedAssetExtractor.ExtractTo(const AAssetsDirectory: string);
 var
   UnZipper: TUnZipper;
@@ -376,7 +410,9 @@ begin
       [AAssetsDirectory]);
   UnZipper := TUnZipper.Create;
   try
-    UnZipper.OutputPath := AAssetsDirectory;
+    FDirectory := AAssetsDirectory;
+    UnZipper.OnCreateStream := @BeginAsset;
+    UnZipper.OnDoneStream := @FinishAsset;
     UnZipper.UseUTF8 := True;
     UnZipper.OnOpenInputStream := @OpenInputStream;
     UnZipper.OnCloseInputStream := @CloseInputStream;
