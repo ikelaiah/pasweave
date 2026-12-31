@@ -334,6 +334,18 @@ begin
     'font-weight: 700; text-decoration: none; }');
   AppendLine(Result, '.symbol-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; ' +
     'margin: 16px 0; color: var(--muted); font-size: .82rem; }');
+  AppendLine(Result, '.declaration a { color: #90e6da; text-decoration-color: #68bdb7; }');
+  AppendLine(Result, '.declaration a:hover, .declaration a:focus-visible { color: white; text-decoration-thickness: 2px; }');
+  AppendLine(Result, '.declaration a:focus-visible { outline: 2px solid #90e6da; }');
+  AppendLine(Result, '.enum-values h4 { margin: 24px 0 8px; }');
+  AppendLine(Result, '.enum-values > ul { list-style: none; padding: 0; margin: 0; }');
+  AppendLine(Result, '.enum-values > ul > li { border-top: 1px solid var(--line); padding: 4px 12px; overflow-wrap: anywhere; }');
+  AppendLine(Result, '.enum-values > ul > li > a:first-child { display: inline-block; min-height: 44px; padding: 9px 0; font-weight: 600; }');
+  AppendLine(Result, '.enum-owner { display: none; }');
+  AppendLine(Result, '.enum-values li:target .enum-owner { display: inline-block; padding-left: 1em; max-width: 100%; font-size: .85rem; }');
+  AppendLine(Result, '.enum-values li:target { background: var(--surface-2); outline: 2px solid var(--accent); outline-offset: 3px; }');
+  AppendLine(Result, '.enum-values .prose > :first-child { margin-top: 0; }');
+  AppendLine(Result, '.enum-values .prose > :last-child { margin-bottom: 10px; }');
   AppendLine(Result, '.member-list, .parent-link { overflow-wrap: anywhere; }');
   AppendLine(Result, '.member-list h4 { margin: 24px 0 8px; font-size: 1.05rem; }');
   AppendLine(Result, '.member-list ul { list-style: none; padding: 0; margin: 0; }');
@@ -482,7 +494,7 @@ begin
   AppendLine(Result, '  .search-result { grid-template-columns: minmax(0, 1fr); }');
   AppendLine(Result, '  .symbol { padding: 20px; }');
   AppendLine(Result, '  .symbol-meta { display: grid; }');
-  AppendLine(Result, '  .declaration { white-space: pre-wrap; overflow-wrap: anywhere; }');
+  AppendLine(Result, '  .declaration { padding-inline: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }');
   AppendLine(Result, '  .diagram-toolbar { align-items: flex-start; }');
   AppendLine(Result, '  .diagram-control-group { flex-wrap: wrap; }');
   AppendLine(Result, '  .architecture-diagram { max-height: 65vh; padding: 12px; }');

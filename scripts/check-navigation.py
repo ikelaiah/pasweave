@@ -53,6 +53,15 @@ def check_navigation(page, root, width):
         assert page.locator(".browse-card").first.bounding_box()["width"] >= width - 32
 
     check_fields(page, root)
+    page.goto(root + "units/Scientific.Analysis.html#symbol-scientific-analysis-newtonstep-06f8729a1729c0f4")
+    links = page.locator("article:target .declaration a")
+    expect(links).to_have_text(["IRealFunction", "IRealFunction"])
+    links.first.press("Enter")
+    expect(page.locator("article:target h3")).to_have_text("Scientific.Core.IRealFunction")
+    expect(page.locator("article:target")).to_be_focused()
+    check_target(page, "article:target")
+    page.go_back()
+    expect(page.locator("article:target h3")).to_have_text("Scientific.Analysis.NewtonStep")
     page.goto(root + "symbols.html")
     angle = page.get_by_role("link", name="AngleBetween", exact=True)
     for owner in ("IRealFunction", "TRealFunction"):
@@ -177,6 +186,22 @@ def check_members(browser, work):
             expect(page.locator("article:target h3")).to_have_text("Demo.Core.TGreeter.GreetingFor")
             expect(page.locator("article:target")).to_be_focused()
             check_target(page, "article:target")
+            signature = page.locator("article:target .declaration")
+            expect(signature.locator("a")).to_have_text(["TGreetingStyle", "gsFriendly"])
+            assert signature.evaluate("node => node.scrollWidth <= node.clientWidth")
+            signature.locator("a").last.press("Enter")
+            value = page.locator(".enum-values li:target")
+            expect(value).to_be_focused()
+            expect(value).to_contain_text("one exclamation mark")
+            check_target(page, ".enum-values li:target")
+            for query in ("gsExcited", "TGreetingStyle.gsExcited", "gsFriendly"):
+                search.fill(query)
+                expect(results.first.locator("strong")).to_have_text(
+                    "Demo.Core.TGreetingStyle." + query.split(".")[-1])
+            search.fill("gsExcited")
+            results.first.click()
+            expect(value).to_contain_text("two exclamation marks")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.locator("[data-search-input]").fill("Put Boolean")
             results.first.click()
             expect(page.locator("article:target .declaration")).to_contain_text("Value: Boolean")
@@ -194,6 +219,8 @@ def check_members(browser, work):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.locator(".member-list a", has_text="GreetingFor").tap()
         expect(page.locator("article:target h3")).to_have_text("Demo.Core.TGreeter.GreetingFor")
+        page.locator("article:target .declaration a", has_text="TGreetingStyle").tap()
+        expect(page.locator("article:target h3")).to_have_text("Demo.Core.TGreetingStyle")
         page.close()
         server.shutdown()
 

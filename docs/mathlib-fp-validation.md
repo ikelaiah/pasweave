@@ -4,6 +4,22 @@ PasWeave's first substantial external test is
 [`ikelaiah/mathlib-fp`](https://github.com/ikelaiah/mathlib-fp), as planned in
 the project brief.
 
+## v0.9.3 signature navigation
+
+On Linux with FPC 3.2.2, a clean build of the same 50-unit
+[b5aea1c source tree](https://github.com/ikelaiah/mathlib-fp/tree/b5aea1c2d841fd82f9e98cb770c00fc04c2d9b17/src)
+took 8.3 seconds in one cloud run and wrote 18,496,647 bytes including
+offline assets. The 2,978 symbols included 2,657 public API declarations.
+The model also retained 228 nested enum values. The build reported the
+same 2,846 parameter warnings and zero errors.
+
+Checking generated links against target IDs found exactly one destination
+for each of 1,864 signature links in HTML and 1,352 links below declarations
+in GitHub Markdown. Markdown deduplicates repeated targets. This checks
+that links land on existing anchors. The fixtures separately check which
+declaration each reference should select. Unresolved types remain plain
+text and are outside these totals.
+
 ## Pascal block defaults and inspection
 
 The source build was checked on Linux with FPC 3.2.2 and the 50 units in

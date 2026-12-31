@@ -42,7 +42,7 @@ function ConvertModule(AModule: TPasModule;
 implementation
 
 uses
-  SysUtils, PasWeave.FS;
+  SysUtils, Contnrs, PasWeave.FS;
 
 constructor TElementSourceInfo.Create(AColumn: Integer);
 begin
@@ -330,18 +330,46 @@ begin
     Result := ASpecialize.SafeName + ' = ' + Result;
 end;
 
-function ArgumentDeclaration(AArgument: TPasArgument): string;
+procedure AddReference(ASymbol: TDocSymbol; APosition: Integer;
+  const AText: string; ADefault: Boolean);
 var
-  ValueText: string;
+  N: Integer;
+begin
+  if (ASymbol = nil) or (AText = '') then
+    Exit;
+  N := Length(ASymbol.SignatureReferences);
+  SetLength(ASymbol.SignatureReferences, N + 1);
+  with ASymbol.SignatureReferences[N] do
+  begin
+    Position := APosition;
+    Text := AText;
+    IsDefault := ADefault;
+  end;
+end;
+
+function ArgumentDeclaration(AArgument: TPasArgument;
+  ASymbol: TDocSymbol = nil; AOffset: Integer = 0): string;
+var
+  TypeText, ValueText: string;
 begin
   Result := AccessNames[AArgument.Access];
   if AArgument.Name <> '' then
     Result := Result + AArgument.SafeName;
   if Assigned(AArgument.ArgType) then
-    Result := Result + ': ' + TypeReferenceText(AArgument.ArgType);
+  begin
+    TypeText := TypeReferenceText(AArgument.ArgType);
+    Result := Result + ': ';
+    AddReference(ASymbol, AOffset + Length(Result) + 1, TypeText, False);
+    Result := Result + TypeText;
+  end;
   ValueText := AArgument.Value;
   if ValueText <> '' then
-    Result := Result + ' = ' + ValueText;
+  begin
+    Result := Result + ' = ';
+    if Assigned(AArgument.ArgType) then
+      AddReference(ASymbol, AOffset + Length(Result) + 1, ValueText, True);
+    Result := Result + ValueText;
+  end;
 end;
 
 function ProcedureNameText(AProcedure: TPasProcedure): string;
@@ -366,7 +394,7 @@ begin
     Result := AProcedure.SafeName;
 end;
 
-function ProcedureDeclaration(AProcedure: TPasProcedure): string;
+function ProcedureDeclaration(AProcedure: TPasProcedure; ASymbol: TDocSymbol): string;
 const
   PreferredDeclarationWidth = 80;
 var
@@ -377,7 +405,7 @@ var
   HeadText: string;
   SingleLineText: string;
   SuffixText: string;
-  ResultType: TPasType;
+  ReturnText: string;
 begin
   if AProcedure is TPasOperator then
     HeadText := TPasOperator(AProcedure).GetOperatorDeclaration(False)
@@ -396,19 +424,14 @@ begin
       if I > 0 then
         ArgumentsText := ArgumentsText + '; ';
       ArgumentsText := ArgumentsText + ArgumentDeclaration(
-        TPasArgument(AProcedure.ProcType.Args[I]));
+        TPasArgument(AProcedure.ProcType.Args[I]), ASymbol,
+        Length(HeadText) + 1 + Length(ArgumentsText));
     end;
 
   SuffixText := '';
-  if AProcedure is TPasFunction then
-  begin
-    ResultType := nil;
-    if Assigned(TPasFunction(AProcedure).FuncType) and
-      Assigned(TPasFunction(AProcedure).FuncType.ResultEl) then
-      ResultType := TPasFunction(AProcedure).FuncType.ResultEl.ResultType;
-    if Assigned(ResultType) then
-      SuffixText := SuffixText + ': ' + TypeReferenceText(ResultType);
-  end;
+  ReturnText := ASymbol.ResultType;
+  if ReturnText <> '' then
+    SuffixText := SuffixText + ': ' + ReturnText;
 
   if AProcedure.CallingConvention <> ccDefault then
     SuffixText := SuffixText + '; ' +
@@ -426,21 +449,27 @@ begin
   SingleLineText := HeadText;
   if ArgumentsText <> '' then
     SingleLineText := SingleLineText + '(' + ArgumentsText + ')';
-  SingleLineText := SingleLineText + SuffixText;
   if (ArgumentsText = '') or
-    (Length(SingleLineText) <= PreferredDeclarationWidth) then
-    Exit(SingleLineText);
+    (Length(SingleLineText) + Length(SuffixText) <= PreferredDeclarationWidth) then
+  begin
+    AddReference(ASymbol, Length(SingleLineText) + 3, ReturnText, False);
+    Exit(SingleLineText + SuffixText);
+  end;
 
+  { Recompute offsets while writing the multiline form. }
+  ASymbol.SignatureReferences := nil;
   Result := HeadText + '(' + #10;
   for I := 0 to AProcedure.ProcType.Args.Count - 1 do
   begin
     Result := Result + '  ' + ArgumentDeclaration(
-      TPasArgument(AProcedure.ProcType.Args[I]));
+      TPasArgument(AProcedure.ProcType.Args[I]), ASymbol, Length(Result) + 2);
     if I < AProcedure.ProcType.Args.Count - 1 then
       Result := Result + ';';
     Result := Result + #10;
   end;
-  Result := Result + ')' + SuffixText;
+  Result := Result + ')';
+  AddReference(ASymbol, Length(Result) + 3, ReturnText, False);
+  Result := Result + SuffixText;
 end;
 
 function PropertyDeclaration(AProperty: TPasProperty): string;
@@ -568,7 +597,7 @@ begin
     Result := Result + '#' + CanonicalText(ADeclaration);
 end;
 
-function ElementDeclaration(AElement: TPasElement): string;
+function ElementDeclaration(AElement: TPasElement; ASymbol: TDocSymbol): string;
 var
   ParserDeclaration: string;
 begin
@@ -584,7 +613,7 @@ begin
         SpecializeTypeText(TPasSpecializeType(AElement), True))
     else if AElement is TPasProcedure then
       Result := NormaliseDeclaration(
-        ProcedureDeclaration(TPasProcedure(AElement)))
+        ProcedureDeclaration(TPasProcedure(AElement), ASymbol))
     else
     begin
       ParserDeclaration := NormaliseDeclaration(
@@ -646,6 +675,49 @@ begin
     ASymbol.SignatureSuffix := ASymbol.SignatureSuffix + ': ' + ASymbol.ResultType;
 end;
 
+procedure ReadEnumValues(AEnum: TPasEnumType; AOwner: TDocSymbol;
+  const ASourceRoot, ADefaultFilename: string; ASourceTexts: TSourceTextCache;
+  AStyles: TDocumentationCommentStyles; AReadIncludes: Boolean);
+var
+  I: Integer;
+  Element: TPasEnumValue;
+  Value, Previous: TDocSymbol;
+  Assignment: string;
+begin
+  AOwner.EnumValues := TObjectList.Create(True);
+  Previous := nil;
+  for I := 0 to AEnum.Values.Count - 1 do
+  begin
+    Element := TPasEnumValue(AEnum.Values[I]);
+    Value := TDocSymbol.Create;
+    AOwner.EnumValues.Add(Value);
+    Value.Kind := skConstant;
+    Value.Name := Element.Name;
+    Value.QualifiedName := AOwner.QualifiedName + '.' + Value.Name;
+    Value.ID := 'enum-value:' + LowerCase(Value.QualifiedName);
+    Value.MemberOwner := AOwner;
+    Value.ParentSymbolID := AOwner.ID;
+    Value.Visibility := AOwner.Visibility;
+    Value.DeclarationText := Element.SafeName;
+    Assignment := Element.AssignedValue;
+    if Assignment <> '' then
+      Value.DeclarationText := Value.DeclarationText + ' = ' + Assignment;
+    Value.SourceFilename := RelativeSourceFilename(Element.SourceFilename, ASourceRoot);
+    Value.SourceLine := Element.SourceLinenumber;
+    Value.SourceColumn := ElementColumn(Element);
+    { A standalone comment can describe only the first value on its line. }
+    if (AReadIncludes or SameText(Value.SourceFilename, ADefaultFilename)) and
+      not ((Value.SourceLine = AOwner.SourceLine) and
+        SameText(Value.SourceFilename, AOwner.SourceFilename)) and
+      ((Previous = nil) or (Value.SourceLine <> Previous.SourceLine) or
+        not SameText(Value.SourceFilename, Previous.SourceFilename)) then
+      ParseDocumentationComment(ASourceTexts.TextFor(Element.SourceFilename),
+        Value.SourceLine, AStyles, Value.RawDocumentation,
+        Value.MarkdownDocumentation, Value.Directives);
+    Previous := Value;
+  end;
+end;
+
 procedure AddElementSymbols(AElement: TPasElement; AUnit: TDocUnit;
   const ASourceRoot, ADefaultFilename,
   ADefaultSourceFile, AParentSymbolID, AParentQualifiedName: string;
@@ -682,15 +754,15 @@ begin
   else
     QualifiedName := AParentQualifiedName + '.' + AElement.Name;
 
-  DeclarationText := ElementDeclaration(AElement);
   Symbol := TDocSymbol.Create;
   try
     Symbol.Name := AElement.Name;
     Symbol.QualifiedName := QualifiedName;
     Symbol.Kind := Kind;
     Symbol.Visibility := VisibilityOf(AElement);
-    Symbol.DeclarationText := DeclarationText;
     PopulateRoutineSignature(AElement, Symbol);
+    DeclarationText := ElementDeclaration(AElement, Symbol);
+    Symbol.DeclarationText := DeclarationText;
     if AElement.SourceFilename <> '' then
     begin
       ElementSourceFile := AElement.SourceFilename;
@@ -716,6 +788,9 @@ begin
     Symbol.ID := StableSymbolID(Kind, QualifiedName, DeclarationText);
     if AElement is TPasClassType then
       AddClassTypeRelationships(TPasClassType(AElement), Symbol);
+    if AElement is TPasEnumType then
+      ReadEnumValues(TPasEnumType(AElement), Symbol, ASourceRoot,
+        ADefaultFilename, ASourceTexts, ACommentStyles, AReadIncludeDocumentation);
     AUnit.Symbols.Add(Symbol);
   except
     Symbol.Free;

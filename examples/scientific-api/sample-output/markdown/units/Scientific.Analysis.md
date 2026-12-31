@@ -157,6 +157,8 @@ function NewtonStep(
 ): Double
 ```
 
+**Types** [`IRealFunction`](Scientific.Core.md#symbol-scientific-core-irealfunction-7542e455abe9e55d)
+
 Performs one Newton-Raphson root update.
 
 $$
@@ -263,6 +265,8 @@ function SimpsonEstimate(
 ): Double
 ```
 
+**Types** [`IRealFunction`](Scientific.Core.md#symbol-scientific-core-irealfunction-7542e455abe9e55d)
+
 Estimates an integral with one Simpson panel.
 
 $$
@@ -292,6 +296,8 @@ The Simpson estimate of the definite integral.
 ```pascal
 function Softmax(const Values: Array of Double): TDoubleArray
 ```
+
+**Types** [`TDoubleArray`](#symbol-scientific-analysis-tdoublearray-62038572069cc187)
 
 Converts arbitrary scores into a categorical probability distribution.
 

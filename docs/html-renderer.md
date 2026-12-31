@@ -109,6 +109,21 @@ usable, while global symbol search is unavailable. The category navigator is
 deliberately group-level; it does not duplicate the global search index with a
 link for every declaration.
 
+## Signature navigation
+
+A routine's detailed declaration links named parameter and result types
+and simple enum defaults. Copying the text keeps the Pascal syntax intact.
+The lookup checks enclosing types, the current unit and its interface
+dependencies. Explicitly qualified names select the named unit. Distinct
+overloads keep their own links. Ambiguous names, unrendered targets,
+external types, expressions and unsupported specializations stay plain.
+
+Use `gsFriendly` or `TGreetingStyle.gsFriendly` to find a value in the
+greeting example. The **enum value** search filter shows choices from
+visible enums. Following a default from code or search focuses its row,
+where a link leads back to the owning type. The links work offline with
+JavaScript disabled. Search requires JavaScript.
+
 ## Member navigation
 
 Type articles show a compact declaration header and keep their full notes.
@@ -261,7 +276,8 @@ readable non-interactive view without exposing inert controls.
 
 ## Search
 
-The offline search index contains one entry per renderable API symbol. Entries
+The offline search index contains one entry per renderable API symbol
+and each visible enum value. Entries
 include the name, qualified name, symbol kind, unit, visibility,
 documentation status, target URL, and a short documentation summary. Search
 requires all query terms and ranks exact and prefix name matches ahead of

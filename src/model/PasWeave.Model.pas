@@ -85,6 +85,19 @@ type
     PassingMode, TypeName: string;
   end;
 
+  TDocSymbol = class;
+  TDocUnit = class;
+
+  { One candidate in the formatted declaration. Position is a 1-based byte
+    offset. Targets are borrowed from the project after all units load. }
+  TSignatureReference = record
+    Position: Integer;
+    Text: string;
+    IsDefault: Boolean;
+    Target: TDocSymbol;
+    TargetUnit: TDocUnit;
+  end;
+
   { One renderable declaration in a unit. }
   TDocSymbol = class
   public
@@ -112,6 +125,9 @@ type
     HasReturnValue: Boolean;
     { Signature data retained after the parser releases its syntax tree. }
     Parameters: array of TDocParameter;
+    SignatureReferences: array of TSignatureReference;
+    { Owned values in declaration order, outside the unit symbol count. }
+    EnumValues: TObjectList;
     ResultType, SignatureSuffix: string;
     IsOverload, IsOverride, IsVirtual, IsClassMethod: Boolean;
     { Non-owning references. The unit owns the only copy of each symbol. }
@@ -242,6 +258,7 @@ end;
 
 destructor TDocSymbol.Destroy;
 begin
+  EnumValues.Free;
   InheritedBy.Free;
   InheritedMethods.Free;
   DeclaredMembers.Free;

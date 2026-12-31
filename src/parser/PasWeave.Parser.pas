@@ -107,7 +107,7 @@ implementation
 
 uses
   PasWeave.Diagnostics, PasWeave.FPCAdapter, PasWeave.FS, PasWeave.Validation,
-  PasWeave.Members;
+  PasWeave.Members, PasWeave.Signatures;
 
 
 procedure SplitPath(const APath: string; AParts: TStrings);
@@ -710,6 +710,7 @@ begin
       end;
       ResolveTypeRelationships(Result);
       ResolveMembers(Result);
+      ResolveSignatures(Result);
       ValidateProject(Result);
     except
       Result.Free;

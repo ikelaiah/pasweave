@@ -70,6 +70,7 @@ jobs:
           grep --quiet 'data-theme-control' build/pages/html/units/Scientific.Core.html
           grep --quiet 'data-math-display' build/pages/html/units/Scientific.Core.html
           grep --quiet 'href="#symbol-scientific-core-tvector2-x-' build/pages/html/units/Scientific.Core.html
+          grep -Fq 'const F: <a href="Scientific.Core.html#symbol-scientific-core-irealfunction-' build/pages/html/units/Scientific.Analysis.html
           grep --quiet 'data-unit-switcher' build/pages/html/units/Scientific.Core.html
           grep --quiet 'data-unit-switcher-filter' build/pages/html/units/Scientific.Core.html
           grep --quiet 'href="Scientific.Analysis.html"' build/pages/html/units/Scientific.Core.html
@@ -135,6 +136,8 @@ jobs:
           curl --fail --location --retry 8 --retry-delay 5 \
             "$site/units/Scientific.Core.html?revision=${GITHUB_SHA}" --output unit.html
           curl --fail --location --retry 8 --retry-delay 5 \
+            "$site/units/Scientific.Analysis.html?revision=${GITHUB_SHA}" --output analysis.html
+          curl --fail --location --retry 8 --retry-delay 5 \
             "$site/assets/search-index.js" --output search-index.js
           curl --fail --location --retry 8 --retry-delay 5 \
             "$site/assets/app.js" --output app.js
@@ -152,6 +155,7 @@ jobs:
           grep --quiet 'data-symbol-filter' symbols.html
           grep --quiet 'data-math-display' unit.html
           grep --quiet 'href="#symbol-scientific-core-tvector2-x-' unit.html
+          grep -Fq 'const F: <a href="Scientific.Core.html#symbol-scientific-core-irealfunction-' analysis.html
           grep --quiet 'data-unit-switcher' unit.html
           grep --quiet 'data-unit-switcher-filter' unit.html
           grep --quiet 'href="Scientific.Analysis.html"' unit.html
