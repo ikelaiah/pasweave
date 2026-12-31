@@ -16,6 +16,7 @@ from time import monotonic
 def annotate(exc_type, exc, tb):
     # Keep the failing assertion visible from the PR checks summary.
     message = "".join(traceback.format_exception(exc_type, exc, tb))[-3000:]
+    message = message.encode("ascii", "backslashreplace").decode()
     print("::error::" + message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
     sys.__excepthook__(exc_type, exc, tb)
 

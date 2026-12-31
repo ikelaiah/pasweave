@@ -1,14 +1,13 @@
 # PasWeave roadmap
 
-PasWeave `v0.9.5` helps maintainers find new documentation warnings
-and see the next edit in their own comment style. The next milestone
-focuses on real Free Pascal and Lazarus projects.
+PasWeave `v0.9.6` brings one-command builds to the
+[tested BGRABitmap package](docs/compatibility.md). The next milestone
+focuses on release candidates and stable public contracts.
 
 ## Proposed releases
 
 | Release | What a user should be able to do |
 |---|---|
-| [v0.9.6](docs/plans/v0.9.6.md) | Generate documentation for a real Lazarus package with one command on Windows and Linux. |
 | v0.10.0 | Try a release candidate and verify an upgrade against documented contracts. |
 | v1.0.0 | Publish reproducible offline HTML and Markdown with stable links and a supported upgrade path. |
 

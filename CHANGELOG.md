@@ -20,6 +20,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - Resolve sibling interface dependencies and preserve local include notes
   for Lazarus inputs. Invalidate cached builds when these files change.
+- Preserve UTF-8 comments through Windows text conversions.
 - Buffer large diagnostic lists, symbol indexes and member sections.
 
 ## [0.9.5] - 2026-12-31

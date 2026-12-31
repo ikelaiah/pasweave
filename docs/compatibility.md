@@ -76,7 +76,11 @@ The supported parser is FPC's `fcl-passrc` with an emphasis on ObjFPC unit
 interfaces. Delphi-specific extensions, arbitrary compiler flags and
 Lazarus IDE plugins have no general compatibility guarantee. See
 [parser integration](parser-integration.md) and [compiler settings](compiler-aware-parsing.md).
-Additional toolchains are experimental. Linux has no packaged download yet.
+An experimental [FPC 3.3.1 snapshot](https://github.com/fpc/FPCSource/tree/72eb1bc500bdb43881d8b7c37d99a61cf9a076ba)
+also passed the CLI and Pascal suites locally on Linux x86-64. The
+[manual snapshot workflow](../.github/workflows/compiler-snapshot.yml)
+pins this revision. Other development snapshots remain unverified.
+Linux has no packaged download yet.
 
 ## Reproduce the checks
 

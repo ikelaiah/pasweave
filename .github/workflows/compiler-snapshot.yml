@@ -1,0 +1,35 @@
+name: Experimental Free Pascal snapshot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: fpc/FPCSource
+          ref: 72eb1bc500bdb43881d8b7c37d99a61cf9a076ba
+          path: build/compiler
+          persist-credentials: false
+      - name: Bootstrap FPC 3.3.1 from the distribution compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes fp-compiler
+          make -C build/compiler -j3 all FPC="$(command -v ppcx64)"
+      - name: Compile the CLI and run both suites with the snapshot units
+        run: |
+          base="$PWD/build/compiler"
+          flags=(-n "-Fu$base/rtl/units/x86_64-linux")
+          for dir in "$base"/packages/*/units/x86_64-linux; do
+            flags+=("-Fu$dir")
+          done
+          "$base/compiler/ppcx64" -iV
+          make test FPC="$base/compiler/ppcx64 ${flags[*]}"
