@@ -35,6 +35,7 @@ page that matches your task.
 | [Contributing](../CONTRIBUTING.md) | Local workflow, tests, documentation rules, and review expectations |
 | [Code walkthrough](code-walkthrough.md) | Trace a declaration from source to output; ownership, change locations, and tests |
 | [Release procedure](releasing.md) | Versioning, validation gates, and publishing |
+| [v0.9.5 plan](plans/v0.9.5.md) | Actionable author feedback, warning comparisons and coverage, with a PasDoc and FPDoc comparison |
 | [v0.9.4 plan](plans/v0.9.4.md) | Find worked examples by topic and link to sections in Pascal notes |
 | [v0.9.3 plan](plans/v0.9.3.md) | Signature links, enum value notes and search, with a PasDoc and FPDoc comparison |
 | [v0.9.2 plan](plans/v0.9.2.md) | Member discovery, inheritance, overloads and comparison with PasDoc and FPDoc |

@@ -6,7 +6,7 @@
 [![Free Pascal](https://img.shields.io/badge/Free%20Pascal-3.2.2%2B-14b8a6)](docs/parser-integration.md)
 [![Lazarus](https://img.shields.io/badge/Lazarus-.lpi%20%7C%20.lpk-7c3aed)](docs/lazarus-projects.md)
 [![Windows](https://img.shields.io/badge/platform-Windows%20x86--64-2563eb)](docs/releasing.md)
-[![Version](https://img.shields.io/badge/version-0.9.4-635bff)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.5-635bff)](CHANGELOG.md)
 [![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-10b981)](https://github.com/ikelaiah/pasweave/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/ikelaiah/pasweave/pages.yml?branch=main&label=tests)](https://github.com/ikelaiah/pasweave/actions/workflows/pages.yml)
 [![Documentation](https://img.shields.io/badge/docs-live-0ea5e9)](https://ikelaiah.github.io/pasweave/)
@@ -30,7 +30,7 @@ network connection, or registry changes.
 
 [View the live showcase](https://ikelaiah.github.io/pasweave/) ·
 [Download for Windows](https://github.com/ikelaiah/pasweave/releases) ·
-[Read the v0.9.4 release notes](docs/release-notes/RELEASE_NOTE_v0.9.4.md)
+[Read the v0.9.5 release notes](docs/release-notes/RELEASE_NOTE_v0.9.5.md)
 
 > **Project status:** PasWeave is pre-release software. It targets Free Pascal
 > and `{$mode objfpc}` first; see [scope and limitations](#scope-and-limitations)
@@ -251,6 +251,22 @@ pasweave build src --project-mark=ACME --theme-accent=#7c3aed --theme-accent-2=#
 Defaults reproduce the built-in light and dark schemes; invalid values are
 rejected before any output is written. See [the HTML renderer guide](docs/html-renderer.md)
 for the reader theme control and branding contract.
+
+### Find the next documentation fix
+
+```sh
+pasweave build src --recursive --output build/docs --author-report
+```
+
+Open `build/docs/author-report.html` to find the declaration and suggested
+edit. The report stays outside the HTML and Markdown folders you publish.
+The terminal shows the first three warning groups. Add `--verbose` for all
+details.
+
+To review only what changed, save `diagnostics.json` from a trusted base
+build in a separate directory. Add `--baseline=build/base/diagnostics.json`
+to compare and `--fail-on=new-warning` to block new or uncertain warnings.
+See the [worked example](docs/authoring-feedback.md#compare-a-change-with-a-trusted-build).
 
 ### Enforce documentation coverage in CI
 

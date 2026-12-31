@@ -5,6 +5,7 @@ A successful build writes a self-contained documentation bundle:
 ```text
 build/docs/
 ├── api-model.json
+├── author-report.html    (with --author-report)
 ├── diagnostics.json
 ├── manifest.json
 ├── html/
@@ -114,8 +115,15 @@ alongside them. `configurationSource` names the `pasweave.json` file used, and
 arguments shortened to their final component. Absolute source roots are
 shown as `.`. The fingerprint still uses full paths. See the [project configuration guide](project-configuration.md).
 
-`diagnostics.json` contains stable codes for CI. Keep the model, diagnostics
-and manifest in your build workspace. Publish the HTML or Markdown tree after
+`diagnostics.json` keeps schema version 1 and adds `comparisonVersion`,
+`context` and `omittedSources`. Each authoring warning records `symbolId`,
+`symbolKind`, `qualifiedName`, `signature`, `ownerCount`, `subject`,
+`subjectOrder` and `commentStyle`. With a baseline each warning has a
+`change` value. The top-level `comparison` object counts `new`, `existing`,
+`resolved`, `uncertain` and `unverified` occurrences. See the
+[comparison rules](authoring-feedback.md#how-matches-work).
+
+Keep the model, diagnostics, author report and manifest in your build workspace. Publish the HTML or Markdown tree after
 reviewing source comments, links and diagnostics.
 
 The terminal summary counts the API symbols included by the visibility policy.
@@ -140,7 +148,9 @@ clean-build path, interruption recovery, and invalidation rules.
 | `3` | Unexpected internal failure |
 
 `--fail-on=error` is the default. `--fail-on=warning` also fails on authoring
-feedback. Add `--verbose` for diagnostic details without a stack trace.
+feedback. `--fail-on=new-warning` requires a compatible `--baseline` and fails
+on errors, new warnings or uncertain matches. Add `--verbose` for every
+diagnostic occurrence.
 
 All generated HTML, CSS, JavaScript, search-index, Markdown, and JSON files use
 deterministic UTF-8 output with LF line endings.

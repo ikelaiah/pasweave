@@ -12,10 +12,13 @@ procedure WriteProjectJSON(AProject: TDocProject; const AFileName: string);
 function DiagnosticsToJSON(AProject: TDocProject): UTF8String;
 procedure WriteDiagnosticsJSON(AProject: TDocProject; const AFileName: string);
 
+{ Loads only the fields needed for comparison and cached CLI feedback. }
+function ReadDiagnosticSnapshot(const AData, AContext: string): TDocProject;
+
 implementation
 
 uses
-  Classes, SysUtils, FPJSON, PasWeave.Diagnostics, PasWeave.Output;
+  Classes, SysUtils, FPJSON, JSONParser, JSONScanner, PasWeave.Diagnostics, PasWeave.Output;
 
 function SortedObjects(AList: TList; const AKeyPrefix: string): TStringList;
 var
@@ -232,6 +235,19 @@ begin
       Item.Add('sourceColumn', Diagnostic.SourceColumn);
       Item.Add('message', Diagnostic.MessageText);
       Item.Add('details', Diagnostic.Details);
+      if Diagnostic.SymbolID <> '' then
+      begin
+        Item.Add('symbolId', Diagnostic.SymbolID);
+        Item.Add('qualifiedName', Diagnostic.QualifiedName);
+        Item.Add('symbolKind', Diagnostic.SymbolKind);
+        Item.Add('signature', Diagnostic.Signature);
+        Item.Add('subject', Diagnostic.Subject);
+        Item.Add('subjectOrder', Diagnostic.SubjectOrder);
+        Item.Add('commentStyle', Diagnostic.CommentStyle);
+        Item.Add('ownerCount', Diagnostic.OwnerCount);
+      end;
+      if Diagnostic.Change <> wcNone then
+        Item.Add('change', ChangeNames[Diagnostic.Change]);
       Result.Add(Item);
     end;
   finally
@@ -272,6 +288,7 @@ end;
 function DiagnosticsToJSON(AProject: TDocProject): UTF8String;
 var
   Root: TJSONObject;
+  Comparison: TJSONObject;
   Diagnostics: TList;
   I: Integer;
 begin
@@ -283,6 +300,19 @@ begin
     for I := 0 to AProject.Errors.Count - 1 do
       Diagnostics.Add(AProject.Errors[I]);
     Root.Add('schemaVersion', 1);
+    Root.Add('comparisonVersion', 1);
+    Root.Add('context', AProject.DiagnosticContext);
+    Root.Add('omittedSources', AProject.FailedFiles);
+    if AProject.Comparison.Active then
+    begin
+      Comparison := TJSONObject.Create;
+      Root.Add('comparison', Comparison);
+      Comparison.Add('new', AProject.Comparison.NewCount);
+      Comparison.Add('existing', AProject.Comparison.Existing);
+      Comparison.Add('uncertain', AProject.Comparison.Uncertain);
+      Comparison.Add('resolved', AProject.Comparison.Resolved);
+      Comparison.Add('unverified', AProject.Comparison.Unverified);
+    end;
     Root.Add('diagnostics', DiagnosticListToJSON(Diagnostics));
     Root.Add('warningCount', AProject.Warnings.Count);
     Root.Add('errorCount', AProject.Errors.Count);
@@ -293,6 +323,91 @@ begin
   finally
     Diagnostics.Free;
     Root.Free;
+  end;
+end;
+
+function ReadDiagnosticSnapshot(const AData, AContext: string): TDocProject;
+var
+  Parser: TJSONParser;
+  Data: TJSONData;
+  Root, Obj: TJSONObject;
+  Items: TJSONArray;
+  I: Integer;
+  D: TDiagnostic;
+  Severity: TDiagnosticSeverity;
+
+  function Required(const Key: string): string;
+  begin
+    if (Obj.Find(Key) = nil) or (Obj.Find(Key).JSONType <> jtString) then
+      raise EConvertError.Create('invalid diagnostic field ' + Key);
+    Result := Obj.Strings[Key];
+  end;
+
+  function CountField(const Key: string): Integer;
+  begin
+    if (Obj.Find(Key) = nil) or (Obj.Find(Key).JSONType <> jtNumber) or
+      not TryStrToInt(Obj.Find(Key).AsString, Result) or (Result < 0) then
+      raise EConvertError.Create('invalid diagnostic count ' + Key);
+  end;
+
+begin
+  Parser := TJSONParser.Create(AData, [joUTF8, joStrict]);
+  try
+    Data := Parser.Parse;
+  finally
+    Parser.Free;
+  end;
+  try
+    if (Data = nil) or (Data.JSONType <> jtObject) then
+      raise EConvertError.Create('expected diagnostics.json');
+    Root := TJSONObject(Data);
+    Obj := Root;
+    if (CountField('schemaVersion') <> 1) or
+       (CountField('comparisonVersion') <> 1) then
+      raise EConvertError.Create('unsupported diagnostics version');
+    if Required('context') <> AContext then
+      raise EConvertError.Create('incompatible project or build settings');
+    Items := Root.Arrays['diagnostics'];
+    Result := TDocProject.Create;
+    try
+      Result.DiagnosticContext := AContext;
+      Result.FailedFiles := Required('omittedSources');
+      for I := 0 to Items.Count - 1 do
+      begin
+        Obj := Items.Objects[I];
+        if not TryParseDiagnosticSeverity(Required('severity'), Severity) then
+          raise EConvertError.Create('invalid diagnostic severity');
+        D := TDiagnostic.Create(Severity, Required('sourceFilename'),
+          CountField('sourceLine'), CountField('sourceColumn'),
+          Required('message'), Required('details'), Required('code'));
+        if Severity = dsError then
+          Result.Errors.Add(D)
+        else
+        begin
+          Result.Warnings.Add(D);
+          D.SymbolID := Required('symbolId');
+          D.SymbolKind := Required('symbolKind');
+          D.QualifiedName := Required('qualifiedName');
+          D.Signature := Required('signature');
+          D.Subject := Required('subject');
+          D.SubjectOrder := CountField('subjectOrder');
+          D.CommentStyle := Required('commentStyle');
+          D.OwnerCount := CountField('ownerCount');
+          if (D.SymbolID = '') or (D.SymbolKind = '') or
+            (D.QualifiedName = '') or (D.OwnerCount = 0) or (D.Code = '') then
+            raise EConvertError.Create('missing warning identity');
+        end;
+      end;
+      Obj := Root;
+      if (CountField('warningCount') <> Result.Warnings.Count) or
+        (CountField('errorCount') <> Result.Errors.Count) then
+        raise EConvertError.Create('inconsistent diagnostic counts');
+    except
+      Result.Free;
+      raise;
+    end;
+  finally
+    Data.Free;
   end;
 end;
 

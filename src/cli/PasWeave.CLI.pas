@@ -22,13 +22,14 @@ function RunPasWeave: Integer;
 implementation
 
 uses
-  Classes, SysUtils, PasWeave.CLI.Options, PasWeave.CLI.Inspect,
+  Classes, Contnrs, SysUtils, PasWeave.Feedback, PasWeave.FS, PasWeave.Hashing,
+  PasWeave.CLI.Options, PasWeave.CLI.Inspect,
   PasWeave.Comments,
   PasWeave.Compiler, PasWeave.Config,
   PasWeave.Diagnostics, PasWeave.Incremental, PasWeave.Lazarus,
   PasWeave.Lazarus.Support, PasWeave.Model,
   PasWeave.Model.JSON, PasWeave.Output, PasWeave.Parser, PasWeave.SourceLinks,
-  PasWeave.Render.Markdown, PasWeave.Render.HTML,
+  PasWeave.Render.Markdown, PasWeave.Render.HTML, PasWeave.Render.Author,
   PasWeave.Render.HTML.Assets, PasWeave.Render.Support, PasWeave.Validation,
   PasWeave.Version;
 
@@ -52,7 +53,8 @@ begin
   WriteLn('                 [--repository-url=<url>]');
   WriteLn('                 [--source-link-template=<relative-template>]');
   WriteLn('                 [--min-documentation-coverage=<0-100>]');
-  WriteLn('                 [--fail-on=<error|warning>]');
+  WriteLn('                 [--baseline=<diagnostics.json>] [--author-report]');
+  WriteLn('                 [--fail-on=<error|warning|new-warning>]');
   WriteLn('                 [--clean]');
   WriteLn('                 [--verbose]');
   WriteLn;
@@ -76,7 +78,10 @@ begin
   WriteLn('Authoring feedback and CI:');
   WriteLn('  --min-documentation-coverage fails the build below the percentage');
   WriteLn('  --fail-on=error is the default; warning also fails on authoring feedback');
-  WriteLn('  diagnostics.json is written beside api-model.json');
+  WriteLn('  --baseline compares warnings with a saved diagnostics.json outside the output');
+  WriteLn('  --fail-on=new-warning requires a baseline and fails on new or uncertain warnings');
+  WriteLn('  --author-report writes author-report.html beside diagnostics.json');
+  WriteLn('  --verbose includes all diagnostic occurrences and per-unit details on rebuild');
   WriteLn;
   WriteLn('Incremental builds:');
   WriteLn('  repeated builds skip unchanged parse and render work by default');
@@ -112,18 +117,9 @@ begin
 end;
 
 procedure PrintDiagnostic(ADiagnostic: TDiagnostic; AVerbose: Boolean);
-var
-  Location: string;
 begin
-  Location := ADiagnostic.SourceFilename;
-  if ADiagnostic.SourceLine > 0 then
-  begin
-    Location := Location + ':' + IntToStr(ADiagnostic.SourceLine);
-    if ADiagnostic.SourceColumn > 0 then
-      Location := Location + ':' + IntToStr(ADiagnostic.SourceColumn);
-  end;
   WriteLn('[', DiagnosticSeverityName(ADiagnostic.Severity), ' ',
-    ADiagnostic.Code, '] ', Location, '  ', ADiagnostic.MessageText);
+    ADiagnostic.Code, '] ', DiagnosticLocation(ADiagnostic), '  ', ADiagnostic.MessageText);
   if AVerbose then
   begin
     WriteLn('        severity=', DiagnosticSeverityName(ADiagnostic.Severity));
@@ -138,7 +134,9 @@ type
   TBuildPipeline = class
   private
     Options: TBuildOptions;
-    Project: TDocProject;
+    Project, Baseline: TDocProject;
+    Context, DefaultStyle: string;
+    Groups: TObjectList;
     OldManifest: TManifest;
     LazarusConfiguration: TLazarusConfiguration;
     IsLazarusInput: Boolean;
@@ -146,6 +144,10 @@ type
     StartTick: QWord;
     Fingerprint: string;
     ConfigText, PublishedConfig: string;
+    procedure PrepareFeedback;
+    procedure PrintFeedback;
+    function PolicyExitCode: Integer;
+    function LoadCachedDiagnostics: Boolean;
     procedure ReportOutput(AManifest: TManifest);
     procedure AppendConfigLine(const ALine: string);
     procedure AppendConfigValue(const AKey, AValue: string);
@@ -173,6 +175,8 @@ end;
 
 destructor TBuildPipeline.Destroy;
 begin
+  Groups.Free;
+  Baseline.Free;
   Project.Free;
   OldManifest.Free;
   LazarusConfiguration.Free;
@@ -362,7 +366,9 @@ begin
       IntToStr(Options.MinimumCoverage))
   else
     AppendConfigValue('min-documentation-coverage', '');
-  AppendConfigValue('fail-on', DiagnosticSeverityName(Options.FailureSeverity));
+  if Options.FailOnNew then AppendConfigValue('fail-on', 'new-warning')
+  else AppendConfigValue('fail-on', DiagnosticSeverityName(Options.FailureSeverity));
+  if Options.AuthorReport then ConfigText := ConfigText + 'author-report=true' + #10;
   AppendConfigValue('output',
     StringReplace(Options.OutputPath, '\', '/', [rfReplaceAll]));
   AppendConfigValue('visibility', VisibilityPolicyName(Options.VisibilityPolicy));
@@ -371,9 +377,114 @@ begin
       [rfReplaceAll]));
 end;
 
+procedure TBuildPipeline.PrepareFeedback;
+var
+  Name, Body, Root: string;
+begin
+  if dcsBrace in Options.CommentStyles then DefaultStyle := 'brace'
+  else if dcsParen in Options.CommentStyles then DefaultStyle := 'paren'
+  else DefaultStyle := 'slash';
+  Name := Options.ProjectName;
+  if Name = '' then Name := DefaultProjectName(Options.SourcePath);
+  Context := 'project=' + Name + #10 +
+    'target=' + Options.CompilerOptions.TargetOS + '/' + Options.CompilerOptions.TargetCPU + #10 +
+    'mode=' + Options.BuildMode + #10 +
+    'defines=' + Options.CompilerOptions.Defines.CommaText + #10 +
+    'visibility=' + VisibilityPolicyName(Options.VisibilityPolicy) + #10 +
+    'comments=' + DocumentationCommentStylesText(Options.CommentStyles) + #10 +
+    'recursive=' + BoolToStr(Options.DiscoveryOptions.Recursive, True) + #10 +
+    'include=' + Options.DiscoveryOptions.IncludePatterns.CommaText + #10 +
+    'exclude=' + Options.DiscoveryOptions.ExcludePatterns.CommaText;
+  if Options.Baseline = '' then Exit;
+  Root := IncludeTrailingPathDelimiter(ExpandFileName(Options.OutputPath));
+  if SameText(Copy(ExpandFileName(Options.Baseline), 1, Length(Root)), Root) then
+    raise EPasWeaveInputError.Create('keep --baseline outside the output directory');
+  try
+    Body := ReadFileToString(Options.Baseline);
+    Baseline := ReadDiagnosticSnapshot(Body, Context);
+    if Baseline.FailedFiles <> '' then
+      raise EConvertError.Create('baseline has omitted sources');
+  except
+    on E: Exception do
+      raise EPasWeaveInputError.Create('invalid --baseline: ' + E.Message +
+        '. Regenerate diagnostics.json from the base revision with the same settings, ' +
+        'e.g. pasweave build src --recursive --output build/base');
+  end;
+  ConfigText := ConfigText + 'baseline=' + SHA256HexString(Body) + #10;
+end;
+
+function TBuildPipeline.LoadCachedDiagnostics: Boolean;
+var
+  I: Integer;
+  Body: string;
+begin
+  Result := False;
+  for I := 0 to High(OldManifest.Entries) do
+    if OldManifest.Entries[I].Path = 'diagnostics.json' then
+    begin
+      try
+        Body := ReadFileToString(IncludeTrailingPathDelimiter(Options.OutputPath) +
+          'diagnostics.json');
+        if SHA256HexString(Body) <> OldManifest.Entries[I].SHA256 then Exit;
+        Project := ReadDiagnosticSnapshot(Body, Context);
+        Result := (Project.Errors.Count = OldManifest.ErrorCount) and
+          (Project.Warnings.Count = OldManifest.WarningCount) and
+          (Project.FailedFiles = OldManifest.FailedFiles);
+        if not Result then FreeAndNil(Project);
+      except
+        on E: Exception do FreeAndNil(Project);
+      end;
+      Exit;
+    end;
+end;
+
+function TBuildPipeline.PolicyExitCode: Integer;
+begin
+  Result := Ord(HasDiagnosticsAtOrAbove(Project, Options.FailureSeverity) or
+    (Options.FailOnNew and (Project.Comparison.NewCount + Project.Comparison.Uncertain > 0)));
+end;
+
+procedure TBuildPipeline.PrintFeedback;
+var
+  I, J, Limit: Integer;
+  Group: TWarningGroup;
+  Prefix, Title: string;
+begin
+  for I := 0 to Project.Errors.Count - 1 do
+    PrintDiagnostic(TDiagnostic(Project.Errors[I]), Options.Verbose);
+  if Project.FailedFiles <> '' then WriteLn('Omitted sources: ', Project.FailedFiles);
+  if (Options.FailureSeverity = dsWarning) and (Project.Warnings.Count > 0) then
+    WriteLn('Failed --fail-on=warning');
+  if Options.FailOnNew and (Project.Comparison.NewCount + Project.Comparison.Uncertain > 0) then
+    WriteLn('Failed --fail-on=new-warning');
+  if Project.Comparison.Active then WriteLn('Warnings: ', ComparisonText(Project.Comparison));
+  Limit := Groups.Count;
+  if not Options.Verbose and (Limit > 3) then Limit := 3;
+  for I := 0 to Limit - 1 do
+  begin
+    Group := TWarningGroup(Groups[I]);
+    Prefix := Group.Status;
+    if Prefix <> '' then Prefix := Prefix + ' ';
+    Title := Group.First.QualifiedName;
+    if Group.First.Signature <> '' then
+      Title := Title + '  ' + StringReplace(Group.First.Signature, #10, ' ', [rfReplaceAll]);
+    WriteLn(Prefix, Group.First.Code, '  ', DiagnosticLocation(Group.First), '  ', Title);
+    WriteLn(Group.Advice(DefaultStyle, not Options.Verbose));
+    if Group.Subjects(wcExisting) <> '' then
+      WriteLn('Already flagged: ', Group.Subjects(wcExisting));
+    if (Group.NewCount > 0) and (Group.Uncertain > 0) then
+      WriteLn('Uncertain matches: ', Group.Subjects(wcUncertain));
+    if Options.Verbose then
+      for J := 0 to Group.Items.Count - 1 do
+        PrintDiagnostic(TDiagnostic(Group.Items[J]), True);
+  end;
+  if Groups.Count > Limit then
+    WriteLn(Groups.Count - Limit, ' more warning groups. Use --verbose for all details.');
+end;
+
 procedure TBuildPipeline.ComputeFingerprint;
 var
-InputFiles: TStringList;
+  InputFiles: TStringList;
 begin
   if IsLazarusInput then
     InputFiles := EnumerateInputFiles(Options.SourcePath, True, nil,
@@ -394,7 +505,7 @@ end;
 
 function TBuildPipeline.TryUseCachedOutput(out AExitCode: Integer): Boolean;
 var
-ManifestExisted: Boolean;
+  ManifestExisted: Boolean;
 begin
   Result := False;
   ManifestExisted := FileExists(ManifestFilePath(Options.OutputPath));
@@ -405,17 +516,16 @@ begin
   if (not Options.CleanBuild) and Assigned(OldManifest) and
     (OldManifest.APICount >= 0) and (OldManifest.DocumentedCount >= 0) and
     (OldManifest.InputFingerprint = Fingerprint) and
-    ManifestOutputsPresent(OldManifest, Options.OutputPath) then
+    ManifestOutputsPresent(OldManifest, Options.OutputPath) and LoadCachedDiagnostics then
   begin
+    CompareWarnings(Project, Baseline);
+    Groups := GroupWarnings(Project);
     WriteLn('[up-to-date] output already matches current inputs');
     ReportOutput(OldManifest);
     if Options.Verbose then
       WriteLn('elapsed=', MonotonicMilliseconds - StartTick, ' ms; ' +
         'peak-heap=', PeakHeapBytes, ' bytes');
-    AExitCode := 0;
-    if (OldManifest.ErrorCount > 0) or
-      ((Options.FailureSeverity = dsWarning) and (OldManifest.WarningCount > 0)) then
-      AExitCode := 1;
+    AExitCode := PolicyExitCode;
     Result := True;
   end;
 end;
@@ -445,12 +555,12 @@ begin
   UnitLabel := ' units';
   if AManifest.UnitCount = 1 then
     UnitLabel := ' unit';
+  PrintFeedback;
   WriteLn('Generated ', AManifest.SymbolCount, ' symbols from ',
     AManifest.UnitCount, ' of ', AManifest.AttemptedCount,
     ' units, with ', AManifest.WarningCount, ' warnings and ',
     AManifest.ErrorCount, ' errors.');
-  if AManifest.FailedFiles <> '' then
-    WriteLn('Omitted sources: ', AManifest.FailedFiles);
+  if Options.AuthorReport then WriteLn('Author report  ', Root, AuthorReportFilename);
   if (AManifest.ErrorCount + AManifest.WarningCount) > 0 then
     WriteLn('Diagnostics  ', Root, 'diagnostics.json');
   if (AManifest.UnitCount > 0) and (AManifest.DocumentedCount = 0) then
@@ -466,7 +576,6 @@ function TBuildPipeline.RenderAndReport: Integer;
 var
   I: Integer;
   UnitModel: TDocUnit;
-  Diagnostic: TDiagnostic;
   OutputFile: string;
   DiagnosticOutputFile: string;
   MarkdownOutputPath: string;
@@ -492,6 +601,9 @@ begin
     WriteLn('Using configuration ', Options.ConfigSource);
   if Options.HasMinimumCoverage then
     AddDocumentationCoverageDiagnostic(Project, Options.MinimumCoverage);
+  Project.DiagnosticContext := Context;
+  CompareWarnings(Project, Baseline);
+  Groups := GroupWarnings(Project);
   OutputFile := IncludeTrailingPathDelimiter(Options.OutputPath) + 'api-model.json';
   WriteProjectJSON(Project, OutputFile);
   DiagnosticOutputFile := IncludeTrailingPathDelimiter(Options.OutputPath) +
@@ -503,23 +615,17 @@ begin
     Options.MarkdownTarget = 'docsprout');
   HTMLOutputPath := IncludeTrailingPathDelimiter(Options.OutputPath) + 'html';
   WriteHTMLDocumentation(Project, HTMLOutputPath);
+  if Options.AuthorReport then
+    WriteAuthorReport(Project, Groups, Options.OutputPath, DefaultStyle,
+      Options.HasMinimumCoverage);
 
-  for I := 0 to Project.Units.Count - 1 do
-  begin
-    UnitModel := TDocUnit(Project.Units[I]);
-    WriteLn('[ok]    ', UnitModel.SourceFilename, '  ',
-      UnitModel.Symbols.Count, ' symbols');
-  end;
-  for I := 0 to Project.Errors.Count - 1 do
-  begin
-    Diagnostic := TDiagnostic(Project.Errors[I]);
-    PrintDiagnostic(Diagnostic, Options.Verbose);
-  end;
-  for I := 0 to Project.Warnings.Count - 1 do
-  begin
-    Diagnostic := TDiagnostic(Project.Warnings[I]);
-    PrintDiagnostic(Diagnostic, Options.Verbose);
-  end;
+  if Options.Verbose then
+    for I := 0 to Project.Units.Count - 1 do
+    begin
+      UnitModel := TDocUnit(Project.Units[I]);
+      WriteLn('[ok]    ', UnitModel.SourceFilename, '  ',
+        UnitModel.Symbols.Count, ' symbols');
+    end;
 
   NewManifest := BuildManifestFromLedger;
   try
@@ -540,10 +646,7 @@ begin
     WriteLn('elapsed=', MonotonicMilliseconds - StartTick, ' ms; ' +
       'peak-heap=', PeakHeapBytes, ' bytes');
 
-  if HasDiagnosticsAtOrAbove(Project, Options.FailureSeverity) then
-    Result := 1
-  else
-    Result := 0;
+  Result := PolicyExitCode;
 end;
 
 function TBuildPipeline.Run: Integer;
@@ -552,6 +655,7 @@ var
 begin
   PrepareInput;
   BuildConfigurationText;
+  PrepareFeedback;
   ComputeFingerprint;
   if TryUseCachedOutput(CachedExitCode) then
     Exit(CachedExitCode);

@@ -27,6 +27,12 @@ every listed output file still exists with the recorded size, PasWeave skips
 parsing and rendering entirely. Content is hashed, so touching a file without
 changing its bytes does not cause a rebuild, while any byte change does.
 
+The fingerprint includes the contents of `--baseline` and the
+`--author-report` setting. Before reusing a build PasWeave verifies the
+checksum and structure of `diagnostics.json`. An unchanged build can then
+show the same suggested edits and enforce the same policy. Changing just
+the saved snapshot refreshes the comparison.
+
 ## The manifest
 
 `manifest.json` is written at the output root beside `api-model.json`. It is
@@ -55,6 +61,9 @@ unit was removed from the source tree), PasWeave removes the superseded pages
 and assets listed in the prior manifest but absent from the new one. It never
 sweeps an output directory by extension or wildcard, so files the user placed
 there — such as a Pages `CNAME` or `.nojekyll` — are preserved.
+
+When you disable `--author-report`, PasWeave removes the old report only
+if its contents still match the checksum in the previous manifest.
 
 ## Interrupted builds and recovery
 

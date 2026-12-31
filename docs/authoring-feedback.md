@@ -1,9 +1,79 @@
 # Authoring feedback and reference integrity
 
-PasWeave v0.4.0 validates parsed documentation data after the complete
-project model has been built. This makes authoring feedback deterministic and
-available to the JSON, Markdown, and HTML outputs without inspecting rendered
-pages.
+## Find the next fix
+
+```sh
+pasweave build src --recursive --output build/docs --author-report
+```
+
+Read the terminal for errors and omitted files first. The first three
+warning groups show a declaration, location and suggested edit. Each
+group covers one code on one declaration. The terminal shows up to two
+subjects per suggestion. Use `--verbose` for every occurrence and
+`diagnostics.json` for automation. An unchanged build repeats the feedback.
+
+Open `build/docs/author-report.html` beside the generated `html/` folder.
+Expand a unit to see its affected declarations. Use the filter to narrow
+the list, then clear it to see all units again. Disclosures and links work
+without JavaScript. Links open the exact API declaration and, when
+configured, its [source](navigation-and-source-traceability.md). Hidden declarations have local
+locations only. The report may include private names. Publish only the
+`html/` or `markdown/` tree.
+
+A missing description and a warning count different things. A routine can
+have excellent introductory prose and still need a parameter description.
+Missing prose alone adds no warning. The API count excludes unit
+declarations. A configured CI coverage threshold includes them and is
+shown separately.
+
+## Compare a change with a trusted build
+
+On the base revision, save a snapshot outside the next output folder.
+
+```sh
+pasweave build src --recursive --output build/base
+```
+
+After editing the same project, compare against the saved file.
+
+```sh
+pasweave build src --recursive --output build/docs --author-report --baseline=build/base/diagnostics.json
+```
+
+Try the [ScaleProbe fixture](../tests/fixtures/feedback/ScaleProbe.pas).
+Use its path instead of `src` in both commands. Add `Offset` after
+`Factor` in the interface and implementation. The existing `Factor`
+warning stays visible. The new warning suggests adding this line inside
+the existing `(* ... *)` comment.
+
+```pascal
+  @param Offset <describe Offset>
+```
+
+Replace the placeholder with your explanation. Rebuild against the same
+baseline to confirm zero new warnings. PasWeave never edits Pascal files.
+An undocumented declaration gets a complete block suggestion, using
+braces by default. Slash comments require explicit opt-in.
+
+### How matches work
+
+- PasWeave matches the declaration ID, warning code and case-insensitive
+  subject first. Each occurrence matches once. Moving a declaration or
+  changing the checkout location leaves the match intact.
+- When a signature changes, PasWeave can match by kind and qualified name
+  if there is exactly one such declaration in both builds. Warning-free
+  overloads count. An ambiguous match is **uncertain** and the prior
+  occurrence is **unverified**. Review the signatures before accepting it.
+- A previous warning with no current match is **resolved** in a complete
+  build. If parsing omitted sources, unmatched previous warnings remain
+  **unverified**. A partial build cannot serve as a baseline.
+
+Use the same logical project name, compiler target, defines, build mode,
+visibility, comment styles and discovery settings. Set `--project-name`
+explicitly if the source directory name differs between checkouts.
+Presentation options and output locations can differ. In CI, save the
+base file as a trusted artifact and use the same target for each pair of
+builds. Generate separate baselines for Windows and Linux.
 
 ## Diagnostic contract
 
@@ -67,16 +137,18 @@ they do not independently re-resolve prose references.
 
 ## CI policy
 
-The useful local default is to fail only on errors. Use the options below to
-make warnings and documentation coverage release gates:
+| Build option | When the build exits 1 |
+|---|---|
+| `--fail-on=error` (default) | Any error |
+| `--fail-on=warning` | Any error or warning |
+| `--baseline=FILE --fail-on=new-warning` | Any error, new warning or uncertain match |
 
-```text
-pasweave build src --fail-on=warning
-pasweave build src --min-documentation-coverage=90 --fail-on=warning
-```
+Comparison alone is advisory. Pass these comparison options on the command
+line. A missing required file, malformed snapshot, incompatible build or
+baseline inside the output directory exits 2. Regenerate older snapshots
+from the base revision using v0.9.5 with matching settings.
 
-`--fail-on` accepts `error` (the default) or `warning`. The latter fails on
-either severity. `--min-documentation-coverage` accepts an integer from 0 to
+`--min-documentation-coverage` accepts an integer from 0 to
 100 and emits `PW411` when renderable documented symbols fall below it.
 Coverage includes every effectively renderable symbol, including a unit symbol,
 and excludes private and strict-private declarations and children of such
@@ -89,10 +161,10 @@ Markdown or HTML.
 
 ## Real-project audit
 
-The checked-out `mathlib-fp` validation corpus was rebuilt from its 50-unit
-`src` tree with the default error-only policy. PasWeave produced 2,978 symbols
-and 50 Markdown and HTML unit pages with zero errors and 2,846 `PW401`
-warnings. Those warnings identify routine parameters without matching
-structured documentation; the command correctly exited 0 under the useful
-local default. Projects that want those findings to block CI can opt into
-`--fail-on=warning`.
+A v0.9.5 build of the [pinned mathlib-fp tree](mathlib-fp-validation.md)
+with the default Pascal comment styles produced 2,978 symbols and 50
+Markdown and HTML unit pages with zero errors. The 2,846 warnings
+comprised 2,842 missing parameters (`PW401`), two unknown parameters
+(`PW403`) and two invalid `@returns` directives (`PW404`). The build
+exited 0 under the default error-only policy. Projects that want those
+findings to block CI can opt into `--fail-on=warning`.
