@@ -5,6 +5,20 @@ input to `pasweave build`. It reads the XML directly and never starts Lazarus.
 The selected files are passed through the same `fcl-passrc` adapter used for
 direct Pascal inputs.
 
+## Numbered entries and local dependencies
+
+PasWeave accepts repeated XML elements and decimal suffixes such as
+`Unit0` and `Item1`. Actual children determine membership even when the
+XML count is stale. Both child and attribute forms of `IsPartOfProject`
+are honored. Package includes keep their source comments. For interface
+dependencies, listed units win, followed by configured unit paths and
+then a case-insensitive search in the referring source directory.
+Ambiguous sibling matches are rejected. The build fingerprint covers
+sibling source and include files, so unrelated changes there can also
+trigger a rebuild.
+
+See the [one-command BGRABitmap example](compatibility.md#lazarus).
+
 ## Usage
 
 ```text
@@ -60,7 +74,8 @@ supported; every other macro is an input error.
 
 ## Package resolution and diagnostics
 
-Referenced packages are resolved before source parsing. A package reference
+Referenced packages are resolved before source parsing. A missing name-only
+`FCL` package is reported as external. Every other package reference
 must resolve to one local `.lpk` file by its explicit filename or package
 basename/name. Missing files, multiple candidates, malformed XML, unsupported
 macros, duplicate default/selected modes, and cyclic package references are

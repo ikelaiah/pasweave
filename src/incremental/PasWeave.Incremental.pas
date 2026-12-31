@@ -156,7 +156,12 @@ begin
     Result.Add(NormalisePath(ExpandFileName(ASourcePath)));
     if Assigned(ALazarusSourceFiles) then
       for I := 0 to ALazarusSourceFiles.Count - 1 do
+      begin
         Result.Add(NormalisePath(ExpandFileName(ALazarusSourceFiles[I])));
+        if (I = 0) or (ExtractFileDir(ALazarusSourceFiles[I]) <>
+          ExtractFileDir(ALazarusSourceFiles[I-1])) then
+          CollectDirectoryListingFiles(ExtractFileDir(ALazarusSourceFiles[I]), Result);
+      end;
     if Assigned(ALazarusPackageFiles) then
       for I := 0 to ALazarusPackageFiles.Count - 1 do
         Result.Add(NormalisePath(ExpandFileName(ALazarusPackageFiles[I])));

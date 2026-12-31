@@ -111,6 +111,17 @@ jobs:
             throw
           }
 
+      - name: Check out the pinned Lazarus package
+        uses: actions/checkout@v6
+        with:
+          repository: bgrabitmap/bgrabitmap
+          ref: 9fcf69f23580f843689752fbcc85ab0720c9632b
+          path: build/compatibility/bgra
+          persist-credentials: false
+
+      - name: Check portability and build BGRABitmap without Lazarus
+        run: python scripts/check-compatibility.py dist/pasweave.exe --bgra build/compatibility/bgra
+
       - name: Publish the raw executable and checksum
         if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
         shell: pwsh

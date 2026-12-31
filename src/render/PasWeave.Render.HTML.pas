@@ -771,9 +771,12 @@ procedure RenderSymbolGroup(var AOutput: UTF8String; AProject: TDocProject;
   AUnit: TDocUnit; const AHeading, AID: string; AKinds: TSymbolKinds);
 var
   Symbols: TStringList;
+  Buffer: TPageBuffer;
+  Fragment: UTF8String;
   I: Integer;
 begin
   Symbols := SortedSymbols(AUnit, AKinds);
+  Buffer := TPageBuffer.Create;
   try
     if Symbols.Count = 0 then
       Exit;
@@ -783,10 +786,16 @@ begin
       EscapeHTML(AID) + '">' + EscapeHTML(AHeading) + '</h2><span>' +
       UTF8String(IntToStr(Symbols.Count)) + '</span></div>');
     for I := 0 to Symbols.Count - 1 do
-      RenderSymbol(AOutput, AProject, AUnit,
+    begin
+      Fragment := '';
+      RenderSymbol(Fragment, AProject, AUnit,
         TDocSymbol(Symbols.Objects[I]));
+      Buffer.Add(Fragment);
+    end;
+    Buffer.AppendTo(AOutput);
     AppendLine(AOutput, '</section>');
   finally
+    Buffer.Free;
     Symbols.Free;
   end;
 end;
@@ -928,6 +937,7 @@ var
   J: Integer;
   Letter: Char;
   PresentLetters: TStringList;
+  Buffer: TPageBuffer;
   Symbol: TDocSymbol;
   UnitModel: TDocUnit;
 begin
@@ -945,6 +955,7 @@ begin
 
   Entries := TOrdinalStringList.Create;
   PresentLetters := TStringList.Create;
+  Buffer := TPageBuffer.Create;
   try
     Entries.Sorted := True;
     Entries.CaseSensitive := True;
@@ -998,17 +1009,17 @@ begin
     begin
       if PresentLetters.IndexOf(Letter) < 0 then
         Continue;
-      AppendLine(Result, '<section id="' + SymbolLetterSectionID(Letter) +
+      Buffer.Line('<section id="' + SymbolLetterSectionID(Letter) +
         '" class="symbol-letter" data-symbol-letter>');
-      AppendLine(Result, '<h2>' + Letter + '</h2>');
-      AppendLine(Result, '<ul class="symbol-index-list">');
+      Buffer.Line('<h2>' + Letter + '</h2>');
+      Buffer.Line('<ul class="symbol-index-list">');
       for I := 0 to Entries.Count - 1 do
       begin
         Entry := TIndexedSymbolEntry(Entries.Objects[I]);
         if SymbolIndexLetter(Entry.Symbol) <> Letter then
           Continue;
         GroupName := SymbolIndexGroupName(Entry.Symbol.Kind);
-        AppendLine(Result, '<li class="symbol-index-entry" ' +
+        Buffer.Line('<li class="symbol-index-entry" ' +
           'data-symbol-entry data-symbol-kind="' + GroupName + '"><span ' +
           'class="kind-badge">' +
           EscapeHTML(SymbolKindName(Entry.Symbol.Kind)) + '</span><a href="' +
@@ -1018,22 +1029,22 @@ begin
           'class="symbol-index-unit">' + EscapeHTML(Entry.UnitModel.Name) +
           '</span></li>');
       end;
-      AppendLine(Result, '</ul></section>');
+      Buffer.Line('</ul></section>');
     end;
 
     if PresentLetters.IndexOf('#') >= 0 then
     begin
-      AppendLine(Result, '<section id="' + SymbolLetterSectionID('#') +
+      Buffer.Line('<section id="' + SymbolLetterSectionID('#') +
         '" class="symbol-letter" data-symbol-letter>');
-      AppendLine(Result, '<h2>#</h2>');
-      AppendLine(Result, '<ul class="symbol-index-list">');
+      Buffer.Line('<h2>#</h2>');
+      Buffer.Line('<ul class="symbol-index-list">');
       for I := 0 to Entries.Count - 1 do
       begin
         Entry := TIndexedSymbolEntry(Entries.Objects[I]);
         if SymbolIndexLetter(Entry.Symbol) <> '#' then
           Continue;
         GroupName := SymbolIndexGroupName(Entry.Symbol.Kind);
-        AppendLine(Result, '<li class="symbol-index-entry" ' +
+        Buffer.Line('<li class="symbol-index-entry" ' +
           'data-symbol-entry data-symbol-kind="' + GroupName + '"><span ' +
           'class="kind-badge">' +
           EscapeHTML(SymbolKindName(Entry.Symbol.Kind)) + '</span><a href="' +
@@ -1043,9 +1054,11 @@ begin
           'class="symbol-index-unit">' + EscapeHTML(Entry.UnitModel.Name) +
           '</span></li>');
       end;
-      AppendLine(Result, '</ul></section>');
+      Buffer.Line('</ul></section>');
     end;
+    Buffer.AppendTo(Result);
   finally
+    Buffer.Free;
     PresentLetters.Free;
     for I := 0 to Entries.Count - 1 do
       TIndexedSymbolEntry(Entries.Objects[I]).Free;
@@ -1064,6 +1077,7 @@ var
   DocumentedCount: Integer;
   Summary, UnitLabel: string;
   Diagnostic: TDiagnostic;
+  Buffer: TPageBuffer;
 begin
   Result := PageStart(AProject, AProject.Name + ' API', '',
     'API documentation for ' + AProject.Name, AProject.Units.Count > 0,
@@ -1125,21 +1139,27 @@ begin
     AppendLine(Result, '<h2>Diagnostics</h2><details><summary>' +
       UTF8String(IntToStr(AProject.Warnings.Count)) + ' warnings and ' +
       UTF8String(IntToStr(AProject.Errors.Count)) + ' errors</summary><ul>');
-    for I := 0 to AProject.Warnings.Count - 1 do
-    begin
-      Diagnostic := TDiagnostic(AProject.Warnings[I]);
-      AppendLine(Result, '<li><strong>Warning ' + EscapeHTML(Diagnostic.Code) +
-        '</strong> <code>' +
-        EscapeHTML(DiagnosticLocation(Diagnostic)) + '</code>: ' +
-        EscapeHTML(Diagnostic.MessageText) + '</li>');
-    end;
-    for I := 0 to AProject.Errors.Count - 1 do
-    begin
-      Diagnostic := TDiagnostic(AProject.Errors[I]);
-      AppendLine(Result, '<li><strong>Error ' + EscapeHTML(Diagnostic.Code) +
-        '</strong> <code>' +
-        EscapeHTML(DiagnosticLocation(Diagnostic)) + '</code>: ' +
-        EscapeHTML(Diagnostic.MessageText) + '</li>');
+    Buffer := TPageBuffer.Create;
+    try
+      for I := 0 to AProject.Warnings.Count - 1 do
+      begin
+        Diagnostic := TDiagnostic(AProject.Warnings[I]);
+        Buffer.Line('<li><strong>Warning ' + EscapeHTML(Diagnostic.Code) +
+          '</strong> <code>' +
+          EscapeHTML(DiagnosticLocation(Diagnostic)) + '</code>: ' +
+          EscapeHTML(Diagnostic.MessageText) + '</li>');
+      end;
+      for I := 0 to AProject.Errors.Count - 1 do
+      begin
+        Diagnostic := TDiagnostic(AProject.Errors[I]);
+        Buffer.Line('<li><strong>Error ' + EscapeHTML(Diagnostic.Code) +
+          '</strong> <code>' +
+          EscapeHTML(DiagnosticLocation(Diagnostic)) + '</code>: ' +
+          EscapeHTML(Diagnostic.MessageText) + '</li>');
+      end;
+      Buffer.AppendTo(Result);
+    finally
+      Buffer.Free;
     end;
     AppendLine(Result, '</ul></details></section>');
   end;

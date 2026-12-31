@@ -35,6 +35,17 @@ jobs:
           make test
           make
 
+      - name: Check out the pinned Lazarus package
+        uses: actions/checkout@v6
+        with:
+          repository: bgrabitmap/bgrabitmap
+          ref: 9fcf69f23580f843689752fbcc85ab0720c9632b
+          path: build/compatibility/bgra
+          persist-credentials: false
+
+      - name: Check portability and build BGRABitmap without Lazarus
+        run: python3 scripts/check-compatibility.py build/bin/pasweave --bgra build/compatibility/bgra
+
       - name: Verify Markdown with DocSprout 1.22.0
         run: |
           python3 -m venv "$RUNNER_TEMP/docsprout"

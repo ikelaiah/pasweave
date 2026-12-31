@@ -19,6 +19,9 @@ type
     FSourceFiles: TStringList;
     FSourceRoot: string;
   public
+    ExternalFCL: Boolean;
+    SelectedMode: string;
+    Includes: TStringList;
     constructor Create;
     destructor Destroy; override;
     property CompilerOptions: TCompilerOptions read FCompilerOptions;
@@ -49,6 +52,7 @@ type
     CompilerOptions: TCompilerOptions;
     Filename: string;
     Name: string;
+    Includes: TStringList;
     RequiredPackages: TObjectList;
     SourceFiles: TStringList;
     constructor Create;
@@ -76,23 +80,37 @@ begin
   AddUnique(AList, Filename);
 end;
 
+{ Lazarus writes both repeated and indexed XML elements. Count can be
+  stale, so visit actual children, including Unit0, in document order. }
+function ListEntry(Node: TDOMNode; const Prefix: string): Boolean;
+var
+  Name: string;
+  I: Integer;
+begin
+  Name := Node.NodeName;
+  Result := SameText(Copy(Name, 1, Length(Prefix)), Prefix);
+  for I := Length(Prefix) + 1 to Length(Name) do
+    if not (Name[I] in ['0'..'9']) then Exit(False);
+end;
+
 procedure CollectProjectUnits(ANode: TDOMNode; const ABaseDirectory: string;
   AConfiguration: TLazarusConfiguration);
 var
   UnitNode: TDOMNode;
-  Filename: string;
+  Filename, Membership: string;
 begin
   if not Assigned(ANode) then
     Exit;
   UnitNode := ANode.FirstChild;
   while Assigned(UnitNode) do
   begin
-    if SameText(UnitNode.NodeName, 'Unit') then
+    if ListEntry(UnitNode, 'Unit') then
     begin
       Filename := NodeValue(UnitNode, 'Filename');
+      Membership := AttributeValue(UnitNode, 'IsPartOfProject');
+      if Membership = '' then Membership := NodeValue(UnitNode, 'IsPartOfProject');
       if IsPascalSourceFile(Filename) and
-        ((AttributeValue(UnitNode, 'IsPartOfProject') = '') or
-        IsTrueValue(AttributeValue(UnitNode, 'IsPartOfProject'))) then
+        ((Membership = '') or IsTrueValue(Membership)) then
       begin
         AddSourceFile(AConfiguration.SourceFiles, ABaseDirectory, Filename,
           'project');
@@ -114,7 +132,7 @@ begin
   Item := ANode.FirstChild;
   while Assigned(Item) do
   begin
-    if SameText(Item.NodeName, 'Item') then
+    if ListEntry(Item, 'Item') then
     begin
       Required := TRequiredPackage.Create;
       Required.Name := Trim(NodeValue(Item, 'PackageName'));
@@ -136,6 +154,7 @@ end;
 constructor TLazarusConfiguration.Create;
 begin
   inherited Create;
+  Includes := TStringList.Create;
   FCompilerOptions := TCompilerOptions.Create;
   FMainUnits := TStringList.Create;
   FPackageFiles := TStringList.Create;
@@ -153,6 +172,7 @@ end;
 
 destructor TLazarusConfiguration.Destroy;
 begin
+  Includes.Free;
   FSourceFiles.Free;
   FPackageFiles.Free;
   FMainUnits.Free;
@@ -163,6 +183,7 @@ end;
 constructor TPackageInfo.Create;
 begin
   inherited Create;
+  Includes := TStringList.Create;
   CompilerOptions := TCompilerOptions.Create;
   RequiredPackages := TObjectList.Create(True);
   SourceFiles := TStringList.Create;
@@ -172,6 +193,7 @@ end;
 
 destructor TPackageInfo.Destroy;
 begin
+  Includes.Free;
   SourceFiles.Free;
   RequiredPackages.Free;
   CompilerOptions.Free;
@@ -215,7 +237,7 @@ begin
   Item := ABuildModes.FirstChild;
   while Assigned(Item) do
   begin
-    if SameText(Item.NodeName, 'Item') then
+    if ListEntry(Item, 'Item') then
     begin
       Inc(ModeCount);
       if not Assigned(FirstMode) then
@@ -290,7 +312,7 @@ begin
     Item := FilesNode.FirstChild;
     while Assigned(Item) do
     begin
-      if SameText(Item.NodeName, 'Item') then
+      if ListEntry(Item, 'Item') then
       begin
         Filename := NodeValue(Item, 'Filename');
         if Pos('$(', Filename) > 0 then
@@ -300,6 +322,8 @@ begin
           if Generated then
             Filename := '';
         end;
+        if SameText(ExtractFileExt(Filename), '.inc') then
+          AddUnique(AInfo.Includes, ResolvePath(ExtractFileDir(AFilename), Filename));
         AddSourceFile(AInfo.SourceFiles, ExtractFileDir(AFilename), Filename,
           'package');
       end;
@@ -346,7 +370,8 @@ begin
         Relative := ARelative + '/' + Search.Name;
       if (Search.Attr and faDirectory) <> 0 then
       begin
-        if AAllowExcluded or not PackageDirectoryExcluded(Search.Name) then
+        if not IsSymbolicLink(Search.Attr) and
+          (AAllowExcluded or not PackageDirectoryExcluded(Search.Name)) then
           ScanPackageFiles(ARoot, Relative, AAllowExcluded, AFiles);
       end
       else if SameText(ExtractFileExt(Search.Name), '.lpk') then
@@ -397,6 +422,7 @@ begin
           Document.Free;
         end;
       end;
+    if (Candidates.Count = 0) and SameText(AName, 'FCL') then Exit('');
     if Candidates.Count = 0 then
       raise ELazarusConfigurationError.CreateFmt(
         'referenced Lazarus package file is missing: %s', [AName]);
@@ -450,6 +476,8 @@ begin
         [AExpectedName, Info.Name]);
     AddUnique(AConfiguration.PackageFiles, APackageFilename);
     AddPackageSources(AConfiguration, Info);
+    for I := 0 to Info.Includes.Count - 1 do
+      AddUnique(AConfiguration.Includes, Info.Includes[I]);
     AConfiguration.CompilerOptions.AppendImported(Info.CompilerOptions);
     for I := 0 to Info.RequiredPackages.Count - 1 do
     begin
@@ -459,7 +487,14 @@ begin
           ExtractFileDir(APackageFilename), Required.Filename,
           AConfiguration.CompilerOptions)
       else
+      begin
         DependencyFilename := FindPackageFile(Required.Name, AIndexedFiles);
+        if DependencyFilename = '' then
+        begin
+          AConfiguration.ExternalFCL := True;
+          Continue;
+        end;
+      end;
       if not FileExists(DependencyFilename) then
         raise ELazarusConfigurationError.CreateFmt(
           'referenced Lazarus package file does not exist: %s',
@@ -533,8 +568,11 @@ begin
           ModeNode := SelectBuildMode(ChildNode(ProjectOptions, 'BuildModes'),
             ABuildMode);
           if Assigned(ModeNode) then
+          begin
+            Result.SelectedMode := AttributeValue(ModeNode, 'Name');
             ParseCompilerOptions(ChildNode(ModeNode, 'CompilerOptions'),
               InputDirectory, Result.CompilerOptions);
+          end;
           CollectProjectUnits(ChildNode(ProjectOptions, 'Units'),
             InputDirectory, Result);
           CollectRequiredPackages(
@@ -566,6 +604,8 @@ begin
       ScanPackageFiles(PackagePaths[I], '', I >= AutomaticPackageRootCount,
         IndexedFiles);
     IndexedFiles.Sort;
+    for I := IndexedFiles.Count - 1 downto 1 do
+      if IndexedFiles[I] = IndexedFiles[I-1] then IndexedFiles.Delete(I);
 
     if SameText(ExtractFileExt(InputFilename), '.lpk') then
     begin
@@ -582,7 +622,14 @@ begin
           PackageFilename := ResolvePackageReference(InputDirectory,
             Required.Filename, Result.CompilerOptions)
         else
+        begin
           PackageFilename := FindPackageFile(Required.Name, IndexedFiles);
+          if PackageFilename = '' then
+          begin
+            Result.ExternalFCL := True;
+            Continue;
+          end;
+        end;
         if not FileExists(PackageFilename) then
           raise ELazarusConfigurationError.CreateFmt(
             'referenced Lazarus package file does not exist: %s',

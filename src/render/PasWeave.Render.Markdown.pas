@@ -465,18 +465,27 @@ procedure RenderSymbolGroup(var AOutput: UTF8String; AProject: TDocProject;
   AHeadings: TDocSproutHeadings);
 var
   Symbols: TStringList;
+  Buffer: TPageBuffer;
+  Fragment: UTF8String;
   I: Integer;
 begin
   Symbols := SortedSymbols(AUnit, AKinds);
+  Buffer := TPageBuffer.Create;
   try
     if Symbols.Count = 0 then
       Exit;
     AppendLine(AOutput, '## ' + UTF8String(AHeading));
     AppendLine(AOutput);
     for I := 0 to Symbols.Count - 1 do
-      RenderSymbol(AOutput, AProject, AUnit,
+    begin
+      Fragment := '';
+      RenderSymbol(Fragment, AProject, AUnit,
         TDocSymbol(Symbols.Objects[I]), AHeadings);
+      Buffer.Add(Fragment);
+    end;
+    Buffer.AppendTo(AOutput);
   finally
+    Buffer.Free;
     Symbols.Free;
   end;
 end;
@@ -582,6 +591,8 @@ begin
 end;
 
 function RenderMarkdownDiagnostics(AProject: TDocProject): UTF8String;
+var
+  Buffer: TPageBuffer;
 
   procedure AppendDiagnostics(AList: TList; const ALabel: string);
   var
@@ -591,7 +602,7 @@ function RenderMarkdownDiagnostics(AProject: TDocProject): UTF8String;
     for I := 0 to AList.Count - 1 do
     begin
       D := TDiagnostic(AList[I]);
-      AppendLine(Result, UTF8String(ALabel + ' ' + D.Code + ' ' +
+      Buffer.Line(UTF8String(ALabel + ' ' + D.Code + ' ' +
         DiagnosticLocation(D) + ': ' + D.MessageText));
     end;
   end;
@@ -603,8 +614,14 @@ begin
   AppendLine(Result, '[Project index](index.md)');
   AppendLine(Result);
   AppendLine(Result, '```text');
-  AppendDiagnostics(AProject.Errors, 'Error');
-  AppendDiagnostics(AProject.Warnings, 'Warning');
+  Buffer := TPageBuffer.Create;
+  try
+    AppendDiagnostics(AProject.Errors, 'Error');
+    AppendDiagnostics(AProject.Warnings, 'Warning');
+    Buffer.AppendTo(Result);
+  finally
+    Buffer.Free;
+  end;
   AppendLine(Result, '```');
 end;
 

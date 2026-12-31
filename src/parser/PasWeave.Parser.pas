@@ -588,10 +588,33 @@ begin
     end;
 end;
 
+function SiblingUnit(const Directory, UnitName: string): string;
+var
+  Search: TSearchRec;
+  Stem, Path: string;
+begin
+  Result := '';
+  Path := IncludeTrailingPathDelimiter(Directory);
+  if FindFirst(Path + '*', faAnyFile, Search) <> 0 then Exit;
+  try
+    repeat
+      if ((Search.Attr and faDirectory) <> 0) or
+        not IsPascalSourceFile(Search.Name) then Continue;
+      Stem := ChangeFileExt(Search.Name, '');
+      if not SameText(Stem, UnitName) then Continue;
+      if Result <> '' then
+        raise EPasWeaveInputError.Create('ambiguous local unit: ' + UnitName);
+      Result := Path + Search.Name;
+    until FindNext(Search) <> 0;
+  finally
+    FindClose(Search);
+  end;
+end;
+
 function BuildProjectFileSet(const ASourceRoot, ADisplayRoot, AProjectName: string;
   AFiles: TStrings; out AAttemptedFileCount: Integer;
   ACommentStyles: TDocumentationCommentStyles;
-  ACompilerOptions: TCompilerOptions): TDocProject;
+  ACompilerOptions: TCompilerOptions; ALocalDependencies: Boolean): TDocProject;
 var
   Files: TStringList;
   AttemptedFiles: TStringList;
@@ -674,6 +697,10 @@ begin
             Continue;
           DependencyFilename := FindUnitSourceFile(
             EffectiveCompilerOptions.UnitPaths, DependencyName);
+          if ALocalDependencies and (DependencyFilename = '') then
+            DependencyFilename := SiblingUnit(ExtractFileDir(ExpandFileName(
+              IncludeTrailingPathDelimiter(SourceRoot) + DependencySourceUnit.SourceFilename)),
+              DependencyName);
           if (DependencyFilename = '') or
             (AttemptedFiles.IndexOf(DependencyFilename) >= 0) then
             Continue;
@@ -773,7 +800,7 @@ begin
       EffectiveProjectName := DefaultProjectName(ASourcePath);
     Result := BuildProjectFileSet(SourceRoot, DisplayRoot,
       EffectiveProjectName,
-      Files, AAttemptedFileCount, ACommentStyles, ACompilerOptions);
+      Files, AAttemptedFileCount, ACommentStyles, ACompilerOptions, False);
   finally
     Files.Free;
   end;
@@ -785,7 +812,7 @@ function BuildProjectFromFiles(const ASourceRoot, AProjectName: string;
   ACompilerOptions: TCompilerOptions): TDocProject;
 begin
   Result := BuildProjectFileSet(ASourceRoot, ASourceRoot, AProjectName,
-    AFiles, AAttemptedFileCount, ACommentStyles, ACompilerOptions);
+    AFiles, AAttemptedFileCount, ACommentStyles, ACompilerOptions, True);
 end;
 
 end.

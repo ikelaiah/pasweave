@@ -33,6 +33,7 @@ type
       AOptionName: string);
     function GetHasExplicitSettings: Boolean;
   public
+    ReadLocalIncludeDocumentation: Boolean;
     constructor Create;
     destructor Destroy; override;
     (*
