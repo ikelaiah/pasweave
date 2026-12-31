@@ -62,11 +62,26 @@
   options.open = window.matchMedia("(min-width: 961px)").matches;
   var entries = window.PASWEAVE_SEARCH_INDEX || [];
   var root = document.body.dataset.siteRoot || "";
+  var resetFilters = document.createElement("button");
+  resetFilters.type = "button";
+  resetFilters.className = "search-reset";
+  resetFilters.textContent = "Clear filters";
+  resetFilters.hidden = true;
+  status.after(resetFilters);
+  resetFilters.addEventListener("click", function () {
+    filters.forEach(function (filter) { filter.value = ""; });
+    update();
+    input.focus();
+  });
   function matchEntry(item, tokens) {
-    var name = item.name.toLowerCase();
-    var signature = (item.signature || "").toLowerCase();
-    var qualified = item.qualifiedName.toLowerCase();
-    var value = [qualified, signature, item.kind, item.unit].join(" ").toLowerCase();
+    var key = item.searchKey;
+    if (!key) {
+      var text = [item.qualifiedName, item.signature, item.kind, item.unit].join(" ");
+      key = item.searchKey = { name: item.name.toLowerCase(), value: text.toLowerCase(),
+        signature: (item.signature || "").toLowerCase(), qualified: item.qualifiedName.toLowerCase(),
+        summary: item.summary.toLowerCase() };
+    }
+    var name = key.name, signature = key.signature, qualified = key.qualified, value = key.value;
     var alias = "";
     var score = item.summary ? 4 : 0;
     var remaining = [];
@@ -90,13 +105,12 @@
     }
     var section = null;
     if (remaining.length) {
-      var containsAll = function (text) {
-        var lower = text.toLowerCase();
+      var containsAll = function (lower) {
         return remaining.every(function (term) { return lower.includes(term); });
       };
-      if (!containsAll(item.summary)) {
+      if (!containsAll(key.summary)) {
         section = (item.sections || []).find(function (part) {
-          return containsAll(part.title + " " + part.text);
+          return containsAll((part.title + " " + part.text).toLowerCase());
         });
         if (!section) return null;
       }
@@ -151,7 +165,14 @@
     title.textContent = (section ? section.title + " · " : "") + (alias || item.qualifiedName);
     if (item.signature && !section) {
       var suffix = document.createElement("code");
-      suffix.textContent = item.signature;
+      var lower = item.signature.toLowerCase();
+      var hit = tokens.find(function (token) { return lower.includes(token); });
+      if (hit) {
+        var at = lower.indexOf(hit);
+        var mark = document.createElement("mark");
+        mark.textContent = item.signature.slice(at, at + hit.length);
+        suffix.append(item.signature.slice(0, at), mark, item.signature.slice(at + hit.length));
+      } else suffix.textContent = item.signature;
       title.append(document.createElement("wbr"), suffix);
     }
     var kind = document.createElement("span");
@@ -194,17 +215,17 @@
     var query = input.value.trim().toLowerCase();
     var count = activeFilters();
     filterCount.textContent = count ? " (" + count + ")" : "";
-    list.replaceChildren();
+    resetFilters.hidden = !count; list.replaceChildren();
     if (!query && !count) { closeSearch(); return; }
     var tokens = query.split(/\s+/).filter(Boolean);
-    var matches = entries.filter(matchesFilters).map(function (item) {
+    var matches = (count ? entries.filter(matchesFilters) : entries).map(function (item) {
       return matchEntry(item, tokens);
     }).filter(Boolean);
     matches.sort(function (left, right) {
       return right.score - left.score || left.item.qualifiedName.localeCompare(right.item.qualifiedName);
     });
     matches.slice(0, 24).forEach(function (match) { addResult(match, tokens); });
-    status.textContent = matches.length ? matches.length + (matches.length === 1 ? " result" : " results") + (matches.length > 24 ? "; first 24 shown" : "") : "No symbols match the current search and filters.";
+    status.textContent = matches.length ? matches.length + (matches.length === 1 ? " result" : " results") + (matches.length > 24 ? "; first 24 shown" : "") : (count ? "No symbols match the current search and filters. Clear filters to broaden the search." : "No results. Try a shorter name or search by parameter type.");
     panel.hidden = false;
     input.setAttribute("aria-expanded", "true");
   }

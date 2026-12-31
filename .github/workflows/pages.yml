@@ -72,6 +72,7 @@ jobs:
 
       - name: Validate the generated showcase
         run: |
+          python3 scripts/check-site.py build/pages/html
           grep --quiet '28 of 28 API symbols documented' build/pages/html/index.html
           grep --quiet 'data-search-unit' build/pages/html/index.html
           grep --quiet 'data-search-documentation' build/pages/html/index.html

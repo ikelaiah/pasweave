@@ -564,7 +564,7 @@ begin
   begin
     CompareWarnings(Project, Baseline);
     Groups := GroupWarnings(Project);
-    WriteLn('[up-to-date] output already matches current inputs');
+    WriteLn('[up-to-date] Reused generated files');
     ReportOutput(OldManifest);
     if Options.Verbose then
       WriteLn('elapsed=', MonotonicMilliseconds - StartTick, ' ms; ' +
@@ -588,9 +588,61 @@ begin
   SamplePeakHeap;
 end;
 
+{ Compare actual publication pages with the current ledger on every run.
+  A retained file is no longer owned, even if it later changes again. }
+function PagesForReview(const ADirectory: string; AManifest: TManifest): TStringList;
+var
+  Owned: TStringList;
+  I: Integer;
+
+  procedure Scan(const Folder, Extension: string);
+  var
+    Search: TSearchRec;
+    Path: string;
+  begin
+    if FindFirst(IncludeTrailingPathDelimiter(ADirectory) + Folder + '*',
+      faAnyFile, Search) <> 0 then Exit;
+    try
+      repeat
+        Path := Folder + Search.Name;
+        if ((Search.Attr and faDirectory) = 0) and
+          SameText(ExtractFileExt(Search.Name), Extension) and
+          (Owned.IndexOf(Path) < 0) then Result.Add(Path);
+      until FindNext(Search) <> 0;
+    finally
+      FindClose(Search);
+    end;
+  end;
+
+begin
+  Result := TStringList.Create;
+  Result.Sorted := True;
+  Owned := TStringList.Create;
+  try
+    Owned.CaseSensitive := {$IFDEF MSWINDOWS}False{$ELSE}True{$ENDIF};
+    Owned.Sorted := True;
+    for I := 0 to High(AManifest.Entries) do Owned.Add(AManifest.Entries[I].Path);
+    Scan('html/units/', '.html');
+    Scan('markdown/units/', '.md');
+    if (Owned.IndexOf(AuthorReportFilename) < 0) and
+      FileExists(IncludeTrailingPathDelimiter(ADirectory) + AuthorReportFilename) then
+      Result.Add(AuthorReportFilename);
+  finally
+    Owned.Free;
+  end;
+end;
+
 procedure TBuildPipeline.ReportOutput(AManifest: TManifest);
 var
   Root, Scope, UnitLabel: string;
+  Review: TStringList;
+  I, Missing: Integer;
+
+  function Plural(Count: Integer): string;
+  begin
+    if Count = 1 then Result := '' else Result := 's';
+  end;
+
 begin
   Root := IncludeTrailingPathDelimiter(Options.OutputPath);
   Scope := 'public';
@@ -600,14 +652,16 @@ begin
   if AManifest.UnitCount = 1 then
     UnitLabel := ' unit';
   ReportInput(AManifest.AttemptedCount);
-  PrintFeedback;
+  if PolicyExitCode <> 0 then
+    WriteLn('Build failed. Review diagnostics before publishing.')
+  else if AManifest.WarningCount > 0 then
+    WriteLn('Build passed with documentation warnings.')
+  else
+    WriteLn('Build passed.');
   WriteLn('Generated ', AManifest.SymbolCount, ' symbols from ',
     AManifest.UnitCount, ' of ', AManifest.AttemptedCount,
-    ' units, with ', AManifest.WarningCount, ' warnings and ',
-    AManifest.ErrorCount, ' errors.');
-  if Options.AuthorReport then WriteLn('Author report  ', Root, AuthorReportFilename);
-  if (AManifest.ErrorCount + AManifest.WarningCount) > 0 then
-    WriteLn('Diagnostics  ', Root, 'diagnostics.json');
+    ' unit', Plural(AManifest.AttemptedCount), '. ', AManifest.WarningCount, ' warning', Plural(AManifest.WarningCount),
+    ' and ', AManifest.ErrorCount, ' error', Plural(AManifest.ErrorCount), '.');
   if (AManifest.UnitCount > 0) and (AManifest.DocumentedCount = 0) then
     WriteLn('No API symbol descriptions found. Run pasweave inspect with the same input ',
       'to check comment styles.');
@@ -615,6 +669,35 @@ begin
     ' API symbols documented across ', AManifest.UnitCount, UnitLabel);
   WriteLn('HTML       ', Root, 'html', PathDelim, 'index.html');
   WriteLn('Markdown   ', Root, 'markdown', PathDelim, 'index.md');
+  if Options.AuthorReport then WriteLn('Author report  ', Root, AuthorReportFilename);
+  if (AManifest.ErrorCount + AManifest.WarningCount) > 0 then
+    WriteLn('Diagnostics  ', Root, 'diagnostics.json');
+  Review := PagesForReview(Root, AManifest);
+  try
+    if Review.Count > 0 then
+    begin
+      WriteLn('Review before publishing. These files are outside the current build:');
+      for I := 0 to Review.Count - 1 do
+      begin
+        if (I = 3) and not Options.Verbose then
+        begin
+          WriteLn(Review.Count - I, ' more files. Use --verbose to list them.');
+          Break;
+        end;
+        WriteLn('  ', Review[I]);
+      end;
+      WriteLn('Move them outside the output directory or build into an empty directory.');
+    end;
+  finally
+    Review.Free;
+  end;
+  Missing := 0;
+  for I := 0 to Project.Warnings.Count - 1 do
+    if TDiagnostic(Project.Warnings[I]).Code = DiagnosticCodeMissingParameter then Inc(Missing);
+  if Missing > 0 then WriteLn('Parameters missing documentation (PW401): ', Missing);
+  if (Groups.Count > 3) and not Options.AuthorReport then
+    WriteLn('Add --author-report to review warnings by unit.');
+  PrintFeedback;
 end;
 
 function TBuildPipeline.RenderAndReport: Integer;
@@ -827,6 +910,11 @@ begin
       raise EPasWeaveInputError.CreateFmt('unknown command: %s', [ParamStr(1)]);
     Result := RunBuild(ParamStr(1) = 'inspect');
   except
+    on E: EUnsafeOutput do
+    begin
+      WriteLn(StdErr, 'pasweave: ', E.Message);
+      Result := 2;
+    end;
     on E: EPasWeaveInputError do
     begin
       WriteLn(StdErr, 'pasweave: ', E.Message);

@@ -7,6 +7,20 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.10.0-rc.2] - 2026-12-31
+
+### Added
+
+- Report the build outcome and missing parameter total before detailed advice.
+- Identify extra unit pages and inactive reports on fresh and cached builds.
+- Highlight matching parameter types and clear filters without clearing search.
+- Add migration guides for PasDoc and FPDoc and validate showcase links.
+
+### Fixed
+
+- Guard generated directories, temporary files and cleanup against linked paths.
+- Preserve active paths on Windows when unit filename casing changes.
+
 ## [0.10.0-rc.1] - 2026-12-31
 
 ### Added
@@ -743,7 +757,8 @@ pipeline and a portable Windows release.
 - Verified the portable executable in isolation, including all 67 extracted
   third-party assets byte-for-byte.
 
-[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.10.0-rc.1...HEAD
+[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.10.0-rc.2...HEAD
+[0.10.0-rc.2]: https://github.com/ikelaiah/pasweave/compare/v0.10.0-rc.1...v0.10.0-rc.2
 [0.10.0-rc.1]: https://github.com/ikelaiah/pasweave/compare/v0.9.6...v0.10.0-rc.1
 [0.9.6]: https://github.com/ikelaiah/pasweave/compare/v0.9.5...v0.9.6
 [0.9.5]: https://github.com/ikelaiah/pasweave/compare/v0.9.4...v0.9.5

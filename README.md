@@ -6,7 +6,7 @@
 [![Free Pascal](https://img.shields.io/badge/Free%20Pascal-3.2.2%2B-14b8a6)](docs/parser-integration.md)
 [![Lazarus](https://img.shields.io/badge/Lazarus-.lpi%20%7C%20.lpk-7c3aed)](docs/lazarus-projects.md)
 [![Windows](https://img.shields.io/badge/platform-Windows%20x86--64-2563eb)](docs/releasing.md)
-[![Version](https://img.shields.io/badge/version-0.10.0--rc.1-635bff)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.10.0--rc.2-635bff)](CHANGELOG.md)
 [![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-10b981)](https://github.com/ikelaiah/pasweave/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/ikelaiah/pasweave/pages.yml?branch=main&label=tests)](https://github.com/ikelaiah/pasweave/actions/workflows/pages.yml)
 [![Documentation](https://img.shields.io/badge/docs-live-0ea5e9)](https://ikelaiah.github.io/pasweave/)
@@ -30,7 +30,7 @@ network connection, or registry changes.
 
 [View the live showcase](https://ikelaiah.github.io/pasweave/) ·
 [Download for Windows](https://github.com/ikelaiah/pasweave/releases) ·
-[Read the v0.10.0-rc.1 release notes](docs/release-notes/RELEASE_NOTE_v0.10.0-rc.1.md)
+[Read the v0.10.0-rc.2 release notes](docs/release-notes/RELEASE_NOTE_v0.10.0-rc.2.md)
 
 > **Project status:** PasWeave is pre-release software. It targets Free Pascal
 > and `{$mode objfpc}` first; see [scope and limitations](#scope-and-limitations)
@@ -51,6 +51,22 @@ Choose a starting point:
 <a id="quick-start"></a>
 
 ## 🚀 Quick start
+
+From the project directory, choose the command that matches your input.
+On Windows, use `.\pasweave.exe` when the executable is in the current folder.
+
+| Task | Command | Open next |
+|---|---|---|
+| Document a source folder | `pasweave build src` | `build/docs/html/index.html` |
+| Read a Lazarus package | `pasweave build MyPackage.lpk` | [Check dependencies](docs/compatibility.md) and open the same index |
+| Publish with DocSprout | `pasweave build src --markdown-target=docsprout` | Stage `build/docs/markdown/` in the [manual](docs/docsprout.md) |
+
+If units are missing, try `--recursive` on directories. If descriptions
+are missing, run `pasweave inspect src`. Check any **Review before publishing**
+message for extra files, even when the build passes.
+
+Coming from [PasDoc](docs/from-pasdoc.md) or [FPDoc](docs/from-fpdoc.md)?
+Compare the two sites in separate folders.
 
 > **Upgrading from v0.8.2** — PasWeave now reads `{ ... }` and `(* ... *)`
 > by default. Pass `--doc-comments=slash` to keep the old `///` behaviour.
