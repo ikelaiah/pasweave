@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PasWeave diagnostics v1",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "comparisonVersion": {
+      "const": 1
+    },
+    "context": {
+      "type": "string"
+    },
+    "omittedSources": {
+      "type": "string"
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/diagnostic"
+      }
+    },
+    "warningCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "errorCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "comparison": {
+      "type": "object",
+      "properties": {
+        "new": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "existing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "uncertain": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resolved": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unverified": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "new",
+        "existing",
+        "uncertain",
+        "resolved",
+        "unverified"
+      ]
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "comparisonVersion",
+    "context",
+    "omittedSources",
+    "diagnostics",
+    "warningCount",
+    "errorCount"
+  ],
+  "$defs": {
+    "diagnostic": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "warning",
+            "error"
+          ]
+        },
+        "sourceFilename": {
+          "type": "string"
+        },
+        "sourceLine": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sourceColumn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "string"
+        },
+        "symbolId": {
+          "type": "string"
+        },
+        "qualifiedName": {
+          "type": "string"
+        },
+        "symbolKind": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "commentStyle": {
+          "type": "string"
+        },
+        "ownerCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "subjectOrder": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "change": {
+          "enum": [
+            "new",
+            "existing",
+            "uncertain"
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "sourceFilename",
+        "sourceLine",
+        "sourceColumn",
+        "message",
+        "details"
+      ],
+      "dependentRequired": {
+        "symbolId": [
+          "qualifiedName",
+          "symbolKind",
+          "signature",
+          "subject",
+          "commentStyle",
+          "ownerCount",
+          "subjectOrder"
+        ]
+      }
+    }
+  }
+}

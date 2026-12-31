@@ -127,7 +127,7 @@ procedure WriteFileAtomicCopy(const ASource, ADestination: string);
 *)
 function ReadManifest(const AOutputDirectory: string): TManifest;
 (*
-  Returns True when every manifest-listed output exists with matching size.
+  Returns True when every manifest-listed output exists with matching size and SHA-256.
 
   @param AManifest Prior manifest to check.
   @param AOutputDirectory Output root.
@@ -335,7 +335,8 @@ begin
       Exit;
     if not FileExists(FullPath) then
       Exit;
-    if FileSizeOf(FullPath) <> AManifest.Entries[I].Size then
+    if (FileSizeOf(FullPath) <> AManifest.Entries[I].Size) or
+      (SHA256HexFile(FullPath) <> AManifest.Entries[I].SHA256) then
       Exit;
   end;
   Result := True;
@@ -580,8 +581,8 @@ begin
       AOldManifest.Entries[I].Path);
     if (FullPath = '') or not FileExists(FullPath) then
       Continue;
-    if SameText(AOldManifest.Entries[I].Path, AuthorReportFilename) and
-      (SHA256HexFile(FullPath) <> AOldManifest.Entries[I].SHA256) then Continue;
+    if SHA256HexFile(FullPath) <> AOldManifest.Entries[I].SHA256 then
+      Continue;
     DeleteFile(FullPath);
   end;
 end;

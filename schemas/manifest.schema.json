@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PasWeave manifest v1",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "pasweaveVersion": {
+      "type": "string"
+    },
+    "inputFingerprint": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "failedFiles": {
+      "type": "string"
+    },
+    "unitCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "symbolCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "apiCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "documentedCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "attemptedCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "warningCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "errorCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "path",
+          "sha256",
+          "size"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "pasweaveVersion",
+    "inputFingerprint",
+    "failedFiles",
+    "unitCount",
+    "symbolCount",
+    "apiCount",
+    "documentedCount",
+    "attemptedCount",
+    "warningCount",
+    "errorCount",
+    "outputs"
+  ]
+}

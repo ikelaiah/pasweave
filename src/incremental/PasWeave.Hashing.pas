@@ -22,7 +22,8 @@ procedure SHA256Update(var AState: TSHA256State; const AData; ALength: Integer);
 procedure SHA256Final(var AState: TSHA256State; out ADigest: TSHA256Digest);
 
 function SHA256Hex(const AData; ALength: Integer): string;
-function SHA256HexString(const AText: string): string;
+{ Preserve the original bytes even when UTF-8 differs from the system code page. }
+function SHA256HexString(const AText: RawByteString): string;
 function SHA256HexStream(AStream: TStream): string;
 function SHA256HexFile(const AFilename: string): string;
 function DigestHex(const ADigest: TSHA256Digest): string;
@@ -209,7 +210,7 @@ begin
   Result := DigestHex(Digest);
 end;
 
-function SHA256HexString(const AText: string): string;
+function SHA256HexString(const AText: RawByteString): string;
 begin
   if Length(AText) = 0 then
     Result := SHA256Hex(AText, 0)

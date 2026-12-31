@@ -1,0 +1,57 @@
+{
+  "Client": [
+    "symbol-client-tchoice-24900b5f0e4a0028",
+    "symbol-client-tchoice-thsystem-a66d4e578ad9103f",
+    "symbol-client-tchoice-thother-dacc67a9a4c9585c",
+    "symbol-client-tlocal-e9e2d37263d71d0a",
+    "symbol-client-twidget-1e1298a9fd7609c6",
+    "symbol-client-accept-feb4738683d15e1f",
+    "symbol-client-choose-11c62c254f15d0db",
+    "symbol-client-choose-6ba8fe3bf8ee89e2",
+    "symbol-client-twidget-configure-b293a303907908a0",
+    "symbol-client-thlight-6cfe1a80a86f0978"
+  ],
+  "Lessons": [
+    "symbol-lessons-measure-d836d4a8095eb740",
+    "note-symbol-lessons-e9f900208c9fa730-measuring-angles",
+    "note-symbol-lessons-e9f900208c9fa730-details",
+    "note-symbol-lessons-e9f900208c9fa730-measuring-angles-2",
+    "note-symbol-lessons-e9f900208c9fa730-caf_C3_A9-_CE_A9",
+    "note-symbol-lessons-e9f900208c9fa730-section",
+    "note-symbol-lessons-measure-d836d4a8095eb740-example",
+    "note-symbol-lessons-measure-d836d4a8095eb740-example-2"
+  ],
+  "MemberProbe": [
+    "symbol-memberprobe-tfilewriter-80478ff6f031eeb2",
+    "symbol-memberprobe-tlogwriter-a067eaae9cfdd8ec",
+    "symbol-memberprobe-twriter-cbacda933653dfcc",
+    "symbol-memberprobe-tfilewriter-put-f420ef7d1d0c5b67",
+    "symbol-memberprobe-tfilewriter-put-39a9bfa65bb780aa",
+    "symbol-memberprobe-twriter-flush-ee9fc5b4f333bc1f",
+    "symbol-memberprobe-twriter-put-3175116664426d61",
+    "symbol-memberprobe-twriter-put-898ba786e868dbe9",
+    "symbol-memberprobe-twriter-startrecord-3d9957e0c09d05bb"
+  ],
+  "Other": [
+    "symbol-other-tlocal-7ca01758c98b41b1",
+    "symbol-other-tshared-db50cb8e4eebdb8f"
+  ],
+  "Palette": [
+    "symbol-palette-tmode-9ebae68df62bd420",
+    "symbol-palette-tmode-mdone-746b96349bd62a41",
+    "symbol-palette-tmode-mdtwo-d2852f34d0ccbfcb",
+    "symbol-palette-tmode-mdthree-6cb2b517071b9581",
+    "symbol-palette-tmode-mdfour-94d0cf2a0bc4c037",
+    "symbol-palette-tshared-d5c719cef6ffe93e",
+    "symbol-palette-ttheme-thsystem-0d4c61ab78cb7b90",
+    "symbol-palette-ttheme-45cfc19f7b972508",
+    "symbol-palette-ttheme-thsystem-542d32deadc181ff",
+    "symbol-palette-ttheme-thlight-1f663cfed29260e2",
+    "symbol-palette-ttheme-thdark-e5c0bbf146ebd142",
+    "symbol-palette-apply-5e3c6e0c49cf97d3",
+    "note-symbol-palette-ttheme-thlight-1f663cfed29260e2-example"
+  ],
+  "ScaleProbe": [
+    "symbol-scaleprobe-scale-2fc23b5bedf11956"
+  ]
+}

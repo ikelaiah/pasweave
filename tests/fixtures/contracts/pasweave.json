@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "source": "src",
+  "output": "docs",
+  "compiler": {"targetOs": "linux", "targetCpu": "x86_64"}
+}

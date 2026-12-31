@@ -1,0 +1,27 @@
+{
+  "schemaVersion" : 1,
+  "comparisonVersion" : 1,
+  "context" : "project=src\ntarget=linux/x86_64\nmode=\ndefines=\nvisibility=public\ncomments=brace,paren\nrecursive=False\ninclude=\nexclude=",
+  "omittedSources" : "",
+  "diagnostics" : [
+    {
+      "code" : "PW401",
+      "severity" : "warning",
+      "sourceFilename" : "ScaleProbe.pas",
+      "sourceLine" : 10,
+      "sourceColumn" : 15,
+      "message" : "missing @param documentation for parameter Factor",
+      "details" : "",
+      "symbolId" : "routine:scaleprobe.scale#function scale(value: integer; factor: integer): integer",
+      "qualifiedName" : "ScaleProbe.Scale",
+      "symbolKind" : "routine",
+      "signature" : "function Scale(Value: Integer; Factor: Integer): Integer",
+      "subject" : "Factor",
+      "subjectOrder" : 1,
+      "commentStyle" : "paren",
+      "ownerCount" : 1
+    }
+  ],
+  "warningCount" : 1,
+  "errorCount" : 0
+}

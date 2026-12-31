@@ -8,6 +8,8 @@ page that matches your task.
 
 | Guide | What it covers |
 |---|---|
+| [Upgrade an existing site](upgrading.md) | Reuse configuration files, bookmarks, warning baselines and DocSprout manuals |
+| [Public contracts](contracts.md) | CLI behavior, JSON schemas, stable URLs and compatibility rules |
 | [Compatibility](compatibility.md) | Tested Lazarus and FPC inputs, host platforms and recovery steps |
 | [Documentation comments](documentation-comments.md) | Pascal blocks, optional `///`, inspection, association rules, and directives |
 | [Generated output](generated-output.md) | HTML, Markdown, JSON, diagnostics, directory layout, and exit codes |

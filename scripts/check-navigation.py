@@ -340,6 +340,44 @@ def check_members(browser, work):
         assert "TFileWriter" not in (work / "out" / output).read_text(encoding="utf-8")
 
 
+def check_accessibility(browser, root):
+    def luminance(color):
+        rgb = [n / 255 for n in bytes.fromhex(color.strip().lstrip("#"))]
+        linear = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in rgb]
+        return sum(c * w for c, w in zip(linear, (.2126, .7152, .0722)))
+
+    page = browser.new_page(reduced_motion="reduce")
+    page.goto(root)
+    toolbar = page.get_by_role("toolbar", name="Unit dependency diagram controls")
+    toolbar.get_by_role("button", name="Zoom in").click()
+    diagram = page.locator("[data-dependency-diagram]")
+    assert diagram.get_attribute("data-diagram-scale") == "125"
+    diagram.evaluate("el => el.scrollBy = opts => el.dataset.behavior = opts.behavior")
+    diagram.press("ArrowRight")
+    assert diagram.get_attribute("data-behavior") == "auto"
+    page.goto(root + "units/Scientific.Core.html")
+    page.locator("[data-math-display] math").first.wait_for(state="attached")
+    for scheme in ("light", "dark"):
+        colors = page.evaluate("""scheme => {
+            document.documentElement.dataset.theme = scheme;
+            const style = getComputedStyle(document.documentElement);
+            return ["bg", "surface", "text", "muted", "accent"].map(
+                name => style.getPropertyValue("--" + name));
+        }""", scheme)
+        for bg in colors[:2]:
+            for fg in colors[2:]:
+                low, high = sorted(map(luminance, (fg, bg)))
+                assert (high + .05) / (low + .05) >= 4.5, (scheme, fg, bg)
+    page.close()
+
+    page = browser.new_page(java_script_enabled=False)
+    page.goto(root)
+    assert page.locator("[data-dependency-fallback] a").first.is_visible()
+    page.goto(root + "units/Scientific.Core.html")
+    assert "bmatrix" in page.locator("[data-math-display]").first.inner_text()
+    page.close()
+
+
 def main(directory, offline):
     if not (directory / "units/Scientific.Core.html").is_file():
         raise SystemExit("Pass the generated scientific showcase html directory.")
@@ -360,6 +398,7 @@ def main(directory, offline):
             with TemporaryDirectory() as work:
                 check_members(browser, Path(work))
             print("Inherited search, overloads and 100-member navigation passed", flush=True)
+            check_accessibility(browser, root)
             check_example(browser, root)
             print("Copy, touch and script-free navigation passed", flush=True)
             for width in (320, 390, 600, 768, 1024, 1366):

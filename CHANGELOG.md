@@ -7,6 +7,20 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.10.0-rc.1] - 2026-12-31
+
+### Added
+
+- Publish version 1 JSON schemas and an upgrade guide for saved links,
+  warning baselines and DocSprout manuals.
+- Check upgrade fixtures on both platforms and test reduced motion, diagram
+  controls, math fallbacks and contrast in the browser.
+
+### Fixed
+
+- Check SHA-256 before reusing generated files or removing stale outputs.
+- Reject trailing data after the project configuration object.
+
 ## [0.9.6] - 2026-12-31
 
 ### Added
@@ -729,7 +743,8 @@ pipeline and a portable Windows release.
 - Verified the portable executable in isolation, including all 67 extracted
   third-party assets byte-for-byte.
 
-[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.9.6...HEAD
+[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.10.0-rc.1...HEAD
+[0.10.0-rc.1]: https://github.com/ikelaiah/pasweave/compare/v0.9.6...v0.10.0-rc.1
 [0.9.6]: https://github.com/ikelaiah/pasweave/compare/v0.9.5...v0.9.6
 [0.9.5]: https://github.com/ikelaiah/pasweave/compare/v0.9.4...v0.9.5
 [0.9.4]: https://github.com/ikelaiah/pasweave/compare/v0.9.3...v0.9.4

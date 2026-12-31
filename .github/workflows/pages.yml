@@ -35,6 +35,11 @@ jobs:
           make test
           make
 
+      - name: Validate JSON contracts and rehearse upgrades
+        run: |
+          python -m pip install jsonschema==4.23.0
+          python scripts/check-contracts.py build/bin/pasweave
+
       - name: Check out the pinned Lazarus package
         uses: actions/checkout@v6
         with:
