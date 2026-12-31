@@ -1,8 +1,7 @@
 # PasWeave roadmap
 
-PasWeave `v0.9.6` brings one-command builds to the
-[tested BGRABitmap package](docs/compatibility.md). The next milestone
-starts with the [v0.10 upgrade rehearsal](docs/upgrading.md) and
+PasWeave `v0.10.0-rc.3` focuses on reliable incremental builds and safe
+file replacement. See the [upgrade rehearsal](docs/upgrading.md) and
 [public contracts](docs/contracts.md).
 
 ## Proposed releases

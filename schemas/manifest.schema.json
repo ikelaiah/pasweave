@@ -9,6 +9,10 @@
     "pasweaveVersion": {
       "type": "string"
     },
+    "manifestSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
     "inputFingerprint": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"

@@ -48,8 +48,26 @@ jobs:
           path: build/compatibility/bgra
           persist-credentials: false
 
-      - name: Check portability and build BGRABitmap without Lazarus
-        run: python3 scripts/check-compatibility.py build/bin/pasweave --bgra build/compatibility/bgra
+      - name: Check out FPC 3.2.2 JSON sources
+        uses: actions/checkout@v6
+        with:
+          repository: fpc/FPCSource
+          ref: 0d122c49534b480be9284c21bd60b53d99904346
+          sparse-checkout: packages/fcl-json/src
+          path: build/compatibility/fpc
+          persist-credentials: false
+
+      - name: Check out mathlib-fp sources
+        uses: actions/checkout@v6
+        with:
+          repository: ikelaiah/mathlib-fp
+          ref: b5aea1c2d841fd82f9e98cb770c00fc04c2d9b17
+          sparse-checkout: src
+          path: build/compatibility/math
+          persist-credentials: false
+
+      - name: Verify clean and cached builds for BGRABitmap, FCL JSON and mathlib-fp
+        run: python3 scripts/check-compatibility.py build/bin/pasweave --bgra build/compatibility/bgra --fcl build/compatibility/fpc/packages/fcl-json/src --math build/compatibility/math
 
       - name: Verify Markdown with DocSprout 1.22.0
         run: |
@@ -108,6 +126,7 @@ jobs:
           source "$RUNNER_TEMP/browser/bin/activate"
           python -m pip install playwright==1.55.0
           python scripts/check-navigation.py build/pages/html --offline
+          python scripts/measure-search.py build/compatibility/bgra/build/docs/html
 
       - name: Verify the incremental manifest and up-to-date skip
         run: |

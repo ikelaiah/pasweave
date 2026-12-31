@@ -311,6 +311,7 @@ begin
   DeleteTree(AtomicDirectory);
   WriteTextFile(AtomicDirectory + '/source.txt', 'copied content');
   BeginOutputLedger;
+  WriteTextFile(AtomicDirectory + '/asset.css.pasweave-tmp', 'keep this draft');
   WriteOutputFile(AtomicDirectory + '/page.html', 'first version');
   WriteOutputFile(AtomicDirectory + '/page.html', 'second version');
   Check(ReadUTF8File(AtomicDirectory + '/page.html') = 'second version',
@@ -322,8 +323,8 @@ begin
   Check(ReadUTF8File(AtomicDirectory + '/asset.css') = 'copied content',
     'atomic copies should replace existing output content');
   Check(not FileExists(AtomicDirectory + '/page.html.pasweave-tmp') and
-    not FileExists(AtomicDirectory + '/asset.css.pasweave-tmp'),
-    'atomic writes should not leave temporary files behind');
+    (ReadUTF8File(AtomicDirectory + '/asset.css.pasweave-tmp') = 'keep this draft'),
+    'atomic writes should preserve unrelated temporary files');
 
   DeleteTree('build/incremental-test-input');
   DeleteTree(OutputDirectory);

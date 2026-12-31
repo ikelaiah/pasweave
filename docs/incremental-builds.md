@@ -41,11 +41,17 @@ output-relative path, its SHA-256, and its size, and no timestamps or
 machine-specific data are stored. It records:
 
 ```text
-schemaVersion, pasweaveVersion, inputFingerprint,
+schemaVersion, pasweaveVersion, inputFingerprint, manifestSha256,
 unitCount, symbolCount, apiCount, documentedCount, failedFiles,
 attemptedCount, warningCount, errorCount,
 outputs: [ { path, sha256, size }, ... ]
 ```
+
+RC3 checks `manifestSha256` over the serialized metadata and output list
+before reusing a build. It also checks required pages, assets and unit
+counts. A missing checksum forces a rebuild. A mismatched checksum
+invalidates the inventory for cleanup too. Use a trusted output directory.
+This checksum detects accidental changes and provides no authentication.
 
 The additive `apiCount`, `documentedCount` and `failedFiles` fields allow
 unchanged builds to report coverage and omitted sources. Older manifests
@@ -69,7 +75,12 @@ still replaces files at active output paths.
 
 ## Interrupted builds and recovery
 
-Every output file is written to a temporary name and atomically renamed into
+Each writer exclusively creates its own temporary file beside the destination.
+An interrupted process can leave a `.pasweave-*.tmp` file. Review it after
+the process stops. Concurrent builds with different settings should use
+separate directories because atomic replacement applies to individual files.
+
+Every output file is atomically renamed into
 place, and `manifest.json` is written only after every other file is committed.
 A crash mid-build therefore leaves the previous manifest in place rather than a
 mixed old/new site marked as successful. On the next run:

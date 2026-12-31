@@ -547,6 +547,42 @@ begin
   end;
 end;
 
+function HasRequiredOutputs(AManifest: TManifest; AAuthorReport: Boolean): Boolean;
+const
+  Required: array[0..9] of string = ('api-model.json', 'diagnostics.json',
+    'html/index.html', 'html/symbols.html', 'markdown/index.md',
+    'html/assets/app.js', 'html/assets/site.css', 'html/assets/search-index.js',
+    'html/assets/math.js', 'html/assets/diagram.js');
+var
+  Paths: TStringList;
+  I, HTMLCount, MarkdownCount: Integer;
+  Path: string;
+begin
+  Result := False;
+  Paths := TStringList.Create;
+  try
+    Paths.CaseSensitive := {$IFDEF MSWINDOWS}False{$ELSE}True{$ENDIF};
+    Paths.Sorted := True;
+    Paths.Duplicates := dupIgnore;
+    HTMLCount := 0;
+    MarkdownCount := 0;
+    for I := 0 to High(AManifest.Entries) do
+    begin
+      Path := AManifest.Entries[I].Path;
+      Paths.Add(Path);
+      if Pos('html/units/', Path) = 1 then Inc(HTMLCount);
+      if Pos('markdown/units/', Path) = 1 then Inc(MarkdownCount);
+    end;
+    if (Paths.Count <> Length(AManifest.Entries)) or
+      (HTMLCount <> AManifest.UnitCount) or (MarkdownCount <> AManifest.UnitCount) then Exit;
+    for I := Low(Required) to High(Required) do
+      if Paths.IndexOf(Required[I]) < 0 then Exit;
+    Result := (Paths.IndexOf(AuthorReportFilename) >= 0) = AAuthorReport;
+  finally
+    Paths.Free;
+  end;
+end;
+
 function TBuildPipeline.TryUseCachedOutput(out AExitCode: Integer): Boolean;
 var
   ManifestExisted: Boolean;
@@ -558,8 +594,10 @@ begin
     WriteLn(StdErr, 'pasweave: warning: manifest.json is unreadable or ' +
       'invalid; rebuilding from scratch');
   if (not Options.CleanBuild) and Assigned(OldManifest) and
+    OldManifest.Verified and (OldManifest.PasWeaveVersion = PasWeaveVersion) and
     (OldManifest.APICount >= 0) and (OldManifest.DocumentedCount >= 0) and
     (OldManifest.InputFingerprint = Fingerprint) and
+    HasRequiredOutputs(OldManifest, Options.AuthorReport) and
     ManifestOutputsPresent(OldManifest, Options.OutputPath) and LoadCachedDiagnostics then
   begin
     CompareWarnings(Project, Baseline);
@@ -652,6 +690,25 @@ begin
   if AManifest.UnitCount = 1 then
     UnitLabel := ' unit';
   ReportInput(AManifest.AttemptedCount);
+  Review := PagesForReview(Root, AManifest);
+  try
+    if Review.Count > 0 then
+    begin
+      WriteLn('Review before publishing. These files are outside the current build:');
+      for I := 0 to Review.Count - 1 do
+      begin
+        if (I = 3) and not Options.Verbose then
+        begin
+          WriteLn(Review.Count - I, ' more files. Use --verbose to list them.');
+          Break;
+        end;
+        WriteLn('  ', Review[I]);
+      end;
+      WriteLn('Move them outside the output directory or build into an empty directory.');
+    end;
+  finally
+    Review.Free;
+  end;
   if PolicyExitCode <> 0 then
     WriteLn('Build failed. Review diagnostics before publishing.')
   else if AManifest.WarningCount > 0 then
@@ -672,25 +729,6 @@ begin
   if Options.AuthorReport then WriteLn('Author report  ', Root, AuthorReportFilename);
   if (AManifest.ErrorCount + AManifest.WarningCount) > 0 then
     WriteLn('Diagnostics  ', Root, 'diagnostics.json');
-  Review := PagesForReview(Root, AManifest);
-  try
-    if Review.Count > 0 then
-    begin
-      WriteLn('Review before publishing. These files are outside the current build:');
-      for I := 0 to Review.Count - 1 do
-      begin
-        if (I = 3) and not Options.Verbose then
-        begin
-          WriteLn(Review.Count - I, ' more files. Use --verbose to list them.');
-          Break;
-        end;
-        WriteLn('  ', Review[I]);
-      end;
-      WriteLn('Move them outside the output directory or build into an empty directory.');
-    end;
-  finally
-    Review.Free;
-  end;
   Missing := 0;
   for I := 0 to Project.Warnings.Count - 1 do
     if TDiagnostic(Project.Warnings[I]).Code = DiagnosticCodeMissingParameter then Inc(Missing);

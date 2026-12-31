@@ -66,6 +66,35 @@ def rehearse(work, binary):
             for anchor in ids:
                 assert page.count(f'id="{anchor}"') == 1, (path, anchor)
 
+    # Damaged manifests must never produce a green cache hit.
+    ledger = out / "manifest.json"
+    original = ledger.read_bytes()
+    home = out / "html/index.html"
+    content = home.read_bytes()
+    draft = out / "html/index.html.pasweave-tmp"
+    draft.write_bytes(b"private notes")
+    for damage in ("homepage", "empty", "duplicate", "asset", "counts", "missing checksum"):
+        broken = json.loads(original)
+        entries = broken["outputs"]
+        if damage == "homepage":
+            home.unlink()
+            entries.remove(next(e for e in entries if e["path"] == "html/index.html"))
+        elif damage == "empty":
+            entries.clear()
+        elif damage == "duplicate":
+            entries.append(entries[0])
+        elif damage == "asset":
+            entries.remove(next(e for e in entries if e["path"].endswith(".woff2")))
+        elif damage == "counts":
+            broken["unitCount"] += 1
+        else:
+            broken.pop("manifestSha256", None)
+        ledger.write_text(json.dumps(broken), encoding="utf-8")
+        assert b"[up-to-date]" not in build(*flags), damage
+        assert home.read_bytes() == content and ledger.read_bytes() == original, damage
+        assert draft.read_bytes() == b"private notes"
+    assert b"[up-to-date]" in build(*flags)
+
     # A new undocumented parameter must not mask the existing warning.
     probe = src / "ScaleProbe.pas"
     probe.write_bytes(probe.read_bytes().replace(b"Value, Factor:", b"Value, Factor, Offset:"))
@@ -84,10 +113,22 @@ def rehearse(work, binary):
     for args in ([], [], ["--clean"]):
         log = build(*args)
         assert b"Review before publishing" in log and b"html/units/ScaleProbe.html" in log
+        assert log.index(b"Review before publishing") < log.index(b"Build passed")
         assert page.read_bytes() == b"edited"
         assert not (out / "markdown/units/ScaleProbe.md").exists()
     page.unlink()
     assert b"Review before publishing" not in build()
+
+    # A failed rename leaves the old ledger and unrelated siblings intact.
+    saved = ledger.read_bytes()
+    home.unlink()
+    home.mkdir()
+    build("--clean", status=3)
+    assert ledger.read_bytes() == saved and draft.read_bytes() == b"private notes"
+    assert not list(out.rglob(".pasweave-*.tmp"))
+    home.rmdir()
+    assert b"[up-to-date]" not in build()
+    assert home.is_file()
 
     if os.name == "posix":
         outside = work / "outside"

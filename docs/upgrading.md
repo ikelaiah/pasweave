@@ -1,5 +1,12 @@
 # Try the v0.10 release candidate
 
+## Moving from RC2
+
+Run your usual command twice. The first build refreshes the manifest with
+a checksum covering the output inventory. The second should reuse the
+build. Review any extra pages listed above the build outcome. An existing
+`.pasweave-tmp` file is left alone. No configuration edits are required.
+
 ## Moving from RC1
 
 RC2 checks for extra `.html` and `.md` pages in their respective `units`

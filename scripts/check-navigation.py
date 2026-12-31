@@ -87,6 +87,12 @@ def check_navigation(page, root, width):
     search = page.locator("[data-search-input]")
     expect(search).to_be_focused()
     search.fill("Normalize")
+    search.press("ArrowDown")
+    page.keyboard.press("Escape")
+    expect(search).to_be_focused()
+    expect(page.locator("[data-search-panel]")).to_be_hidden()
+    search.fill("Normaliz")
+    search.fill("Normalize")
     panel = page.locator("[data-search-panel]")
     options = panel.locator("details")
     if width <= 960:
@@ -411,6 +417,10 @@ def main(directory, offline):
             with TemporaryDirectory() as work:
                 check_members(browser, Path(work))
             print("Inherited search, overloads and 100-member navigation passed", flush=True)
+            # 1280 x 900 at 200% zoom has a 640 x 450 CSS viewport.
+            zoom = browser.new_page(viewport={"width": 640, "height": 450}, device_scale_factor=2)
+            check_topics(zoom, root)
+            zoom.close()
             check_accessibility(browser, root)
             check_example(browser, root)
             print("Copy, touch and script-free navigation passed", flush=True)
