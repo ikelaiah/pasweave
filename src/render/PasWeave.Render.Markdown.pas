@@ -31,7 +31,7 @@ implementation
 
 uses
   Classes, SysUtils, PasWeave.Diagnostics, PasWeave.Render.Support,
-  PasWeave.Markdown.Fences, PasWeave.Render.Links, PasWeave.SourceLinks,
+  PasWeave.Render.Sections, PasWeave.Render.Links, PasWeave.SourceLinks,
   PasWeave.Output;
 
 function EscapeTableCell(const AText: string): UTF8String;
@@ -185,60 +185,29 @@ function NestedDocumentation(ASymbol: TDocSymbol;
   AHeadings: TDocSproutHeadings): UTF8String;
 var
   Lines: TStringList;
-  Line, Marker, Owner: string;
-  I, N, Level, FirstLevel, Ordinal: Integer;
+  Sections: TNoteSections;
+  I, N, Level: Integer;
 begin
-  if not Assigned(AHeadings) then
-    Exit(UTF8String(ASymbol.MarkdownDocumentation));
-  if ASymbol.Kind = skUnit then
-  begin
-    Owner := '`' + ASymbol.QualifiedName + '`';
-    Level := 2;
-  end
-  else
-  begin
-    Owner := AHeadings.Title(ASymbol);
-    Level := 4;
-    if Assigned(ASymbol.MemberOwner) and
-      (ASymbol.MemberOwner.Kind = skEnumeration) then
-      Level := 5;
-  end;
-  Marker := '';
-  FirstLevel := 0;
-  Ordinal := 0;
+  Sections := NoteSections(ASymbol.MarkdownDocumentation, MarkdownSymbolAnchor(ASymbol));
+  if High(Sections) < 1 then Exit(UTF8String(ASymbol.MarkdownDocumentation));
+  Level := 4;
+  if ASymbol.Kind = skUnit then Level := 2
+  else if Assigned(ASymbol.MemberOwner) and
+    (ASymbol.MemberOwner.Kind = skEnumeration) then Level := 5;
   Lines := TStringList.Create;
   try
     Lines.LineBreak := #10;
     Lines.Text := ASymbol.MarkdownDocumentation;
-    for I := 0 to Lines.Count - 1 do
-    begin
-      Line := Trim(Lines[I]);
-      if Marker <> '' then
+    for I := 1 to High(Sections) do
+      with Sections[I] do
       begin
-        if ClosesFence(Line, Marker) or ((Marker = '$$') and (Line = Marker)) then
-          Marker := '';
-        Continue;
+        N := Level + Depth;
+        if N > 6 then N := 6;
+        if Assigned(AHeadings) then
+          Lines[Line] := StringOfChar('#', N) + ' ' + AHeadings.SectionTitle(Anchor)
+        else
+          Lines[Line] := '<a id="' + Anchor + '"></a>' + #10 + Lines[Line];
       end;
-      Marker := OpeningFence(Line);
-      if Line = '$$' then
-        Marker := Line;
-      N := 0;
-      while (N < Length(Line)) and (Line[N + 1] = '#') do
-        Inc(N);
-      if (N = 0) or (N > 6) or (N >= Length(Line)) or (Line[N + 1] <> ' ') then
-        Continue;
-      if FirstLevel = 0 then
-        FirstLevel := N;
-      Inc(Ordinal);
-      Delete(Line, 1, N);
-      N := Level + N - FirstLevel;
-      if N < Level then N := Level;
-      if N > 6 then N := 6;
-      Lines[I] := StringOfChar('#', N) + ' ' + TrimLeft(Line) +
-        ' - ' + Owner;
-      if Ordinal > 1 then
-        Lines[I] := Lines[I] + ' (' + IntToStr(Ordinal) + ')';
-    end;
     Result := UTF8String(Lines.Text);
   finally
     Lines.Free;
@@ -512,7 +481,31 @@ begin
   end;
 end;
 
-function RenderMarkdownIndex(AProject: TDocProject): UTF8String;
+function LessonLinks(AUnit: TDocUnit; AHeadings: TDocSproutHeadings): UTF8String;
+var
+  Owner: TDocSymbol;
+  Sections: TNoteSections;
+  I: Integer;
+  Target, Caption: string;
+begin
+  Result := '';
+  Owner := UnitSymbol(AUnit);
+  if not Assigned(Owner) then Exit;
+  Sections := NoteSections(Owner.MarkdownDocumentation, MarkdownSymbolAnchor(Owner));
+  for I := 1 to High(Sections) do
+    if Sections[I].Depth = 0 then
+    begin
+      Target := Sections[I].Anchor;
+      if Assigned(AHeadings) then Target := AHeadings.SectionAnchor(Target);
+      Caption := StringReplace(Sections[I].LabelText, '\', '\\', [rfReplaceAll]);
+      Caption := StringReplace(Caption, '[', '\[', [rfReplaceAll]);
+      Caption := StringReplace(Caption, ']', '\]', [rfReplaceAll]);
+      Result := Result + ' / [' + EscapeTableCell(Caption) + '](units/' +
+        UTF8String(MarkdownUnitFilename(AUnit)) + '#' + UTF8String(Target) + ')';
+    end;
+end;
+
+function RenderIndex(AProject: TDocProject; AHeadings: TDocSproutHeadings): UTF8String;
 var
   Units: TStringList;
   I: Integer;
@@ -562,7 +555,7 @@ begin
       UnitModel := TDocUnit(Units.Objects[I]);
       AppendLine(Result, '| [' + UTF8String(UnitModel.Name) + '](units/' +
         UTF8String(MarkdownUnitFilename(UnitModel)) + ') | ' +
-        EscapeTableCell(UnitSummary(UnitModel)) + ' | `' +
+        EscapeTableCell(UnitSummary(UnitModel)) + LessonLinks(UnitModel, AHeadings) + ' | `' +
         EscapeTableCell(UnitModel.SourceFilename) + '` | ' +
         UTF8String(IntToStr(IndexedSymbolCount(UnitModel))) + ' | ' +
         UTF8String(IntToStr(DocumentedIndexedSymbolCount(UnitModel))) + ' |');
@@ -581,6 +574,11 @@ begin
       ' errors](diagnostics.md)');
     AppendLine(Result);
   end;
+end;
+
+function RenderMarkdownIndex(AProject: TDocProject): UTF8String;
+begin
+  Result := RenderIndex(AProject, nil);
 end;
 
 function RenderMarkdownDiagnostics(AProject: TDocProject): UTF8String;
@@ -692,8 +690,6 @@ begin
     raise EFCreateError.CreateFmt('cannot create Markdown output directory: %s',
       [UnitsDirectory]);
 
-  WriteOutputFile(IncludeTrailingPathDelimiter(AOutputDirectory) + 'index.md',
-    RenderMarkdownIndex(AProject));
   if (AProject.Warnings.Count > 0) or (AProject.Errors.Count > 0) then
     WriteOutputFile(IncludeTrailingPathDelimiter(AOutputDirectory) +
       'diagnostics.md', RenderMarkdownDiagnostics(AProject));
@@ -703,6 +699,8 @@ begin
   try
     if ADocSprout then
       Headings := TDocSproutHeadings.Create(AProject);
+    WriteOutputFile(IncludeTrailingPathDelimiter(AOutputDirectory) + 'index.md',
+      RenderIndex(AProject, Headings));
     for I := 0 to Units.Count - 1 do
     begin
       UnitModel := TDocUnit(Units.Objects[I]);

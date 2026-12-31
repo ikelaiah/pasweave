@@ -51,6 +51,8 @@ python3 scripts/check-navigation.py
 The check serves only the generated HTML directory on a temporary loopback
 port. It exercises the symbol index, filtered letters, search, keyboard focus
 and anchor positions at six widths from 320 to 1366 pixels.
+Pass `--offline` to also check search by opening the generated HTML from
+disk with networking disabled. GitHub Actions runs both checks in Chrome.
 
 ## Test rules
 

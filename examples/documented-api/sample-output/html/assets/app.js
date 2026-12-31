@@ -62,14 +62,14 @@
   options.open = window.matchMedia("(min-width: 961px)").matches;
   var entries = window.PASWEAVE_SEARCH_INDEX || [];
   var root = document.body.dataset.siteRoot || "";
-  function matchEntry(item, query) {
+  function matchEntry(item, tokens) {
     var name = item.name.toLowerCase();
     var signature = (item.signature || "").toLowerCase();
     var qualified = item.qualifiedName.toLowerCase();
-    var value = [qualified, signature, item.kind, item.unit, item.summary].join(" ").toLowerCase();
+    var value = [qualified, signature, item.kind, item.unit].join(" ").toLowerCase();
     var alias = "";
     var score = item.summary ? 4 : 0;
-    var tokens = query.split(/\s+/).filter(Boolean);
+    var remaining = [];
     for (var token of tokens) {
       if (name === token) score += 1000;
       else if (qualified === token || qualified.endsWith("." + token)) score += 900;
@@ -84,11 +84,24 @@
           score += 800;
           continue;
         }
-        if (!value.includes(token)) return null;
-      } else if (signature.includes(token)) score += 120;
-      else if (!value.includes(token)) return null;
+      }
+      if (signature.includes(token)) score += 120;
+      if (!value.includes(token)) remaining.push(token);
     }
-    return { item: item, score: score, alias: alias };
+    var section = null;
+    if (remaining.length) {
+      var containsAll = function (text) {
+        var lower = text.toLowerCase();
+        return remaining.every(function (term) { return lower.includes(term); });
+      };
+      if (!containsAll(item.summary)) {
+        section = (item.sections || []).find(function (part) {
+          return containsAll(part.title + " " + part.text);
+        });
+        if (!section) return null;
+      }
+    }
+    return { item: item, score: score, alias: alias, section: section };
   }
   function matchesFilters(item) {
     if (unitFilter.value && item.unit !== unitFilter.value) return false;
@@ -101,14 +114,42 @@
   function activeFilters() {
     return filters.filter(function (filter) { return filter.value; }).length;
   }
-  function addResult(item, alias) {
+  function excerpt(node, text, tokens) {
+    // Only the visible results need excerpts. Keep the matched text as DOM text.
+    var lower = text.toLowerCase();
+    var phrase = tokens.join(" ");
+    var start = phrase ? lower.indexOf(phrase) : -1;
+    var term = phrase;
+    if (start < 0) {
+      for (var token of tokens) {
+        var at = lower.indexOf(token);
+        if (at >= 0 && (start < 0 || at < start)) { start = at; term = token; }
+      }
+    }
+    var from = Math.max(0, start - 56);
+    var to = Math.min(text.length, Math.max(from + 180, start + term.length));
+    if (from && /[\uDC00-\uDFFF]/.test(text[from])) from--;
+    if (to < text.length && /[\uDC00-\uDFFF]/.test(text[to])) to++;
+    if (from) node.append("…");
+    if (start >= 0) {
+      node.append(text.slice(from, start));
+      var mark = document.createElement("mark");
+      mark.textContent = text.slice(start, start + term.length);
+      node.append(mark);
+      from = start + term.length;
+    }
+    node.append(text.slice(from, to));
+    if (to < text.length) node.append("…");
+  }
+  function addResult(match, tokens) {
+    var item = match.item, section = match.section, alias = match.alias;
     var li = document.createElement("li");
     var link = document.createElement("a");
     link.className = "search-result";
-    link.href = root + item.url;
+    link.href = root + (section ? item.url.split("#")[0] + "#" + section.anchor : item.url);
     var title = document.createElement("strong");
-    title.textContent = alias || item.qualifiedName;
-    if (item.signature) {
+    title.textContent = (section ? section.title + " · " : "") + (alias || item.qualifiedName);
+    if (item.signature && !section) {
       var suffix = document.createElement("code");
       suffix.textContent = item.signature;
       title.append(document.createElement("wbr"), suffix);
@@ -122,10 +163,10 @@
       origin.textContent = "Declared by " + item.qualifiedName.slice(0, -item.name.length - 1);
       link.appendChild(origin);
     }
-    var preview = (item.summary || "").split(/(?:^|\s)\$\$(?:\s|$)/)[0];
+    var preview = section ? section.text : item.summary;
     if (preview) {
       var summary = document.createElement("small");
-      summary.textContent = preview;
+      excerpt(summary, preview, tokens);
       link.appendChild(summary);
     }
     li.appendChild(link);
@@ -155,13 +196,14 @@
     filterCount.textContent = count ? " (" + count + ")" : "";
     list.replaceChildren();
     if (!query && !count) { closeSearch(); return; }
+    var tokens = query.split(/\s+/).filter(Boolean);
     var matches = entries.filter(matchesFilters).map(function (item) {
-      return matchEntry(item, query);
+      return matchEntry(item, tokens);
     }).filter(Boolean);
     matches.sort(function (left, right) {
       return right.score - left.score || left.item.qualifiedName.localeCompare(right.item.qualifiedName);
     });
-    matches.slice(0, 24).forEach(function (match) { addResult(match.item, match.alias); });
+    matches.slice(0, 24).forEach(function (match) { addResult(match, tokens); });
     status.textContent = matches.length ? matches.length + (matches.length === 1 ? " result" : " results") + (matches.length > 24 ? "; first 24 shown" : "") : "No symbols match the current search and filters.";
     panel.hidden = false;
     input.setAttribute("aria-expanded", "true");

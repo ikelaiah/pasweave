@@ -68,6 +68,14 @@ code { font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font
 .search-panel ul { list-style: none; margin: 0; padding: 0; }
 .search-panel li + li { border-top: 1px solid var(--line); }
 .search-result { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 10px; color: var(--text); text-decoration: none; border-radius: 9px; }
+.search-result mark { background: var(--warning-bg); color: var(--warning-text); font-weight: 700; }
+.note-heading, .page-navigator li { overflow-wrap: anywhere; }
+.note-heading:target { color: var(--link); }
+.note-heading:focus-visible, #unit-sections:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+.permalink { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; vertical-align: middle; color: var(--muted); }
+.permalink:hover, .permalink:focus-visible { background: var(--surface-2); color: var(--accent); }
+.lesson-links { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.lesson-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .search-result:hover { background: var(--surface-2); }
 .search-result strong { overflow-wrap: anywhere; }
 .search-result strong code { font-weight: 500; }
@@ -159,6 +167,7 @@ th { color: var(--muted); font-size: .76rem; letter-spacing: .05em; text-transfo
 .symbol-heading { display: flex; align-items: start; justify-content: space-between; gap: 20px; }
 .symbol-heading h3 { margin: 7px 0 0; font-size: 1.18rem; overflow-wrap: anywhere; }
 .kind-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; color: var(--accent-ink); background: color-mix(in srgb, var(--accent-2) 10%, transparent); font-size: .75rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+.note-heading:focus-visible, #unit-sections:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
 .permalink { color: var(--muted); font-size: 1.15rem; font-weight: 700; text-decoration: none; }
 .symbol-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 16px 0; color: var(--muted); font-size: .82rem; }
 .declaration a { color: #90e6da; text-decoration-color: #68bdb7; }
@@ -265,6 +274,7 @@ pre code { font-size: .84rem; }
   .site-nav a, .page-navigator a { display: inline-flex; align-items: center; min-height: 44px; }
   .theme-control select, .search-filters select, .site-search input { height: 44px; font-size: 1rem; }
   .main-content { padding-top: 28px; }
+  .prose pre code.language-pascal { white-space: pre-wrap; overflow-wrap: anywhere; }
   .unit-navigation { grid-template-columns: 1fr; }
   .browse-section { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .unit-list li:not([hidden]) { flex-direction: column; gap: 6px; }

@@ -16,12 +16,12 @@ function RenderInlineMarkdown(const AText: string): UTF8String;
   @param AParentLevel Heading level of the enclosing unit or symbol.
 *)
 function RenderMarkdownFragment(const AMarkdown: string;
-  AParentLevel: Integer = 3): UTF8String;
+  AParentLevel: Integer = 3; const AOwnerAnchor: string = ''): UTF8String;
 
 implementation
 
 uses
-  Classes, SysUtils, StrUtils, PasWeave.Markdown.Fences, PasWeave.Render.Support;
+  Classes, SysUtils, StrUtils, PasWeave.Markdown.Fences, PasWeave.Render.Sections, PasWeave.Render.Support;
 
 procedure AppendLine(var AOutput: UTF8String; const ALine: UTF8String = '');
 begin
@@ -232,7 +232,7 @@ begin
 end;
 
 function RenderMarkdownFragment(const AMarkdown: string;
-  AParentLevel: Integer): UTF8String;
+  AParentLevel: Integer; const AOwnerAnchor: string): UTF8String;
 var
   Lines: TStringList;
   Normalized: string;
@@ -242,7 +242,9 @@ var
   ListText: string;
   FenceLanguage: string;
   I: Integer;
-  HeadingLevel, HeadingOffset: Integer;
+  HeadingLevel, Next: Integer;
+  Sections: TNoteSections;
+  Attributes, Permalink: UTF8String;
   Fence: string;
   InMath: Boolean;
   InBulletList: Boolean;
@@ -279,7 +281,8 @@ begin
   try
     Lines.Text := Normalized;
     Paragraph := '';
-    HeadingOffset := MaxInt;
+    Sections := NoteSections(Normalized, AOwnerAnchor);
+    Next := 1;
     Fence := '';
     InMath := False;
     InBulletList := False;
@@ -343,27 +346,28 @@ begin
         Continue;
       end;
 
-      HeadingLevel := 0;
-      while (HeadingLevel < Length(Trimmed)) and
-        (Trimmed[HeadingLevel + 1] = '#') do
-        Inc(HeadingLevel);
-      if (HeadingLevel > 0) and (HeadingLevel < Length(Trimmed)) and
-        (Trimmed[HeadingLevel + 1] = ' ') then
+      if (Next <= High(Sections)) and (Sections[Next].Line = I) then
       begin
         CloseParagraph;
         CloseLists;
-        { Nest the first authored heading directly under the declaration
-          and preserve relative depth for the rest of the fragment. }
-        if HeadingOffset = MaxInt then
-          HeadingOffset := AParentLevel + 1 - HeadingLevel;
-        HeadingLevel := HeadingLevel + HeadingOffset;
-        if HeadingLevel <= AParentLevel then
-          HeadingLevel := AParentLevel + 1;
-        if HeadingLevel > 6 then
-          HeadingLevel := 6;
-        AppendLine(Result, '<h' + UTF8String(IntToStr(HeadingLevel)) + '>' +
-          RenderInlineMarkdown(Copy(Trimmed, Pos(' ', Trimmed) + 1,
-          MaxInt)) + '</h' + UTF8String(IntToStr(HeadingLevel)) + '>');
+        HeadingLevel := AParentLevel + 1 + Sections[Next].Depth;
+        if HeadingLevel > 6 then HeadingLevel := 6;
+        Attributes := '';
+        Permalink := '';
+        if AOwnerAnchor <> '' then
+        begin
+          Attributes := ' class="note-heading" tabindex="-1" id="' +
+            EscapeHTML(Sections[Next].Anchor) + '"';
+          Permalink := '<a class="permalink" href="#' + EscapeHTML(Sections[Next].Anchor) +
+            '" aria-label="Link to ' + EscapeHTML(Sections[Next].LabelText) + '">' +
+            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" ' +
+            'stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+            '<path d="M10 14l4-4m-5 1 5-5a4 4 0 1 1 6 6l-4 4m-1-3-5 5a4 4 0 1 1-6-6l4-4"/></svg></a>';
+        end;
+        AppendLine(Result, '<h' + UTF8String(IntToStr(HeadingLevel)) + Attributes + '>' +
+          RenderInlineMarkdown(Sections[Next].Title) + Permalink +
+          '</h' + UTF8String(IntToStr(HeadingLevel)) + '>');
+        Inc(Next);
         Continue;
       end;
 

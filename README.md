@@ -6,7 +6,7 @@
 [![Free Pascal](https://img.shields.io/badge/Free%20Pascal-3.2.2%2B-14b8a6)](docs/parser-integration.md)
 [![Lazarus](https://img.shields.io/badge/Lazarus-.lpi%20%7C%20.lpk-7c3aed)](docs/lazarus-projects.md)
 [![Windows](https://img.shields.io/badge/platform-Windows%20x86--64-2563eb)](docs/releasing.md)
-[![Version](https://img.shields.io/badge/version-0.9.3-635bff)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.4-635bff)](CHANGELOG.md)
 [![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-10b981)](https://github.com/ikelaiah/pasweave/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/ikelaiah/pasweave/pages.yml?branch=main&label=tests)](https://github.com/ikelaiah/pasweave/actions/workflows/pages.yml)
 [![Documentation](https://img.shields.io/badge/docs-live-0ea5e9)](https://ikelaiah.github.io/pasweave/)
@@ -18,6 +18,11 @@ PasWeave turns Pascal source into searchable, offline HTML documentation,
 linked Markdown, and structured JSON. Write your explanations and examples
 in Pascal comments, then generate all three formats in one command.
 
+Try searching for `quarter turn` in the [scientific showcase](https://ikelaiah.github.io/pasweave/).
+The result opens the worked example under `AngleBetween`. Add a
+[heading to a Pascal comment](docs/documentation-comments.md#write-a-lesson)
+to give your own examples a shareable link.
+
 **Zero runtime dependencies:** the portable Windows release is a single
 executable with everything PasWeave needs to generate documentation, including
 the assets for offline browsing—no installer, Free Pascal runtime, Lazarus,
@@ -25,7 +30,7 @@ network connection, or registry changes.
 
 [View the live showcase](https://ikelaiah.github.io/pasweave/) ·
 [Download for Windows](https://github.com/ikelaiah/pasweave/releases) ·
-[Read the v0.9.3 release notes](docs/release-notes/RELEASE_NOTE_v0.9.3.md)
+[Read the v0.9.4 release notes](docs/release-notes/RELEASE_NOTE_v0.9.4.md)
 
 > **Project status:** PasWeave is pre-release software. It targets Free Pascal
 > and `{$mode objfpc}` first; see [scope and limitations](#scope-and-limitations)

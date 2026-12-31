@@ -42,7 +42,7 @@ implementation
 uses
   Classes, Contnrs, SysUtils, FPJSON, PasWeave.Diagnostics,
   PasWeave.Render.Support, PasWeave.Render.HTML.Diagrams,
-  PasWeave.Render.HTML.Markdown,
+  PasWeave.Render.HTML.Markdown, PasWeave.Render.Sections,
   PasWeave.Render.HTML.Assets, PasWeave.Render.Links, PasWeave.SourceLinks,
   PasWeave.Output;
 
@@ -259,17 +259,21 @@ end;
 
 procedure RenderDocumentation(var AOutput: UTF8String; AProject: TDocProject;
   AUnit: TDocUnit; ASymbol: TDocSymbol; const AUndocumentedText: string);
+var
+  ParentLevel: Integer;
 begin
+  ParentLevel := 3;
+  if ASymbol.Kind = skUnit then ParentLevel := 1
+  else if Assigned(ASymbol.MemberOwner) and
+    (ASymbol.MemberOwner.Kind = skEnumeration) then ParentLevel := 4;
   if Trim(ASymbol.MarkdownDocumentation) = '' then
     AppendLine(AOutput, '<div class="notice warning"><strong>' +
       'Undocumented:</strong> ' + EscapeHTML(AUndocumentedText) + '</div>')
   else
   begin
     AppendLine(AOutput, '<div class="prose">');
-    if ASymbol.Kind = skUnit then
-      AOutput := AOutput + RenderMarkdownFragment(ASymbol.MarkdownDocumentation, 1)
-    else
-      AOutput := AOutput + RenderMarkdownFragment(ASymbol.MarkdownDocumentation);
+    AOutput := AOutput + RenderMarkdownFragment(ASymbol.MarkdownDocumentation,
+      ParentLevel, HTMLSymbolAnchor(ASymbol));
     AppendLine(AOutput, '</div>');
   end;
   RenderDirectives(AOutput, AProject, AUnit, ASymbol);
@@ -412,8 +416,34 @@ begin
   end;
 end;
 
+function UnitLessons(AUnit: TDocUnit): TNoteSections;
+var
+  Owner: TDocSymbol;
+begin
+  Owner := UnitSymbol(AUnit);
+  if not Assigned(Owner) then Exit(nil);
+  Result := NoteSections(Owner.MarkdownDocumentation, HTMLSymbolAnchor(Owner));
+end;
+
+procedure RenderLessonLinks(var AOutput: UTF8String; AUnit: TDocUnit);
+var
+  Lessons: TNoteSections;
+  URL: UTF8String;
+begin
+  Lessons := UnitLessons(AUnit);
+  if High(Lessons) < 1 then Exit;
+  URL := 'units/' + EscapeHTML(HTMLUnitFilename(AUnit));
+  AppendLine(AOutput, '<div class="lesson-links"><a href="' + URL + '#' +
+    EscapeHTML(Lessons[1].Anchor) + '">' + EscapeHTML(Lessons[1].LabelText) + '</a>');
+  if TopLevelCount(Lessons) > 1 then
+    AppendLine(AOutput, '<a href="' + URL + '#unit-sections">All sections</a>');
+  AppendLine(AOutput, '</div>');
+end;
+
 procedure RenderPageNavigator(var AOutput: UTF8String; AUnit: TDocUnit);
 var
+  Lessons: TNoteSections;
+  I: Integer;
   HasMembers: Boolean;
   HasRoutines: Boolean;
   HasTypes: Boolean;
@@ -423,12 +453,19 @@ begin
   HasRoutines := HasRenderableSymbols(AUnit, RoutineKinds);
   HasMembers := HasRenderableSymbols(AUnit, MemberKinds);
   HasValues := HasRenderableSymbols(AUnit, ValueKinds);
-  if not (HasTypes or HasRoutines or HasMembers or HasValues) then
+  Lessons := UnitLessons(AUnit);
+  if (High(Lessons) < 1) and not (HasTypes or HasRoutines or HasMembers or HasValues) then
     Exit;
 
-  AppendLine(AOutput,
-    '<nav class="page-navigator" aria-label="On this page">');
+  if High(Lessons) >= 1 then
+    AppendLine(AOutput, '<nav id="unit-sections" tabindex="-1" class="page-navigator" aria-label="On this page">')
+  else
+    AppendLine(AOutput, '<nav class="page-navigator" aria-label="On this page">');
   AppendLine(AOutput, '<span>On this page</span><ul>');
+  for I := 1 to High(Lessons) do
+    if Lessons[I].Depth = 0 then
+      AppendLine(AOutput, '<li><a href="#' + EscapeHTML(Lessons[I].Anchor) +
+        '">' + EscapeHTML(Lessons[I].LabelText) + '</a></li>');
   if HasTypes then
     AppendLine(AOutput, '<li><a href="#types">Types</a></li>');
   if HasRoutines then
@@ -518,7 +555,7 @@ begin
     '</label>');
   AppendLine(Result, '<input id="site-search" data-testid="site-search" ' +
     'data-search-input type="search" autocomplete="off" ' +
-    'placeholder="Search symbols…" aria-controls="search-results" ' +
+    'placeholder="Search API and notes…" aria-controls="search-results" ' +
     'aria-expanded="false">');
   AppendLine(Result, '<div id="search-results" class="search-panel" ' +
     'data-search-panel hidden>');
@@ -1067,6 +1104,7 @@ begin
         EscapeHTML(UnitModel.Name) + '</a>');
       if Summary <> '' then
         AppendLine(Result, '<p>' + EscapeHTML(Summary) + '</p>');
+      RenderLessonLinks(Result, UnitModel);
       AppendLine(Result, '</div><small>' +
         UTF8String(IntToStr(DocumentedIndexedSymbolCount(UnitModel))) + ' of ' +
         UTF8String(IntToStr(IndexedSymbolCount(UnitModel))) +
@@ -1171,36 +1209,6 @@ begin
   AppendPageEnd(Result);
 end;
 
-function SearchSummary(const AText: string): string;
-var
-  I: Integer;
-  C: Char;
-  LastWasSpace: Boolean;
-begin
-  Result := '';
-  LastWasSpace := True;
-  for I := 1 to Length(AText) do
-  begin
-    C := AText[I];
-    if C in [#9, #10, #13, ' '] then
-    begin
-      if not LastWasSpace then
-      begin
-        Result := Result + ' ';
-        LastWasSpace := True;
-      end;
-    end
-    else if not (C in ['#', '*', '`', '[', ']']) then
-    begin
-      Result := Result + C;
-      LastWasSpace := False;
-    end;
-  end;
-  Result := Trim(Result);
-  if Length(Result) > 180 then
-    Result := Copy(Result, 1, 177) + '...';
-end;
-
 function RenderHTMLSearchIndex(AProject: TDocProject): UTF8String;
 var
   Items: TJSONArray;
@@ -1212,7 +1220,9 @@ var
   procedure AddEntry(Symbol: TDocSymbol; const AKind: string);
   var
     Item: TJSONObject;
-    Aliases: TJSONArray;
+    Aliases, Topics: TJSONArray;
+    Sections: TNoteSections;
+    Topic: TJSONObject;
     URL: string;
     K: Integer;
   begin
@@ -1227,7 +1237,21 @@ var
     Item.Add('visibility', SymbolVisibilityName(Symbol.Visibility));
     Item.Add('documented', Trim(Symbol.MarkdownDocumentation) <> '');
     Item.Add('url', URL);
-    Item.Add('summary', SearchSummary(Symbol.MarkdownDocumentation));
+    Sections := NoteSections(Symbol.MarkdownDocumentation, HTMLSymbolAnchor(Symbol));
+    Item.Add('summary', Sections[0].Prose);
+    if High(Sections) > 0 then
+    begin
+      Topics := TJSONArray.Create;
+      Item.Add('sections', Topics);
+      for K := 1 to High(Sections) do
+      begin
+        Topic := TJSONObject.Create;
+        Topics.Add(Topic);
+        Topic.Add('title', Sections[K].LabelText);
+        Topic.Add('anchor', Sections[K].Anchor);
+        Topic.Add('text', Sections[K].Prose);
+      end;
+    end;
     if Symbol.SignatureSuffix <> '' then
       Item.Add('signature', Symbol.SignatureSuffix);
     if Assigned(Symbol.InheritedBy) then

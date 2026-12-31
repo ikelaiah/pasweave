@@ -7,6 +7,21 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.9.4] - 2026-12-31
+
+### Added
+
+- Find examples by searching headings, prose and inline code throughout
+  published notes. Open the matching section from a highlighted excerpt.
+- Browse unit lessons from the index and **On this page**. Link directly
+  to headings in HTML, GitHub Markdown and DocSprout manuals.
+
+### Fixed
+
+- Wrap long Pascal examples on phones while keeping copied source intact.
+- Keep fenced code and display math out of search previews and avoid
+  cutting multibyte characters at the old summary limit.
+
 ## [0.9.3] - 2026-12-31
 
 ### Added
@@ -682,7 +697,8 @@ pipeline and a portable Windows release.
 - Verified the portable executable in isolation, including all 67 extracted
   third-party assets byte-for-byte.
 
-[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.9.3...HEAD
+[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.9.4...HEAD
+[0.9.4]: https://github.com/ikelaiah/pasweave/compare/v0.9.3...v0.9.4
 [0.9.3]: https://github.com/ikelaiah/pasweave/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/ikelaiah/pasweave/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/ikelaiah/pasweave/compare/v0.9.0...v0.9.1

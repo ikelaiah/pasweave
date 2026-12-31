@@ -3,7 +3,7 @@ param(
   [string]$Fpc = 'fpc',
   [string]$FpcRes = 'fpcres',
   [string]$Windres = 'windres',
-  [string]$ExpectedVersion = '0.9.3'
+  [string]$ExpectedVersion = '0.9.4'
 )
 
 $ErrorActionPreference = 'Stop'
