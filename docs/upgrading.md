@@ -1,5 +1,17 @@
 # Try the v0.10 release candidate
 
+## Moving from RC1
+
+RC2 checks for extra `.html` and `.md` pages in their respective `units`
+folders and for an inactive author report. It lists the first three paths
+on each build. Use `--verbose` for the rest. A hand-written page can also
+appear here. Move files you want to keep outside the publishing tree or
+build into an empty directory. This advisory leaves exit codes unchanged.
+A passing build means the configured diagnostic policy passed.
+Use a dedicated output directory without symlinks or Windows junctions.
+
+## Trial build
+
 Keep the last published site and your previous binary. Run the candidate
 in the same checkout with the same compiler target and a fresh output path.
 

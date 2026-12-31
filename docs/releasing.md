@@ -13,7 +13,7 @@ The Windows workflow runs the complete portable build on pull requests, pushes
 to `main`, and manual dispatches. Only a pushed `v*` tag enables its publishing
 step. This keeps ordinary CI validation separate from the decision to publish.
 
-A tag such as `v0.10.0-rc.1` publishes a GitHub prerelease. Verify the
+A tag such as `v0.10.0-rc.2` publishes a GitHub prerelease. Verify the
 [upgrade checks](upgrading.md) on Linux and Windows first. Start the notes
 with the user-visible changes. GitHub supplies the release title.
 

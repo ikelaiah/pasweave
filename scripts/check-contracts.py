@@ -3,6 +3,7 @@
 from argparse import ArgumentParser
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 from shutil import copyfile
 import subprocess
@@ -45,7 +46,9 @@ def rehearse(work, binary):
     baseline = SAVED / "v0.9.5.json"
     validate("diagnostics", baseline)
     flags = [f"--baseline={baseline}", "--fail-on=new-warning"]
-    build(*flags)
+    summary = build(*flags)
+    assert b"Build passed with documentation warnings." in summary
+    assert b"Parameters missing documentation (PW401): 1" in summary
     out = work / "docs"
     for name in ("api-model", "manifest", "diagnostics"):
         validate(name, out / (name + ".json"))
@@ -66,12 +69,33 @@ def rehearse(work, binary):
     # A new undocumented parameter must not mask the existing warning.
     probe = src / "ScaleProbe.pas"
     probe.write_bytes(probe.read_bytes().replace(b"Value, Factor:", b"Value, Factor, Offset:"))
-    build(*flags, status=1)
+    assert b"Build failed." in build(*flags, status=1)
     assert b"[up-to-date]" in build(*flags, status=1)
     report = validate("diagnostics", out / "diagnostics.json")
     assert report["comparison"] == dict(new=1, existing=1, resolved=0, uncertain=0, unverified=0)
     assert {d["subject"]: d["change"] for d in report["diagnostics"]} == {
         "Factor": "existing", "Offset": "new"}
+
+
+    # Previously owned, hand-edited files must remain visible on cache hits.
+    page = out / "html/units/ScaleProbe.html"
+    page.write_bytes(b"edited")
+    probe.unlink()
+    for args in ([], [], ["--clean"]):
+        log = build(*args)
+        assert b"Review before publishing" in log and b"html/units/ScaleProbe.html" in log
+        assert page.read_bytes() == b"edited"
+        assert not (out / "markdown/units/ScaleProbe.md").exists()
+    page.unlink()
+    assert b"Review before publishing" not in build()
+
+    if os.name == "posix":
+        outside = work / "outside"
+        outside.mkdir()
+        (out / "html").rename(work / "saved")
+        (out / "html").symlink_to(outside, target_is_directory=True)
+        build("--clean", status=2)
+        assert not list(outside.iterdir())
 
 
 if __name__ == "__main__":

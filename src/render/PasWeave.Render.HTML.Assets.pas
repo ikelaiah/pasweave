@@ -268,7 +268,7 @@ var
   Filenames: TStringList;
   I: Integer;
 begin
-  if not ForceDirectories(ADestinationDirectory) then
+  if not EnsureOutputDirectory(ADestinationDirectory) then
     raise EFCreateError.CreateFmt('cannot create KaTeX font directory: %s',
       [ADestinationDirectory]);
   Filenames := TStringList.Create;
@@ -312,7 +312,7 @@ begin
   SourceDirectory := FindKaTeXAssetsDirectory;
   DestinationDirectory := IncludeTrailingPathDelimiter(AAssetsDirectory) +
     'katex';
-  if not ForceDirectories(DestinationDirectory) then
+  if not EnsureOutputDirectory(DestinationDirectory) then
     raise EFCreateError.CreateFmt('cannot create KaTeX asset directory: %s',
       [DestinationDirectory]);
   WriteOutputCopy(IncludeTrailingPathDelimiter(SourceDirectory) + 'katex.min.js',
@@ -332,7 +332,7 @@ begin
   SourceDirectory := FindMermaidAssetsDirectory;
   DestinationDirectory := IncludeTrailingPathDelimiter(AAssetsDirectory) +
     'mermaid';
-  if not ForceDirectories(DestinationDirectory) then
+  if not EnsureOutputDirectory(DestinationDirectory) then
     raise EFCreateError.CreateFmt('cannot create Mermaid asset directory: %s',
       [DestinationDirectory]);
   WriteOutputCopy(IncludeTrailingPathDelimiter(SourceDirectory) +
@@ -371,7 +371,7 @@ procedure TEmbeddedAssetExtractor.ExtractTo(const AAssetsDirectory: string);
 var
   UnZipper: TUnZipper;
 begin
-  if not ForceDirectories(AAssetsDirectory) then
+  if not EnsureOutputDirectory(AAssetsDirectory) then
     raise EFCreateError.CreateFmt('cannot create HTML asset directory: %s',
       [AAssetsDirectory]);
   UnZipper := TUnZipper.Create;

@@ -703,7 +703,7 @@ var
   UnitModel: TDocUnit;
 begin
   UnitsDirectory := IncludeTrailingPathDelimiter(AOutputDirectory) + 'units';
-  if not ForceDirectories(UnitsDirectory) then
+  if not EnsureOutputDirectory(UnitsDirectory) then
     raise EFCreateError.CreateFmt('cannot create Markdown output directory: %s',
       [UnitsDirectory]);
 

@@ -11,7 +11,7 @@ unit PasWeave.Output;
 interface
 
 uses
-  Classes;
+  Classes, SysUtils;
 
 
 
@@ -23,6 +23,8 @@ const
   AuthorReportFilename = 'author-report.html';
 
 type
+  EUnsafeOutput = class(Exception);
+
   { One generated file recorded in the manifest. }
   TManifestEntry = record
     { Output-relative path using `/` separators (for example `html/index.html`). }
@@ -67,6 +69,9 @@ type
   @returns The manifest file path.
 *)
 function ManifestFilePath(const AOutputDirectory: string): string;
+
+{ Create a directory only under ordinary output paths. }
+function EnsureOutputDirectory(const APath: string): Boolean;
 
 { Starts a fresh per-build ledger of generated files. }
 procedure BeginOutputLedger;
@@ -158,7 +163,7 @@ procedure RemoveStaleOutputs(const AOutputDirectory: string;
 implementation
 
 uses
-  SysUtils, FPJSON, JSONParser, PasWeave.FS, PasWeave.Hashing;
+  {$IFDEF UNIX}BaseUnix,{$ENDIF} FPJSON, JSONParser, PasWeave.FS, PasWeave.Hashing;
 
 var
   GLedger: TStringList;
@@ -233,6 +238,39 @@ begin
     StringReplace(ARelativePath, '/', PathDelim, [rfReplaceAll]);
 end;
 
+{ Check the path before creating directories, reading an old output or
+  deleting it. The output tree must still be trusted against concurrent edits. }
+procedure CheckOutputPath(const AFilename: string);
+var
+  Path, Parent: string;
+  {$IFDEF UNIX}
+  Info: Stat;
+  {$ELSE}
+  Attributes: LongInt;
+  {$ENDIF}
+begin
+  Path := ExpandFileName(AFilename);
+  while Path <> '' do
+  begin
+    {$IFDEF UNIX}
+    if (fpLStat(PChar(Path), Info) = 0) and fpS_ISLNK(Info.st_mode) then
+    {$ELSE}
+    Attributes := FileGetAttr(Path);
+    if (Attributes <> -1) and ((Attributes and $400) <> 0) then
+    {$ENDIF}
+      raise EUnsafeOutput.CreateFmt('linked output path: %s. Choose an empty directory.', [Path]);
+    Parent := ExtractFileDir(Path);
+    if Parent = Path then Break;
+    Path := Parent;
+  end;
+end;
+
+function EnsureOutputDirectory(const APath: string): Boolean;
+begin
+  CheckOutputPath(APath);
+  Result := ForceDirectories(APath);
+end;
+
 function FileSizeOf(const AFilename: string): Int64;
 var
   Stream: TFileStream;
@@ -266,6 +304,7 @@ var
   Entry: TManifestEntry;
 begin
   Result := nil;
+  CheckOutputPath(ManifestFilePath(AOutputDirectory));
   if not FileExists(ManifestFilePath(AOutputDirectory)) then
     Exit;
   try
@@ -333,6 +372,7 @@ begin
       AManifest.Entries[I].Path);
     if FullPath = '' then
       Exit;
+    CheckOutputPath(FullPath);
     if not FileExists(FullPath) then
       Exit;
     if (FileSizeOf(FullPath) <> AManifest.Entries[I].Size) or
@@ -418,6 +458,7 @@ var
   Stream: TFileStream;
   ParentDirectory: string;
 begin
+  CheckOutputPath(AFilename + TempFileSuffix);
   ParentDirectory := ExtractFileDir(AFilename);
   if (ParentDirectory <> '') and not ForceDirectories(ParentDirectory) then
     raise EFCreateError.CreateFmt('cannot create output directory: %s',
@@ -445,6 +486,7 @@ var
   DestinationStream: TFileStream;
   ParentDirectory: string;
 begin
+  CheckOutputPath(ADestination + TempFileSuffix);
   ParentDirectory := ExtractFileDir(ADestination);
   if (ParentDirectory <> '') and not ForceDirectories(ParentDirectory) then
     raise EFCreateError.CreateFmt('cannot create output directory: %s',
@@ -550,6 +592,9 @@ begin
   Result.Sorted := True;
   Result.CaseSensitive := True;
   Result.Duplicates := dupIgnore;
+  {$IFDEF MSWINDOWS}
+  Result.CaseSensitive := False;
+  {$ENDIF}
   Entries := LedgerEntries(AOutputDirectory);
   try
     for I := 0 to Entries.Count - 1 do
@@ -579,7 +624,9 @@ begin
       Continue;
     FullPath := ResolveOutputPath(AOutputDirectory,
       AOldManifest.Entries[I].Path);
-    if (FullPath = '') or not FileExists(FullPath) then
+    if FullPath = '' then Continue;
+    CheckOutputPath(FullPath);
+    if not FileExists(FullPath) then
       Continue;
     if SHA256HexFile(FullPath) <> AOldManifest.Entries[I].SHA256 then
       Continue;

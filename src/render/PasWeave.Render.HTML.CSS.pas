@@ -169,8 +169,12 @@ begin
   AppendLine(Result, '.lesson-links { display: flex; flex-wrap: wrap; gap: 0 1rem; }');
   AppendLine(Result, '.lesson-links a { display: inline-flex; align-items: center; min-height: 44px; }');
   AppendLine(Result, '.search-result:hover { background: var(--surface-2); }');
-  AppendLine(Result, '.search-result strong { overflow-wrap: anywhere; }');
-  AppendLine(Result, '.search-result strong code { font-weight: 500; }');
+  AppendLine(Result, '.search-result strong { min-width: 0; overflow-wrap: anywhere; }');
+  AppendLine(Result, '.search-reset { margin: 0 8px 8px; padding: 8px 12px; color: var(--link); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }');
+  AppendLine(Result, '.search-reset:hover { background: var(--surface-2); }');
+  AppendLine(Result, '.symbol:target h3 { color: var(--link); }');
+  AppendLine(Result, '.symbol .declaration { white-space: pre-wrap; overflow-wrap: anywhere; }');
+  AppendLine(Result, '.search-result strong code { display: block; margin-top: 4px; white-space: normal; font-size: .875rem; font-weight: 500; line-height: 1.45; }');
   AppendLine(Result, '.search-result small, .search-result span { color: var(--muted); }');
   AppendLine(Result, '.search-result span { font-size: .75rem; text-transform: uppercase; ' +
     'letter-spacing: .06em; }');

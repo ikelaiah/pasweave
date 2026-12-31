@@ -8,6 +8,8 @@ page that matches your task.
 
 | Guide | What it covers |
 |---|---|
+| [From PasDoc](from-pasdoc.md) | Compare source selection, comment syntax and overload anchors |
+| [From FPDoc](from-fpdoc.md) | Trial an XML-documented unit with in-source descriptions |
 | [Upgrade an existing site](upgrading.md) | Reuse configuration files, bookmarks, warning baselines and DocSprout manuals |
 | [Public contracts](contracts.md) | CLI behavior, JSON schemas, stable URLs and compatibility rules |
 | [Compatibility](compatibility.md) | Tested Lazarus and FPC inputs, host platforms and recovery steps |

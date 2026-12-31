@@ -77,8 +77,12 @@ code { font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font
 .lesson-links { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .lesson-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .search-result:hover { background: var(--surface-2); }
-.search-result strong { overflow-wrap: anywhere; }
-.search-result strong code { font-weight: 500; }
+.search-result strong { min-width: 0; overflow-wrap: anywhere; }
+.search-reset { margin: 0 8px 8px; padding: 8px 12px; color: var(--link); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.search-reset:hover { background: var(--surface-2); }
+.symbol:target h3 { color: var(--link); }
+.symbol .declaration { white-space: pre-wrap; overflow-wrap: anywhere; }
+.search-result strong code { display: block; margin-top: 4px; white-space: normal; font-size: .875rem; font-weight: 500; line-height: 1.45; }
 .search-result small, .search-result span { color: var(--muted); }
 .search-result span { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; }
 .search-result small { grid-column: 1 / -1; overflow-wrap: anywhere; }

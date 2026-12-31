@@ -1324,10 +1324,10 @@ var
 begin
   UnitsDirectory := IncludeTrailingPathDelimiter(AOutputDirectory) + 'units';
   AssetsDirectory := IncludeTrailingPathDelimiter(AOutputDirectory) + 'assets';
-  if not ForceDirectories(UnitsDirectory) then
+  if not EnsureOutputDirectory(UnitsDirectory) then
     raise EFCreateError.CreateFmt('cannot create HTML unit directory: %s',
       [UnitsDirectory]);
-  if not ForceDirectories(AssetsDirectory) then
+  if not EnsureOutputDirectory(AssetsDirectory) then
     raise EFCreateError.CreateFmt('cannot create HTML asset directory: %s',
       [AssetsDirectory]);
 

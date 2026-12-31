@@ -102,11 +102,26 @@ begin
   AppendLine(Result, '  options.open = window.matchMedia("(min-width: 961px)").matches;');
   AppendLine(Result, '  var entries = window.PASWEAVE_SEARCH_INDEX || [];');
   AppendLine(Result, '  var root = document.body.dataset.siteRoot || "";');
+  AppendLine(Result, '  var resetFilters = document.createElement("button");');
+  AppendLine(Result, '  resetFilters.type = "button";');
+  AppendLine(Result, '  resetFilters.className = "search-reset";');
+  AppendLine(Result, '  resetFilters.textContent = "Clear filters";');
+  AppendLine(Result, '  resetFilters.hidden = true;');
+  AppendLine(Result, '  status.after(resetFilters);');
+  AppendLine(Result, '  resetFilters.addEventListener("click", function () {');
+  AppendLine(Result, '    filters.forEach(function (filter) { filter.value = ""; });');
+  AppendLine(Result, '    update();');
+  AppendLine(Result, '    input.focus();');
+  AppendLine(Result, '  });');
   AppendLine(Result, '  function matchEntry(item, tokens) {');
-  AppendLine(Result, '    var name = item.name.toLowerCase();');
-  AppendLine(Result, '    var signature = (item.signature || "").toLowerCase();');
-  AppendLine(Result, '    var qualified = item.qualifiedName.toLowerCase();');
-  AppendLine(Result, '    var value = [qualified, signature, item.kind, item.unit].join(" ").toLowerCase();');
+  AppendLine(Result, '    var key = item.searchKey;');
+  AppendLine(Result, '    if (!key) {');
+  AppendLine(Result, '      var text = [item.qualifiedName, item.signature, item.kind, item.unit].join(" ");');
+  AppendLine(Result, '      key = item.searchKey = { name: item.name.toLowerCase(), value: text.toLowerCase(),');
+  AppendLine(Result, '        signature: (item.signature || "").toLowerCase(), qualified: item.qualifiedName.toLowerCase(),');
+  AppendLine(Result, '        summary: item.summary.toLowerCase() };');
+  AppendLine(Result, '    }');
+  AppendLine(Result, '    var name = key.name, signature = key.signature, qualified = key.qualified, value = key.value;');
   AppendLine(Result, '    var alias = "";');
   AppendLine(Result, '    var score = item.summary ? 4 : 0;');
   AppendLine(Result, '    var remaining = [];');
@@ -130,13 +145,12 @@ begin
   AppendLine(Result, '    }');
   AppendLine(Result, '    var section = null;');
   AppendLine(Result, '    if (remaining.length) {');
-  AppendLine(Result, '      var containsAll = function (text) {');
-  AppendLine(Result, '        var lower = text.toLowerCase();');
+  AppendLine(Result, '      var containsAll = function (lower) {');
   AppendLine(Result, '        return remaining.every(function (term) { return lower.includes(term); });');
   AppendLine(Result, '      };');
-  AppendLine(Result, '      if (!containsAll(item.summary)) {');
+  AppendLine(Result, '      if (!containsAll(key.summary)) {');
   AppendLine(Result, '        section = (item.sections || []).find(function (part) {');
-  AppendLine(Result, '          return containsAll(part.title + " " + part.text);');
+  AppendLine(Result, '          return containsAll((part.title + " " + part.text).toLowerCase());');
   AppendLine(Result, '        });');
   AppendLine(Result, '        if (!section) return null;');
   AppendLine(Result, '      }');
@@ -191,7 +205,14 @@ begin
   AppendLine(Result, '    title.textContent = (section ? section.title + " · " : "") + (alias || item.qualifiedName);');
   AppendLine(Result, '    if (item.signature && !section) {');
   AppendLine(Result, '      var suffix = document.createElement("code");');
-  AppendLine(Result, '      suffix.textContent = item.signature;');
+  AppendLine(Result, '      var lower = item.signature.toLowerCase();');
+  AppendLine(Result, '      var hit = tokens.find(function (token) { return lower.includes(token); });');
+  AppendLine(Result, '      if (hit) {');
+  AppendLine(Result, '        var at = lower.indexOf(hit);');
+  AppendLine(Result, '        var mark = document.createElement("mark");');
+  AppendLine(Result, '        mark.textContent = item.signature.slice(at, at + hit.length);');
+  AppendLine(Result, '        suffix.append(item.signature.slice(0, at), mark, item.signature.slice(at + hit.length));');
+  AppendLine(Result, '      } else suffix.textContent = item.signature;');
   AppendLine(Result, '      title.append(document.createElement("wbr"), suffix);');
   AppendLine(Result, '    }');
   AppendLine(Result, '    var kind = document.createElement("span");');
@@ -234,10 +255,10 @@ begin
   AppendLine(Result, '    var query = input.value.trim().toLowerCase();');
   AppendLine(Result, '    var count = activeFilters();');
   AppendLine(Result, '    filterCount.textContent = count ? " (" + count + ")" : "";');
-  AppendLine(Result, '    list.replaceChildren();');
+  AppendLine(Result, '    resetFilters.hidden = !count; list.replaceChildren();');
   AppendLine(Result, '    if (!query && !count) { closeSearch(); return; }');
   AppendLine(Result, '    var tokens = query.split(/\s+/).filter(Boolean);');
-  AppendLine(Result, '    var matches = entries.filter(matchesFilters).map(function (item) {');
+  AppendLine(Result, '    var matches = (count ? entries.filter(matchesFilters) : entries).map(function (item) {');
   AppendLine(Result, '      return matchEntry(item, tokens);');
   AppendLine(Result, '    }).filter(Boolean);');
   AppendLine(Result, '    matches.sort(function (left, right) {');
@@ -248,7 +269,7 @@ begin
   AppendLine(Result, '    status.textContent = matches.length ? ' +
     'matches.length + (matches.length === 1 ? " result" : " results") + ' +
     '(matches.length > 24 ? "; first 24 shown" : "") : ' +
-    '"No symbols match the current search and filters.";');
+    '(count ? "No symbols match the current search and filters. Clear filters to broaden the search." : "No results. Try a shorter name or search by parameter type.");');
   AppendLine(Result, '    panel.hidden = false;');
   AppendLine(Result, '    input.setAttribute("aria-expanded", "true");');
   AppendLine(Result, '  }');
