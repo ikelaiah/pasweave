@@ -7,6 +7,22 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-31
+
+### Added
+
+- Browse linked signatures on records, classes and interfaces in HTML and
+  both Markdown targets. Inherited methods appear by declaring type, nearest
+  first. Verified overrides link to their base declaration.
+- Search by inherited name or parameter type. Distinguish overloads in
+  results and the Symbols Index.
+
+### Fixed
+
+- Classify type-owned overloads as methods and retain their original links.
+- Show a compact type header alongside visible members so a populated
+  record no longer looks empty.
+
 ## [0.9.1] - 2026-12-30
 
 ### Added
@@ -652,7 +668,8 @@ pipeline and a portable Windows release.
 - Verified the portable executable in isolation, including all 67 extracted
   third-party assets byte-for-byte.
 
-[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.9.2...HEAD
+[0.9.2]: https://github.com/ikelaiah/pasweave/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/ikelaiah/pasweave/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/ikelaiah/pasweave/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/ikelaiah/pasweave/compare/v0.8.1...v0.8.2

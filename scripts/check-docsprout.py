@@ -1,4 +1,4 @@
-"""Publish both examples and a collision fixture with DocSprout 1.22.0."""
+"""Publish examples and overload fixtures with DocSprout 1.22.0."""
 
 from html.parser import HTMLParser
 import json
@@ -75,6 +75,18 @@ def publish(root, source, links):
     for page in site.rglob("*.html"):
         assert str(root) not in page.read_text(encoding="utf-8")
     assert (docs / "index.md").read_text(encoding="utf-8") == guide
+    if source.endswith("members"):
+        html = (site / "api/units/MemberProbe.html").read_text(encoding="utf-8")
+        child = html.split('id="memberprobetlogwriter"')[1].split('id="memberprobetwriter"')[0]
+        for fragment, description in (
+            ("memberprobetfilewriterput", "Writes a flag."),
+            ("memberprobetfilewriterput-2", "Writes a formatted number."),
+            ("memberprobetwriterput", "Writes a word."),
+        ):
+            assert child.count(f'href="#{fragment}"') == 1, fragment
+            detail = html.split(f'id="{fragment}"')[1].split("<h3")[0]
+            assert description in detail, fragment
+        assert 'href="#memberprobetwriterput-2"' not in child
     if source.endswith("publishing"):
         html = (site / "api/units/Overloads.html").read_text(encoding="utf-8")
         integer, text = html.split('id="overloadsshow"')[1].split('id="overloadsshow-2"')
@@ -87,6 +99,7 @@ if __name__ == "__main__":
     for source, links in [
         ("examples/scientific-api", {"Angles": "Scientific.Core.md#scientificcoreanglebetween"}),
         ("examples/documented-api", {"Greetings": "Demo.Core.md#democoretgreeter"}),
+        ("tests/fixtures/members", {"Writer": "MemberProbe.md#memberprobetlogwriter"}),
         ("tests/fixtures/publishing", {"Integer": "Overloads.md#overloadsshow",
                                        "String": "Overloads.md#overloadsshow-2"}),
     ]:

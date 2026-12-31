@@ -35,6 +35,7 @@ and licenses are included in the output.
 The HTML site provides:
 
 - a responsive project overview and linked unit pages;
+- inline type members with signatures and links to inherited methods;
 - a model-derived symbol index page with category filters;
 - searchable API symbols with unit, kind, visibility, and documentation-status
   filters;
@@ -61,6 +62,7 @@ Failed sources appear up front. Unit pages contain:
 
 - source and interface-dependency information;
 - linked public and protected symbols;
+- declared members and inherited methods grouped by their declaring type;
 - overload-aware anchors and fenced Pascal declarations;
 - preserved Markdown and mathematical delimiters;
 - parameter, return, exception, deprecation, version, and see-also sections;
@@ -75,6 +77,11 @@ to publish a combined API reference and tutorial.
 
 `api-model.json` is deterministic, human-readable UTF-8 JSON. It contains the
 parser-independent project, unit, symbol, directive, and diagnostic models.
+
+Use the `kind` property to classify a symbol. Treat its ID as opaque.
+Some overloaded methods keep historical routine IDs for stable bookmarks.
+The member lists reuse the original symbols, so inherited appearances do
+not increase declaration counts or coverage.
 
 Class and interface symbols expose a `typeRelationships` array. Each entry
 records:

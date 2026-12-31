@@ -37,7 +37,6 @@ Owns a finite sequence $(x_1,\ldots,x_n)$ of real values.
 
 ```pascal
 TGaussianFunction = class(TRealFunction)
-end
 ```
 
 Represents a Gaussian density with mean $\mu$ and deviation $\sigma$.
@@ -47,6 +46,13 @@ $$
 \frac{1}{\sigma\sqrt{2\pi}}
 \exp\!\left[-\frac{(x-\mu)^2}{2\sigma^2}\right].
 $$
+
+**Declared here**
+
+- [`Create(const AMean: Double; const AStandardDeviation: Double)`](#symbol-scientific-analysis-tgaussianfunction-create-1444eec387cfd1a5) (constructor)
+- [`Evaluate(const X: Double): Double`](#symbol-scientific-analysis-tgaussianfunction-evaluate-bf9e752cc02b5d70) (method)
+- [`Mean: Double`](#symbol-scientific-analysis-tgaussianfunction-mean-0a1055396fe14598) (property)
+- [`StandardDeviation: Double`](#symbol-scientific-analysis-tgaussianfunction-standarddeviation-8f4e58e1f2de6bd0) (property)
 
 ## Routines
 
@@ -342,6 +348,8 @@ Creates $\mathcal{N}(\mu,\sigma^2)$ for a positive $\sigma$.
 **Kind:** `method`; **Visibility:** `public`; **Source:** [`Scientific.Analysis.pas:49:22`](https://github.com/ikelaiah/pasweave/blob/main/examples/scientific-api/Scientific.Analysis.pas#L49)
 
 **Parent:** [`Scientific.Analysis.TGaussianFunction`](#symbol-scientific-analysis-tgaussianfunction-e84b5f2e25221487)
+
+**Overrides** [`Scientific.Core.TRealFunction.Evaluate(const X: Double): Double`](Scientific.Core.md#symbol-scientific-core-trealfunction-evaluate-93e4b8afef78467c)
 
 ```pascal
 function Evaluate(const X: Double): Double; override

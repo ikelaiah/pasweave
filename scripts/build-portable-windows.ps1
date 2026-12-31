@@ -3,7 +3,7 @@ param(
   [string]$Fpc = 'fpc',
   [string]$FpcRes = 'fpcres',
   [string]$Windres = 'windres',
-  [string]$ExpectedVersion = '0.9.1'
+  [string]$ExpectedVersion = '0.9.2'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -158,6 +158,9 @@ try {
   }
   if (-not $smokeIndex.Contains('data-diagram-container')) {
     throw 'standalone smoke test did not render relationship diagrams'
+  }
+  if (-not $smokeCoreUnit.Contains('href="#symbol-scientific-core-tvector2-x-')) {
+    throw 'standalone smoke test did not link to the X field of TVector2'
   }
   if (-not $smokeCoreUnit.Contains('data-math-display')) {
     throw 'standalone smoke test did not render mathematical documentation'

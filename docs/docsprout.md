@@ -6,7 +6,7 @@ can put both in one searchable manual, with Pascal highlighting, copy
 buttons, rendered math and an optional offline ZIP. PasWeave's standalone
 HTML remains available separately with its symbol index and diagrams.
 
-**Tested with PasWeave 0.9.1 and DocSprout 1.22.0.** Pass
+**Tested with PasWeave 0.9.2 and DocSprout 1.22.0.** Pass
 `--markdown-target=docsprout` to generate links that match DocSprout's
 heading IDs. Repeated labels such as Parameters become bold text. Authored
 headings move under their symbols. Overloads and names that produce the same
@@ -122,6 +122,15 @@ On the `Scientific.Analysis` page, follow the inheritance link from
 For an offline copy run `docsprout build --offline-archive build/vector-guide.zip`.
 For static hosting deploy just the contents of `build/docs-site/`. Keep one
 deployment workflow responsible for the destination.
+
+## Link to a member
+
+Open the generated unit page for a class. **Declared here** lists local
+members. Each **Inherited from** group links to the declaring type and
+each signature links directly to its documentation. These labels add no
+headings to the manual. Copy the generated link for the desired overload
+into your tutorial, adjusting the relative path from the tutorial page.
+Check the destination again after adding or removing overloads.
 
 ## Refresh after changing Pascal code
 

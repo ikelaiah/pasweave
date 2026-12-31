@@ -553,18 +553,72 @@ begin
   AppendLine(AOutput, '</html>');
 end;
 
+procedure RenderMemberList(var AOutput: UTF8String; AProject: TDocProject;
+  AUnit: TDocUnit; AType: TDocSymbol; const ARows: TMemberRows);
+var
+  I: Integer;
+  Owner, Member: TDocSymbol;
+  Summary, InheritedAnchor: string;
+begin
+  if Length(ARows) = 0 then
+    Exit;
+  AppendLine(AOutput, '<section class="member-list" id="members-' +
+    EscapeHTML(HTMLSymbolAnchor(AType)) + '">');
+  Owner := nil;
+  InheritedAnchor := 'inherited-' + HTMLSymbolAnchor(AType);
+  for I := 0 to High(ARows) do
+  begin
+    Member := ARows[I];
+    if Owner <> Member.MemberOwner then
+    begin
+      if Assigned(Owner) then
+        AppendLine(AOutput, '</ul>');
+      Owner := Member.MemberOwner;
+      if Owner = AType then
+      begin
+        if (Length(ARows) > 10) and Assigned(AType.InheritedMethods) then
+          AppendLine(AOutput, '<a class="member-jump" href="#' +
+            EscapeHTML(InheritedAnchor) + '">Jump to inherited methods</a>');
+        AppendLine(AOutput, '<h4>Declared here</h4>');
+      end
+      else
+      begin
+        if InheritedAnchor <> '' then
+        begin
+          AppendLine(AOutput, '<h4 id="' + EscapeHTML(InheritedAnchor) + '">');
+          InheritedAnchor := '';
+        end
+        else
+          AppendLine(AOutput, '<h4>');
+        AppendLine(AOutput, 'Inherited from ' + RenderHTMLSymbolLink(AProject,
+          AUnit, Owner.ID, Owner.QualifiedName) + '</h4>');
+      end;
+      AppendLine(AOutput, '<ul>');
+    end;
+    AppendLine(AOutput, '<li>' + RenderHTMLSymbolLink(AProject, AUnit,
+      Member.ID, MemberSignature(Member)) + '<small>' +
+      EscapeHTML(MemberLabel(Member)) + '</small>');
+    Summary := SymbolSummary(Member);
+    if Summary <> '' then
+      AppendLine(AOutput, '<p>' + RenderInlineMarkdown(Summary) + '</p>');
+    AppendLine(AOutput, '</li>');
+  end;
+  AppendLine(AOutput, '</ul></section>');
+end;
+
 procedure RenderSymbol(var AOutput: UTF8String; AProject: TDocProject;
   AUnit: TDocUnit; ASymbol: TDocSymbol);
 var
   I: Integer;
   ParentSymbol: TDocSymbol;
-  Anchor: string;
+  Anchor, Preview: string;
+  Rows: TMemberRows;
   Relationship: TDocTypeRelationship;
   RelationshipLabel: string;
 begin
   Anchor := HTMLSymbolAnchor(ASymbol);
   AppendLine(AOutput, '<article class="symbol" id="' + EscapeHTML(Anchor) +
-    '">');
+    '" tabindex="-1">');
   AppendLine(AOutput, '<div class="symbol-heading">');
   AppendLine(AOutput, '<div><span class="kind-badge">' +
     EscapeHTML(SymbolKindName(ASymbol.Kind)) + '</span><h3><code>' +
@@ -603,14 +657,22 @@ begin
     AppendLine(AOutput, '</ul></div>');
   end;
 
-  if ASymbol.DeclarationText <> '' then
-  begin
+  if Assigned(ASymbol.OverrideTarget) then
+    AppendLine(AOutput, '<p class="parent-link">Overrides ' +
+      RenderHTMLSymbolLink(AProject, AUnit, ASymbol.OverrideTarget.ID,
+        ASymbol.OverrideTarget.QualifiedName +
+        ASymbol.OverrideTarget.SignatureSuffix) + '</p>');
+  Rows := VisibleMembers(ASymbol);
+  Preview := DeclarationPreview(ASymbol, Length(Rows) > 0);
+  if Preview <> '' then
     AppendLine(AOutput, '<pre class="declaration"><code ' +
-      'class="language-pascal">' + EscapeHTML(ASymbol.DeclarationText) +
-      '</code></pre>');
-  end;
+      'class="language-pascal">' + EscapeHTML(Preview) + '</code></pre>');
+  if (Length(Rows) > 0) and (Length(ASymbol.MarkdownDocumentation) > 240) then
+    AppendLine(AOutput, '<a class="member-jump" href="#members-' +
+      EscapeHTML(Anchor) + '">Jump to members</a>');
   RenderDocumentation(AOutput, AProject, AUnit, ASymbol,
     'This API symbol has no documentation.');
+  RenderMemberList(AOutput, AProject, AUnit, ASymbol, Rows);
   AppendLine(AOutput, '</article>');
 end;
 
@@ -762,6 +824,8 @@ begin
     Delete(Result, 1, Length(Prefix))
   else
     Result := AEntry.Symbol.Name;
+  if AEntry.Symbol.HasOverloads or AEntry.Symbol.IsOverload then
+    Result := Result + AEntry.Symbol.SignatureSuffix;
 end;
 
 function RenderHTMLSymbolIndex(AProject: TDocProject): UTF8String;
@@ -1085,7 +1149,8 @@ end;
 
 function RenderHTMLSearchIndex(AProject: TDocProject): UTF8String;
 var
-  Items: TJSONArray;
+  Items, Aliases: TJSONArray;
+  K: Integer;
   Item: TJSONObject;
   Units: TStringList;
   Symbols: TStringList;
@@ -1118,6 +1183,15 @@ begin
           Item.Add('documented', Trim(Symbol.MarkdownDocumentation) <> '');
           Item.Add('url', URL);
           Item.Add('summary', SearchSummary(Symbol.MarkdownDocumentation));
+          if Symbol.SignatureSuffix <> '' then
+            Item.Add('signature', Symbol.SignatureSuffix);
+          if Assigned(Symbol.InheritedBy) then
+          begin
+            Aliases := TJSONArray.Create;
+            Item.Add('inheritedBy', Aliases);
+            for K := 0 to Symbol.InheritedBy.Count - 1 do
+              Aliases.Add(TDocSymbol(Symbol.InheritedBy[K]).QualifiedName);
+          end;
           Items.Add(Item);
         end;
       finally

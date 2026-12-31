@@ -178,7 +178,8 @@ var
   Target: string;
 begin
   TargetSymbol := FindProjectSymbolByID(AProject, ATargetSymbolID, TargetUnit);
-  if not Assigned(TargetSymbol) or not Assigned(TargetUnit) then
+  if not Assigned(TargetSymbol) or not Assigned(TargetUnit) or
+    not IsEffectivelyRenderable(TargetUnit, TargetSymbol) then
     Exit(MarkdownCode(ADisplayName));
   if Assigned(AHeadings) then
     Target := AHeadings.Anchor(TargetSymbol)
@@ -210,12 +211,13 @@ var
   Target: string;
 begin
   TargetSymbol := FindProjectSymbolByID(AProject, ATargetSymbolID, TargetUnit);
-  if not Assigned(TargetSymbol) or not Assigned(TargetUnit) then
+  if not Assigned(TargetSymbol) or not Assigned(TargetUnit) or
+    not IsEffectivelyRenderable(TargetUnit, TargetSymbol) then
     Exit('<code>' + EscapeHTML(ADisplayName) + '</code>');
   if TargetUnit = ACurrentUnit then
     Target := '#' + DocumentationSymbolAnchor(TargetSymbol)
   else
-    Target := TargetUnit.Name + '.html#' + DocumentationSymbolAnchor(TargetSymbol);
+    Target := SafeFileNameBase(TargetUnit.Name) + '.html#' + DocumentationSymbolAnchor(TargetSymbol);
   Result := '<a href="' + EscapeHTML(Target) + '"><code>' +
     EscapeHTML(ADisplayName) + '</code></a>';
 end;

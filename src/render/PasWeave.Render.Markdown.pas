@@ -306,6 +306,42 @@ begin
     Result := '[`' + UTF8String(ASourceFilename) + '`](' + UTF8String(URL) + ')';
 end;
 
+procedure RenderMemberList(var AOutput: UTF8String; AProject: TDocProject;
+  AUnit: TDocUnit; AType: TDocSymbol; const ARows: TMemberRows;
+  AHeadings: TDocSproutHeadings);
+var
+  Owner, Member: TDocSymbol;
+  I: Integer;
+  Summary: string;
+begin
+  Owner := nil;
+  for I := 0 to High(ARows) do
+  begin
+    Member := ARows[I];
+    if Owner <> Member.MemberOwner then
+    begin
+      if Assigned(Owner) then
+        AppendLine(AOutput);
+      Owner := Member.MemberOwner;
+      if Owner = AType then
+        AppendLine(AOutput, '**Declared here**')
+      else
+        AppendLine(AOutput, '**Inherited from** ' +
+          RenderMarkdownSymbolLink(AProject, AUnit, Owner.ID,
+          Owner.QualifiedName, AHeadings));
+      AppendLine(AOutput);
+    end;
+    Summary := SymbolSummary(Member);
+    if Summary <> '' then
+      Summary := ' - ' + Summary;
+    AppendLine(AOutput, '- ' + RenderMarkdownSymbolLink(AProject, AUnit,
+      Member.ID, MemberSignature(Member), AHeadings) + ' (' +
+      UTF8String(MemberLabel(Member)) + ')' + UTF8String(Summary));
+  end;
+  if Assigned(Owner) then
+    AppendLine(AOutput);
+end;
+
 procedure RenderSymbol(var AOutput: UTF8String; AProject: TDocProject;
   AUnit: TDocUnit; ASymbol: TDocSymbol; AHeadings: TDocSproutHeadings);
 var
@@ -313,6 +349,7 @@ var
   ParentSymbol: TDocSymbol;
   Relationship: TDocTypeRelationship;
   RelationshipLabel: string;
+  Rows: TMemberRows;
 begin
   if Assigned(AHeadings) then
     AppendLine(AOutput, '### ' + UTF8String(AHeadings.Title(ASymbol)))
@@ -356,8 +393,17 @@ begin
     AppendLine(AOutput);
   end;
 
-  RenderDeclaration(AOutput, ASymbol.DeclarationText);
+  if Assigned(ASymbol.OverrideTarget) then
+  begin
+    AppendLine(AOutput, '**Overrides** ' + RenderMarkdownSymbolLink(AProject,
+      AUnit, ASymbol.OverrideTarget.ID, ASymbol.OverrideTarget.QualifiedName +
+      ASymbol.OverrideTarget.SignatureSuffix, AHeadings));
+    AppendLine(AOutput);
+  end;
+  Rows := VisibleMembers(ASymbol);
+  RenderDeclaration(AOutput, DeclarationPreview(ASymbol, Length(Rows) > 0));
   RenderDocumentation(AOutput, AProject, AUnit, ASymbol, AHeadings);
+  RenderMemberList(AOutput, AProject, AUnit, ASymbol, Rows, AHeadings);
 end;
 
 procedure RenderSymbolGroup(var AOutput: UTF8String; AProject: TDocProject;

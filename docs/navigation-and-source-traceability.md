@@ -4,6 +4,28 @@ PasWeave v0.5.0 adds repository source links, complete model-backed
 relationship navigation, and filtered offline search without changing the
 existing unit-page or stable-symbol-anchor formats.
 
+## v0.9.2 type members and inheritance
+
+Open a type on its unit page to see linked signatures. For example,
+[`TNamedGreeter`](../examples/documented-api/sample-output/markdown/units/Demo.Services.md)
+lists its constructor, method and property, followed by `GreetingFor`.
+Select the inherited method to open its full notes in `Demo.Core`.
+Use the original type's permalink to share the list.
+
+PasWeave follows class ancestors and parent interfaces within the project.
+An implemented interface describes a contract and contributes no extra
+class methods. The nearest matching override replaces the ancestor entry
+and links back to it. Distinct overloads retain separate links. Protected
+members carry an access label. Private and strict-private methods stay
+off inherited lists, including with `--visibility=all`.
+
+Expansion covers methods only. Find inherited fields, properties,
+constructors and destructors by following the ancestor link. Unresolved
+bases, generic specializations and helpers have no inferred member list.
+Comparison uses declared parameter types and checks passing modes and
+return types for overrides. Different spellings of equivalent types can
+prevent a match. The compiler remains authoritative for call resolution.
+
 ## v0.5.2 API discovery and reader themes
 
 PasWeave v0.5.2 makes an unfamiliar API discoverable by browsing and lets
