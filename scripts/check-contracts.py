@@ -1,6 +1,7 @@
 """Rehearse upgrades using artifacts captured from the v0.9.3–5 tags."""
 
 from argparse import ArgumentParser
+from hashlib import sha256
 import json
 from pathlib import Path
 from shutil import copyfile
@@ -48,6 +49,12 @@ def rehearse(work, binary):
     out = work / "docs"
     for name in ("api-model", "manifest", "diagnostics"):
         validate(name, out / (name + ".json"))
+    # Compare the ledger with disk independently, including UTF-8 and binary assets.
+    manifest = json.loads((out / "manifest.json").read_bytes())
+    for entry in manifest["outputs"]:
+        data = (out / entry["path"]).read_bytes()
+        assert len(data) == entry["size"], entry["path"]
+        assert sha256(data).hexdigest() == entry["sha256"], entry["path"]
     bookmarks = json.loads((SAVED / "bookmarks.json").read_bytes())
     for unit, ids in bookmarks.items():
         for tree, ext in (("html", "html"), ("markdown", "md")):
