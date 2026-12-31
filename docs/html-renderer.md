@@ -101,13 +101,14 @@ the sticky header when following a link. On smaller screens the header
 scrolls with the page. Long declarations wrap at 760 CSS pixels and below.
 The first Markdown heading in a unit or symbol starts one level below
 the enclosing heading. Subsequent headings keep their relative depth
-within the available HTML levels.
+within the available HTML levels. Use the link beside any heading to share
+its section. The first top-level unit lesson appears under the unit summary
+on the index. **All sections** leads to **On this page** when there are more.
+Routine examples remain with their declarations.
 
 Filtering and enhanced Arrow-key movement require JavaScript. With scripting
 disabled, the complete alphabetical unit list and all category links remain
-usable, while global symbol search is unavailable. The category navigator is
-deliberately group-level; it does not duplicate the global search index with a
-link for every declaration.
+usable, while global symbol search is unavailable. The navigator lists top-level unit lessons followed by API groups.
 
 ## Signature navigation
 
@@ -279,9 +280,14 @@ readable non-interactive view without exposing inert controls.
 The offline search index contains one entry per renderable API symbol
 and each visible enum value. Entries
 include the name, qualified name, symbol kind, unit, visibility,
-documentation status, target URL, and a short documentation summary. Search
-requires all query terms and ranks exact and prefix name matches ahead of
-general text matches. Native unit, kind, visibility, and documentation selects
+documentation status, target URL and introductory prose. Authored
+headings add section titles, fragments and text. Search checks inline
+code and link labels throughout a note. Link destinations, fenced listings
+and display math are excluded. All terms must match the declaration
+metadata and a single passage in combination. Exact identifiers and
+prefixes rank ahead of prose. Each declaration appears once. For example,
+`quarter turn` opens the Example section of `Scientific.Core.AngleBetween`.
+The name alone opens the declaration. Native unit, kind, visibility, and documentation selects
 compose with the query and can also be used without text. At most 24 results
 are shown at once; the polite live status reports the total and explicitly
 states when no symbols match.
@@ -295,8 +301,8 @@ declaration. A bare method name returns each declaration once.
 Press `/` to focus search, ArrowDown to enter the results, ArrowUp or
 ArrowDown to wrap through result links, and Escape to close it. Enter follows
 the focused native link. Selecting a result on the same unit dismisses
-search and focuses the symbol. Previews stop before display math without
-changing the indexed summary. At 960 CSS pixels or below search spans the
+search and focuses the destination. Results highlight the query or the
+first matching term in a short excerpt. At 960 CSS pixels or below search spans the
 header width and the Filters disclosure starts closed. At 480 CSS pixels
 or below the filter fields and Browse API links stack vertically.
 

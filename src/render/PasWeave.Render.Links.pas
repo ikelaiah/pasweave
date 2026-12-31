@@ -13,7 +13,7 @@ type
     complete map before rendering any page, including forward references. }
   TDocSproutHeadings = class
   private
-    FSymbols: TStringList;
+    FSymbols, FSections: TStringList;
   public
     (*
       Builds the destination map in deterministic symbol order.
@@ -22,6 +22,8 @@ type
     *)
     constructor Create(AProject: TDocProject);
     destructor Destroy; override;
+    function SectionTitle(const AAnchor: string): string;
+    function SectionAnchor(const AAnchor: string): string;
     (*
       Formats a symbol heading, numbering collisions within the same unit.
 
@@ -72,7 +74,7 @@ function SignatureURL(AUnit: TDocUnit; const ARef: TSignatureReference;
 implementation
 
 uses
-  SysUtils, PasWeave.Render.Support;
+  SysUtils, Character, PasWeave.Render.Support, PasWeave.Render.Sections;
 
 type
   THeading = class
@@ -89,6 +91,28 @@ begin
       Result := Result + C;
   if Result = '' then
     Result := 'section';
+end;
+
+{ DocSprout 1.22 heading_anchor removes punctuation and collapses
+  whitespace and hyphens after removing Markdown delimiters. }
+function HeadingSlug(const AText: string): string;
+var
+  C: WideChar;
+  Slug: UnicodeString;
+  Space: Boolean;
+begin
+  Slug := '';
+  Space := False;
+  for C in UTF8Decode(AText) do
+    if TCharacter.IsLetterOrDigit(C) then
+    begin
+      if Space then Slug := Slug + '-';
+      Space := False;
+      Slug := Slug + TCharacter.ToLower(C);
+    end
+    else if (C = '-') or TCharacter.IsWhiteSpace(C) then
+      Space := Slug <> '';
+  Result := UTF8Encode(Slug);
 end;
 
 constructor TDocSproutHeadings.Create(AProject: TDocProject);
@@ -119,8 +143,43 @@ var
     Used.Add(Heading.Anchor);
   end;
 
+  procedure ReserveSections(Symbol: TDocSymbol);
+  var
+    Sections: TNoteSections;
+    Part: THeading;
+    L, N: Integer;
+    Base, OwnerTitle: string;
+  begin
+    if not Assigned(Symbol) or (Pos('#', Symbol.MarkdownDocumentation) = 0) then Exit;
+    Sections := NoteSections(Symbol.MarkdownDocumentation, DocumentationSymbolAnchor(Symbol));
+    if Symbol.Kind = skUnit then
+      OwnerTitle := '`' + Symbol.QualifiedName + '`'
+    else
+      OwnerTitle := Title(Symbol);
+    for L := 1 to High(Sections) do
+    begin
+      Part := THeading.Create;
+      FSections.AddObject(Sections[L].Anchor, Part);
+      Base := Sections[L].Title + ' - ' + OwnerTitle;
+      Part.Title := Base;
+      Part.Anchor := HeadingSlug(Base);
+      N := 1;
+      while Used.IndexOf(Part.Anchor) >= 0 do
+      begin
+        Inc(N);
+        Part.Title := Base + ' (' + IntToStr(N) + ')';
+        Part.Anchor := HeadingSlug(Part.Title);
+      end;
+      Used.Add(Part.Anchor);
+    end;
+  end;
+
 begin
   inherited Create;
+  FSections := TOrdinalStringList.Create;
+  FSections.OwnsObjects := True;
+  FSections.Sorted := True;
+  FSections.CaseSensitive := True;
   FSymbols := TOrdinalStringList.Create;
   FSymbols.OwnsObjects := True;
   FSymbols.Sorted := True;
@@ -131,6 +190,8 @@ begin
     for I := 0 to AProject.Units.Count - 1 do
     begin
       Used.Clear;
+      Used.Add(HeadingSlug('Unit ' + TDocUnit(AProject.Units[I]).Name));
+      Used.Add('interface-dependencies');
       Symbols := SortedSymbols(TDocUnit(AProject.Units[I]), AllKinds - [skUnit]);
       try
         { Reserve existing headings before introducing value fragments. }
@@ -143,6 +204,15 @@ begin
             for K := 0 to Owner.EnumValues.Count - 1 do
               Reserve(TDocSymbol(Owner.EnumValues[K]));
         end;
+        ReserveSections(UnitSymbol(TDocUnit(AProject.Units[I])));
+        for J := 0 to Symbols.Count - 1 do
+        begin
+          Owner := TDocSymbol(Symbols.Objects[J]);
+          ReserveSections(Owner);
+          if Assigned(Owner.EnumValues) then
+            for K := 0 to Owner.EnumValues.Count - 1 do
+              ReserveSections(TDocSymbol(Owner.EnumValues[K]));
+        end;
       finally
         Symbols.Free;
       end;
@@ -154,8 +224,19 @@ end;
 
 destructor TDocSproutHeadings.Destroy;
 begin
+  FSections.Free;
   FSymbols.Free;
   inherited Destroy;
+end;
+
+function TDocSproutHeadings.SectionTitle(const AAnchor: string): string;
+begin
+  Result := THeading(FSections.Objects[FSections.IndexOf(AAnchor)]).Title;
+end;
+
+function TDocSproutHeadings.SectionAnchor(const AAnchor: string): string;
+begin
+  Result := THeading(FSections.Objects[FSections.IndexOf(AAnchor)]).Anchor;
 end;
 
 function TDocSproutHeadings.Title(ASymbol: TDocSymbol): string;

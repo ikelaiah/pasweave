@@ -21,6 +21,32 @@ function Count: Integer;
 function NormalPDF(const X: Double): Double;
 ```
 
+## Write a lesson
+
+Give the unit a short opening paragraph. Follow it with a Markdown heading
+and a task someone might search for.
+
+```pascal
+(*
+  Geometry for two-dimensional vectors.
+
+  ## Measuring angles
+
+  AngleBetween returns radians. Multiply by 180 / Pi for degrees.
+*)
+unit Geometry;
+```
+
+The unit listing links to **Measuring angles**. Use deeper headings for
+steps within a lesson. Put a worked example in a routine's comment to
+keep it beside the declaration. See [AngleBetween](../examples/scientific-api/Scientific.Core.pas)
+for a formula, a copyable Pascal example and the expected output.
+
+Explain the result in prose or inline code so readers can search for it.
+Headings inside fenced code or display math stay literal. Renaming a
+heading changes its link. Keep titles distinct within a note to avoid
+numbered fragments.
+
 ## Document enum values
 
 Place a standalone block immediately above a value. See the

@@ -85,6 +85,13 @@ jobs:
           grep --quiet '"visibility"' build/pages/html/assets/search-index.js
           grep --quiet '"documented"' build/pages/html/assets/search-index.js
 
+      - name: Check offline search, keyboard and mobile navigation
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          source "$RUNNER_TEMP/browser/bin/activate"
+          python -m pip install playwright==1.55.0
+          python scripts/check-navigation.py build/pages/html --offline
+
       - name: Verify the incremental manifest and up-to-date skip
         run: |
           grep --quiet '"schemaVersion"' build/pages/manifest.json

@@ -1,12 +1,12 @@
 """Exercise a generated scientific showcase using Python Playwright and Chromium."""
 
+from argparse import ArgumentParser
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import copyfile, which
 import subprocess
 from tempfile import TemporaryDirectory
-import sys
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
@@ -110,6 +110,39 @@ def check_navigation(page, root, width):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def check_topics(page, root):
+    page.goto(root + "index.html")
+    search = page.locator("[data-search-input]")
+    results = page.locator(".search-result")
+    search.fill("AngleBetween")
+    expect(results).to_have_count(1)
+    assert "#symbol-" in results.first.get_attribute("href")
+    search.fill("zero vector")
+    for name in ("AngleBetween", "Normalize"):
+        expect(results.filter(has_text=name)).to_have_count(1)
+    for query in ("perpendicular vectors", "1.5708", "quarter turn"):
+        search.fill(query)
+        expect(results).to_have_count(1)
+        expect(results.first).to_contain_text("Scientific.Core.AngleBetween")
+        expect(results.first.locator("mark").first).to_contain_text(query.split()[0], ignore_case=True)
+        assert "#note-" in results.first.get_attribute("href")
+    expect(results.first.locator("mark")).to_have_text("quarter turn")
+    search.press("ArrowDown")
+    page.keyboard.press("Enter")
+    heading = page.locator(".prose h4:target")
+    expect(heading).to_be_focused()
+    check_target(page, ".prose h4:target")
+    expect(heading).to_contain_text("Example")
+    example = page.locator("article:has(h4:target) pre").last
+    expect(example).to_be_in_viewport()
+    assert example.evaluate("pre => pre.scrollWidth <= pre.clientWidth")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.reload()
+    check_target(page, ".prose h4:target")
+    page.go_back()
+    expect(page).to_have_url(root + "index.html")
+
+
 def check_example(browser, root):
     for touch in (True, False):
         page = browser.new_page(viewport={"width": 390 if touch else 1366, "height": 844},
@@ -152,6 +185,7 @@ def check_members(browser, work):
     source = work / "src"
     source.mkdir()
     for path in [repo / "tests/fixtures/members/MemberProbe.pas",
+                 repo / "tests/fixtures/topics/Lessons.pas",
                  *(repo / "examples/documented-api").glob("*.pas")]:
         copyfile(path, source / path.name)
     methods = "".join(f"procedure Method{i}(const VeryLongArgumentName: string);\n"
@@ -173,6 +207,15 @@ def check_members(browser, work):
             page.goto(root)
             search = page.locator("[data-search-input]")
             results = page.locator(".search-result")
+            search.fill("onerror")
+            expect(results).to_have_count(1)
+            expect(results.locator("img")).to_have_count(0)
+            expect(results).to_contain_text("<img src=x")
+            search.fill("Unicode angles")
+            results.first.click()
+            expect(page.locator("h2:target")).to_contain_text("Café Ω")
+            check_target(page, "h2:target")
+            page.goto(root)
             search.fill("TLogWriter.Put")
             expect(results).to_have_count(3)
             expect(results.locator("small").filter(has_text="Declared by")).to_have_count(3)
@@ -215,6 +258,12 @@ def check_members(browser, work):
         # A 1366 x 850 display at 200% browser zoom has a 683 x 425 CSS viewport.
         page = browser.new_page(java_script_enabled=False, has_touch=True,
                                 viewport={"width": 683, "height": 425}, device_scale_factor=2)
+        page.goto(root)
+        page.locator(".lesson-links a").last.tap()
+        expect(page.locator("#unit-sections:target")).to_be_in_viewport()
+        page.locator(".page-navigator a", has_text="Measuring angles").last.tap()
+        expect(page.locator("h2:target")).to_contain_text("Measuring angles")
+        expect(page.locator("h2:target + p")).to_contain_text("Another approach")
         page.goto(root + "units/Demo.Services.html")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.locator(".member-list a", has_text="GreetingFor").tap()
@@ -233,15 +282,20 @@ def check_members(browser, work):
         assert "TFileWriter" not in (work / "out" / output).read_text(encoding="utf-8")
 
 
-def main(directory):
+def main(directory, offline):
     if not (directory / "units/Scientific.Core.html").is_file():
         raise SystemExit("Pass the generated scientific showcase html directory.")
     handler = partial(Handler, directory=str(directory))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
         Thread(target=server.serve_forever, daemon=True).start()
         root = f"http://127.0.0.1:{server.server_port}/"
-        browser = pw.chromium.launch(executable_path=which("chromium"))
+        browser = pw.chromium.launch(executable_path=which("google-chrome") or which("chromium"))
         try:
+            if offline:
+                page = browser.new_page(offline=True, viewport={"width": 390, "height": 844})
+                check_topics(page, directory.resolve().as_uri() + "/")
+                page.close()
+                print("Offline search from disk passed", flush=True)
             with TemporaryDirectory() as work:
                 check_members(browser, Path(work))
             print("Inherited search, overloads and 100-member navigation passed", flush=True)
@@ -252,6 +306,7 @@ def main(directory):
                 errors = []
                 page.on("pageerror", lambda error: errors.append(error))
                 check_navigation(page, root, width)
+                check_topics(page, root)
                 assert not errors, errors
                 page.close()
                 print(f"Navigation passed at {width}px", flush=True)
@@ -261,4 +316,8 @@ def main(directory):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1] if len(sys.argv) > 1 else "build/scientific-api/html"))
+    parser = ArgumentParser()
+    parser.add_argument("directory", type=Path, nargs="?", default=Path("build/scientific-api/html"))
+    parser.add_argument("--offline", action="store_true", help="Also open the showcase directly from disk")
+    args = parser.parse_args()
+    main(args.directory, args.offline)

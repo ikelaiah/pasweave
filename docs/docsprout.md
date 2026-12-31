@@ -6,7 +6,7 @@ can put both in one searchable manual, with Pascal highlighting, copy
 buttons, rendered math and an optional offline ZIP. PasWeave's standalone
 HTML remains available separately with its symbol index and diagrams.
 
-**Tested with PasWeave 0.9.3 and DocSprout 1.22.0.** Pass
+**Tested with PasWeave 0.9.4 and DocSprout 1.22.0.** Pass
 `--markdown-target=docsprout` to generate links that match DocSprout's
 heading IDs. Repeated labels such as Parameters become bold text. Authored
 headings move under their symbols. Overloads and names that produce the same
@@ -47,6 +47,12 @@ For a direct link, use `AngleBetween` as the link text and
 destination. For the list of units use `api/index.md`. Use the generated
 heading link in the built manual to check the exact fragment, especially for
 overloads.
+
+To send readers directly to the example, use
+`api/units/Scientific.Core.md#example-scientificcoreanglebetween` as the
+destination of the tutorial link. The exported heading includes its
+owner so readers can distinguish examples under different routines.
+The strict manual test follows both the declaration and the example link.
 
 ### 2. Generate and stage the API
 

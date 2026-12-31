@@ -160,6 +160,14 @@ begin
   AppendLine(Result, '.search-result { display: grid; grid-template-columns: 1fr auto; ' +
     'gap: 4px 12px; padding: 10px; color: var(--text); text-decoration: none; ' +
     'border-radius: 9px; }');
+  AppendLine(Result, '.search-result mark { background: var(--warning-bg); color: var(--warning-text); font-weight: 700; }');
+  AppendLine(Result, '.note-heading, .page-navigator li { overflow-wrap: anywhere; }');
+  AppendLine(Result, '.note-heading:target { color: var(--link); }');
+  AppendLine(Result, '.note-heading:focus-visible, #unit-sections:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }');
+  AppendLine(Result, '.permalink { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; vertical-align: middle; color: var(--muted); }');
+  AppendLine(Result, '.permalink:hover, .permalink:focus-visible { background: var(--surface-2); color: var(--accent); }');
+  AppendLine(Result, '.lesson-links { display: flex; flex-wrap: wrap; gap: 0 1rem; }');
+  AppendLine(Result, '.lesson-links a { display: inline-flex; align-items: center; min-height: 44px; }');
   AppendLine(Result, '.search-result:hover { background: var(--surface-2); }');
   AppendLine(Result, '.search-result strong { overflow-wrap: anywhere; }');
   AppendLine(Result, '.search-result strong code { font-weight: 500; }');
@@ -330,6 +338,7 @@ begin
     'border-radius: 999px; color: var(--accent-ink); ' +
     'background: color-mix(in srgb, var(--accent-2) 10%, transparent); font-size: .75rem; ' +
     'font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }');
+  AppendLine(Result, '.note-heading:focus-visible, #unit-sections:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }');
   AppendLine(Result, '.permalink { color: var(--muted); font-size: 1.15rem; ' +
     'font-weight: 700; text-decoration: none; }');
   AppendLine(Result, '.symbol-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; ' +
@@ -482,6 +491,7 @@ begin
   AppendLine(Result, '  .site-nav a, .page-navigator a { display: inline-flex; align-items: center; min-height: 44px; }');
   AppendLine(Result, '  .theme-control select, .search-filters select, .site-search input { height: 44px; font-size: 1rem; }');
   AppendLine(Result, '  .main-content { padding-top: 28px; }');
+  AppendLine(Result, '  .prose pre code.language-pascal { white-space: pre-wrap; overflow-wrap: anywhere; }');
   AppendLine(Result, '  .unit-navigation { grid-template-columns: 1fr; }');
   AppendLine(Result, '  .browse-section { grid-template-columns: ' +
     'repeat(2, minmax(0, 1fr)); }');

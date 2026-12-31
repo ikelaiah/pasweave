@@ -85,8 +85,9 @@ function MemberLabel(AMember: TDocSymbol): string;
 (*
   Supplies a short sentence without duplicating code or extended notes.
   @param ASymbol Source of the documentation.
+  @param AParagraph Keep subsequent sentences in a short unit introduction.
 *)
-function SymbolSummary(ASymbol: TDocSymbol): string;
+function SymbolSummary(ASymbol: TDocSymbol; AParagraph: Boolean = False): string;
 (*
   Shows the opening type line beside a populated member list.
   @param ASymbol Declaration to preview.
@@ -400,10 +401,10 @@ end;
 
 function UnitSummary(AUnit: TDocUnit): string;
 begin
-  Result := SymbolSummary(UnitSymbol(AUnit));
+  Result := SymbolSummary(UnitSymbol(AUnit), True);
 end;
 
-function SymbolSummary(ASymbol: TDocSymbol): string;
+function SymbolSummary(ASymbol: TDocSymbol; AParagraph: Boolean): string;
 var
   Lines: TStringList;
   I, N: Integer;
@@ -425,9 +426,11 @@ begin
       if Result <> '' then
         Result := Result + ' ';
       Result := Result + Line;
-      N := Pos('. ', Result);
-      if N > 0 then
-        Exit(Copy(Result, 1, N));
+      if not AParagraph then
+      begin
+        N := Pos('. ', Result);
+        if N > 0 then Exit(Copy(Result, 1, N));
+      end;
       if Length(Result) > 160 then
       begin
         N := 157;

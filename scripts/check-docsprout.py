@@ -110,7 +110,9 @@ def publish(root, source, links):
 
 if __name__ == "__main__":
     for source, links in [
-        ("examples/scientific-api", {"Angles": "Scientific.Core.md#scientificcoreanglebetween"}),
+        ("examples/scientific-api", {"Angles": "Scientific.Core.md#scientificcoreanglebetween",
+                                     "Example": "Scientific.Core.md#example-scientificcoreanglebetween"}),
+        ("tests/fixtures/topics", {"Lesson": "Lessons.md#measuring-angles-lessons"}),
         ("examples/documented-api", {"Greetings": "Demo.Core.md#democoretgreeter"}),
         ("tests/fixtures/signatures", {"Default": "Palette.md#palettetthemethsystem-2"}),
         ("tests/fixtures/members", {"Writer": "MemberProbe.md#memberprobetlogwriter"}),

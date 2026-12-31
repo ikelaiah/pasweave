@@ -516,6 +516,49 @@ begin
   end;
 end;
 
+procedure CheckNoteSections;
+var
+  Project: TDocProject;
+  U: TDocUnit;
+  Count: Integer;
+  HTML, MD, Search, IndexHTML, IndexMD, Lesson, Example: UTF8String;
+begin
+  BeginTest('searchable sections in ordinary unit and routine blocks');
+  Project := BuildProject('tests/fixtures/topics', 'Lessons', Count);
+  try
+    U := FindUnitModel(Project, 'Lessons');
+    HTML := RenderHTMLUnit(Project, U);
+    MD := RenderMarkdownUnit(Project, U);
+    IndexHTML := RenderHTMLIndex(Project);
+    IndexMD := RenderMarkdownIndex(Project);
+    Search := RenderHTMLSearchIndex(Project);
+    Lesson := 'note-' + HTMLSymbolAnchor(FindSymbol(U, 'Lessons')) + '-measuring-angles';
+    Example := 'note-' + HTMLSymbolAnchor(FindSymbol(U, 'Measure')) + '-example';
+    Check((Pos('Use radians for angles.', IndexHTML) > 0) and
+      (Pos('Lessons.html#' + Lesson + '"', IndexHTML) > 0) and
+      (Pos('Lessons.html#unit-sections', IndexHTML) > 0),
+      'the unit row should offer its first lesson and a path to the rest');
+    Check((Pos('href="#' + Lesson + '-2"', HTML) > 0) and
+      (Pos('id="' + Lesson + '-2"', HTML) > 0) and
+      (Pos('id="' + Example + '-2"', HTML) > 0) and
+      (Pos('>Details</a></li>', HTML) = 0) and
+      (Pos('>Example</a></li>', HTML) = 0),
+      'top-level unit headings belong in navigation and duplicates must have unique targets');
+    Check((Pos('Lessons.md#' + Lesson + '-2)', IndexMD) > 0) and
+      (Pos('<a id="' + Lesson + '-2"></a>', MD) > 0) and
+      (Pos('<a id="' + Example + '"></a>', MD) > 0) and
+      (Pos('```text' + #10 + '## Fenced heading', MD) > 0),
+      'GitHub links and HTML should agree without disturbing code fences');
+    Check((Pos('visible label with 1.5708', Search) > 0) and
+      (Pos('hiddenURL', Search) = 0) and (Pos('hiddenFence', Search) = 0) and
+      (Pos('HiddenFormula', Search) = 0) and (Pos('Fenced heading', Search) = 0) and
+      (Pos(Example + '-2', Search) > 0) and (Pos('<img src=x', HTML) = 0),
+      'index only visible text and keep untrusted markup inert');
+  finally
+    Project.Free;
+  end;
+end;
+
 procedure CheckGuideNotes;
 var
   Project: TDocProject;
@@ -560,7 +603,8 @@ begin
       'Markdown should preserve nested fences, blank lines and indentation');
     Check(Pos('<p>Adds tax.</p>' + #10 + '<p>Round once.</p>', HTML) > 0,
       'HTML should render two separate paragraphs');
-    Check(Pos('<h2>Quick start</h2>', HTML) > 0,
+    Check((Pos('<h2 class="note-heading" tabindex="-1" id="note-', HTML) > 0) and
+      (Pos('-quick-start">Quick start</a>', HTML) > 0),
       'unit notes should use a heading below the unit title');
     Check(Pos('class="language-text">@param Sample A literal example.' +
       #10 + '```' + #10#10 + '  @returns &lt;amount&gt;', HTML) > 0,
@@ -1022,7 +1066,7 @@ var
   StyleProject: TDocProject;
   TypeRelationship: TDocTypeRelationship;
 begin
-  Check(PasWeaveVersion = '0.9.3',
+  Check(PasWeaveVersion = '0.9.4',
     'the tested application version should be explicit');
   Check(TryParseDocumentationCommentStyles('slash, brace,paren',
     CommentStyles), 'combined documentation comment styles should parse');
@@ -1789,6 +1833,7 @@ begin
   RunCase('mathematics', @CheckMathematics);
   RunCase('comment dialects', @CheckCommentDialects);
   RunCase('guide notes', @CheckGuideNotes);
+  RunCase('searchable sections', @CheckNoteSections);
   RunCase('default block guides', @CheckBlockGuides);
   RunCase('source discovery', @CheckSourceDiscovery);
   RunCase('project configuration', @RunConfigTests);

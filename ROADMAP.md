@@ -1,9 +1,17 @@
 # PasWeave roadmap
 
-PasWeave is on `v0.9.3`. The parser-to-site
-pipeline works; the path to `v1.0.0` is about making that pipeline understand
-real project builds, improving author feedback and navigation, scaling it
-safely, and then freezing the public contracts.
+PasWeave `v0.9.4` lets readers search for “quarter turn” and open the
+Pascal example that calculates it. The next milestone helps maintainers
+identify documentation issues introduced by a change.
+
+## Proposed releases
+
+| Release | What a user should be able to do |
+|---|---|
+| v0.9.5 | See which documentation warnings a change introduced and how to fix them. |
+| v0.9.6 | Check whether a real FPC or Lazarus project is supported before adopting PasWeave. |
+| v0.10.0 | Try a release candidate and verify an upgrade against documented contracts. |
+| v1.0.0 | Publish reproducible offline HTML and Markdown with stable links and a supported upgrade path. |
 
 This roadmap defines outcomes and release gates rather than dates. A milestone
 is complete only when its behavior is documented, covered by focused fixtures,
@@ -461,15 +469,50 @@ each one. Preserve comments on enum values and make those values searchable.
 The [v0.9.3 plan](docs/plans/v0.9.3.md) compares PasDoc and FPDoc on the
 same declarations and defines the release checks.
 
-## `v0.9.x` — Portability and ecosystem validation
+## `v0.9.4` — Find examples by topic
 
-The following goals remain open for the rest of the v0.9 release series.
+Use headings and prose already present in Pascal comments. Give sections
+shareable destinations in HTML, GitHub Markdown and DocSprout. Keep
+routine examples close to their declarations and unit guides easy to browse.
 
-**Outcome:** PasWeave has an evidence-backed support matrix and is tested
-outside its original Windows development path.
+The [v0.9.4 plan](docs/plans/v0.9.4.md) records the failed searches in
+v0.9.3 and the checks for mobile, offline use, search ranking and link
+stability. Ship when all three searches reach the worked example, existing
+identifier lookups still win and both Markdown outputs reach the same text.
 
-Exit criteria:
+## `v0.9.5` — Make the next documentation fix obvious
 
+A recursive build of PasWeave's own `src` at v0.9.3 produced 217 missing
+`@param` warnings across 126 declaration locations in 21 files. A maintainer
+adding one parameter should be able to spot the new warning immediately.
+
+- Group repeated warnings by code and declaration. Show the location,
+  affected names and a short correction in ordinary Pascal block syntax.
+  Keep every error visible, with full warning detail available in verbose
+  output and [diagnostics.json](docs/authoring-feedback.md).
+- Offer an opt-in comparison against a saved compatible build. Match
+  warnings by declaration, code and subject. Record these fields at
+  validation time so file offsets and message wording can change. Match
+  overloads by signature first. If a signature changed, carry over earlier
+  warnings only when the match is unambiguous. Count repeated occurrences
+  and report uncertain matches or incompatible baselines explicitly.
+- Prove that moving a declaration creates no new warning, adding one
+  undocumented parameter to a unique routine reports exactly one
+  new warning, and fixing it removes that warning. Verify that existing
+  `--fail-on=warning`, coverage thresholds and error exits still apply to
+  the full build.
+
+## `v0.9.6` — Portability and ecosystem validation
+
+Give maintainers a tested support matrix with reproducible build commands.
+Start collecting evidence during v0.9.4 so it also guides the search and
+diagnostics work.
+
+- Keep [mathlib-fp](docs/mathlib-fp-validation.md) as the regression
+  baseline. Select and pin two additional public projects, one Lazarus
+  component package and one FPC library with different comment conventions.
+  For each, check representative declarations, inherited members, examples
+  and diagnostics against source. Record revisions, settings and misses.
 - Build and run the full fixture suite on supported Windows and Linux targets.
 - Validate behavior across the supported Free Pascal compiler versions rather
   than assuming compatibility from `3.2.2` alone.
@@ -477,8 +520,6 @@ Exit criteria:
   publish a checksum for every artifact.
 - Keep generated JSON, Markdown, HTML, anchors, and search data identical
   across supported hosts for the same logical inputs.
-- Add at least two substantial public Pascal validation projects with
-  different comment and project-layout conventions.
 - Record parser gaps, unsupported language modes, and platform limitations in
   a maintained compatibility document.
 - Verify offline assets and third-party notices in every packaged artifact.
@@ -502,6 +543,9 @@ Exit criteria:
   handling, source links, project-file input, and output cleanup.
 - Run clean and incremental determinism checks on every validation corpus and
   supported platform.
+- Rehearse an upgrade from v0.9.3 with saved project configurations,
+  bookmarked declarations and a DocSprout manual. Check the new section
+  links against v0.9.4 and the warning comparison against v0.9.5.
 - Publish at least one release candidate and resolve all known defects that
   could corrupt output, misdocument public API, delete unrelated files, or
   break a frozen contract.
