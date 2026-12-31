@@ -13,7 +13,7 @@ The Windows workflow runs the complete portable build on pull requests, pushes
 to `main`, and manual dispatches. Only a pushed `v*` tag enables its publishing
 step. This keeps ordinary CI validation separate from the decision to publish.
 
-A tag such as `v0.10.0-rc.3` publishes a GitHub prerelease. Verify the
+A tag such as `v0.10.0` publishes a stable release. Verify the
 [upgrade checks](upgrading.md) on Linux and Windows first. Start the notes
 with the user-visible changes. GitHub supplies the release title.
 
@@ -40,13 +40,13 @@ The script:
 ## Publish
 
 1. Update `PasWeaveVersion`, its regression assertion, and the README version
-   badge.
+   badge. Match the default `ExpectedVersion` in `scripts/build-portable-windows.ps1`.
 2. Update `CHANGELOG.md` and add `docs/release-notes/RELEASE_NOTE_<tag>.md`, including the
    leading `v` in the tag name.
 3. Run the complete test suite and the portable release build.
 4. Commit the release-ready source and merge it into `main`.
-5. Wait for the Windows build on `main` to pass.
-6. Create and push a matching tag such as `v0.2.0`.
+5. Wait for Windows, Linux and the documentation deployment on `main` to pass.
+6. Create and push a matching tag such as `v0.10.0`.
 
 The tag workflow repeats the standalone build and smoke test, then creates a
 GitHub release containing only:

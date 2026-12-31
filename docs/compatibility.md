@@ -30,6 +30,10 @@ includes. Includes contribute declarations to their containing units.
   The GUI variant has a different dependency graph and is outside the
   tested NoLCL result. Unknown packages, missing explicit files, cycles
   and ambiguous references are input errors (exit 2).
+- **Documentation warnings.** Missing parameter descriptions can produce many
+  warnings on a complete build. The default policy passes when there are
+  no errors. Use `--author-report` to review suggestions locally. Publish
+  only the reviewed `html/` or `markdown/` directory.
 - **Partial build.** Review the omitted files and errors before publishing.
   Exit 1 can also indicate a failed warning or coverage policy.
   [Authoring feedback](authoring-feedback.md) explains each policy.
@@ -57,7 +61,7 @@ All three produced zero errors. The Linux reference compile of
 covers the string and stream forms of `GetJSON`. For mathlib-fp, see
 [the validation history](mathlib-fp-validation.md).
 
-## Platforms
+## Platforms for v0.10.0
 
 | Host | Compiler | Delivery and checks |
 |---|---|---|

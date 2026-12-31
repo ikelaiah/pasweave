@@ -6,11 +6,11 @@
 [![Free Pascal](https://img.shields.io/badge/Free%20Pascal-3.2.2%2B-14b8a6)](docs/parser-integration.md)
 [![Lazarus](https://img.shields.io/badge/Lazarus-.lpi%20%7C%20.lpk-7c3aed)](docs/lazarus-projects.md)
 [![Windows](https://img.shields.io/badge/platform-Windows%20x86--64-2563eb)](docs/releasing.md)
-[![Version](https://img.shields.io/badge/version-0.10.0--rc.3-635bff)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.10.0-635bff)](CHANGELOG.md)
 [![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-10b981)](https://github.com/ikelaiah/pasweave/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/ikelaiah/pasweave/pages.yml?branch=main&label=tests)](https://github.com/ikelaiah/pasweave/actions/workflows/pages.yml)
 [![Documentation](https://img.shields.io/badge/docs-live-0ea5e9)](https://ikelaiah.github.io/pasweave/)
-[![Status: pre-release](https://img.shields.io/badge/status-pre--release-f59e0b)](ROADMAP.md)
+[![Status: stable](https://img.shields.io/badge/status-stable-15803d)](ROADMAP.md)
 
 Modern API documentation for Free Pascal and Lazarus projects.
 
@@ -30,11 +30,12 @@ network connection, or registry changes.
 
 [View the live showcase](https://ikelaiah.github.io/pasweave/) ·
 [Download for Windows](https://github.com/ikelaiah/pasweave/releases) ·
-[Read the v0.10.0-rc.3 release notes](docs/release-notes/RELEASE_NOTE_v0.10.0-rc.3.md)
+[Read the v0.10.0 release notes](docs/release-notes/RELEASE_NOTE_v0.10.0.md)
 
-> **Project status:** PasWeave is pre-release software. It targets Free Pascal
-> and `{$mode objfpc}` first; see [scope and limitations](#scope-and-limitations)
-> before adopting it for production documentation.
+**v0.10.0 is a stable release for Free Pascal and Lazarus projects.**
+PasWeave focuses on `{$mode objfpc}` unit interfaces.
+Check the [tested platforms and projects](docs/compatibility.md) and
+[scope and limitations](#scope-and-limitations) for your toolchain.
 
 Choose a starting point:
 
@@ -52,18 +53,24 @@ Choose a starting point:
 
 ## 🚀 Quick start
 
-From the project directory, choose the command that matches your input.
+Run one of these commands from your project directory. Replace `src` or
+`MyPackage.lpk` with your own source folder or package filename.
 On Windows, use `.\pasweave.exe` when the executable is in the current folder.
 
 | Task | Command | Open next |
 |---|---|---|
 | Document a source folder | `pasweave build src` | `build/docs/html/index.html` |
-| Read a Lazarus package | `pasweave build MyPackage.lpk` | [Check dependencies](docs/compatibility.md) and open the same index |
+| Read a Lazarus package | `pasweave build MyPackage.lpk` | `build/docs/html/index.html` |
 | Publish with DocSprout | `pasweave build src --markdown-target=docsprout` | Stage `build/docs/markdown/` in the [manual](docs/docsprout.md) |
 
 If units are missing, try `--recursive` on directories. If descriptions
-are missing, run `pasweave inspect src`. Check any **Review before publishing**
-message for extra files, even when the build passes.
+are missing, run `pasweave inspect src`. For a missing Lazarus dependency,
+[locate the required package](docs/compatibility.md#understand-the-result).
+
+**Before publishing**, check the exit code and any extra files listed
+under **Review before publishing**. Documentation warnings can pass the
+default build. Add `--author-report` to review them by unit or
+`--fail-on=warning` to make them fail the build.
 
 Coming from [PasDoc](docs/from-pasdoc.md) or [FPDoc](docs/from-fpdoc.md)?
 Compare the two sites in separate folders.

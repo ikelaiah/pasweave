@@ -1,14 +1,15 @@
 # PasWeave roadmap
 
-PasWeave `v0.10.0-rc.3` focuses on reliable incremental builds and safe
-file replacement. See the [upgrade rehearsal](docs/upgrading.md) and
-[public contracts](docs/contracts.md).
+PasWeave `v0.10.0` is the stable release for the documented Free Pascal
+and Lazarus workflows. See the [upgrade guide](docs/upgrading.md),
+[tested configurations](docs/compatibility.md) and [public contracts](docs/contracts.md).
+The long-term compatibility commitment remains a goal for v1.0.0.
 
 ## Proposed releases
 
 | Release | What a user should be able to do |
 |---|---|
-| v0.10.0 | Try a release candidate and verify an upgrade against documented contracts. |
+| v0.10.x | Adopt maintenance fixes while keeping existing configurations and links. |
 | v1.0.0 | Publish reproducible offline HTML and Markdown with stable links and a supported upgrade path. |
 
 This roadmap defines outcomes and release gates rather than dates. A milestone
@@ -530,7 +531,7 @@ failures, compares PasDoc and FPDoc, and defines release checks for
   a maintained compatibility document.
 - Verify offline assets and third-party notices in every packaged artifact.
 
-## `v0.10.0` — Contract freeze and release candidates
+## `v0.10.0` — Stable release and contract freeze
 
 **Outcome:** the CLI, configuration, model schema, URLs, and renderer behavior
 are ready to become supported `v1.0.0` contracts.

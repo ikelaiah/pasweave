@@ -1,15 +1,13 @@
-# Try the v0.10 release candidate
+# Upgrade to PasWeave v0.10.0
 
-## Moving from RC2
+Keep your version 1 configuration and run the same command twice.
+The version change forces a rebuild, even from RC3. The next unchanged
+run should report `[up-to-date]`. The manifest now includes a checksum
+covering the output inventory. Existing `.pasweave-tmp` files are left alone.
 
-Run your usual command twice. The first build refreshes the manifest with
-a checksum covering the output inventory. The second should reuse the
-build. Review any extra pages listed above the build outcome. An existing
-`.pasweave-tmp` file is left alone. No configuration edits are required.
+## Check what you publish
 
-## Moving from RC1
-
-RC2 checks for extra `.html` and `.md` pages in their respective `units`
+PasWeave checks for extra `.html` and `.md` pages in their respective `units`
 folders and for an inactive author report. It lists the first three paths
 on each build. Use `--verbose` for the rest. A hand-written page can also
 appear here. Move files you want to keep outside the publishing tree or
@@ -19,7 +17,7 @@ Use a dedicated output directory without symlinks or Windows junctions.
 
 ## Trial build
 
-Keep the last published site and your previous binary. Run the candidate
+Keep the last published site and your previous binary. Run v0.10.0
 in the same checkout with the same compiler target and a fresh output path.
 
 ```sh
@@ -49,8 +47,8 @@ pasweave build --config=pasweave.json --output build/trial --baseline=build/prev
 ```
 
 Existing warnings can pass. New or uncertain warnings fail the gate. For
-older versions, first generate a baseline on the unchanged source with the
-candidate. See [warning comparison](authoring-feedback.md).
+older versions, first generate a baseline on the unchanged source with
+v0.10.0. See [warning comparison](authoring-feedback.md).
 
 For a [DocSprout manual](docsprout.md), add `--markdown-target=docsprout`,
 replace the staged API pages in a copy of your manual and run the strict
@@ -65,4 +63,4 @@ environment and run `python scripts/check-contracts.py build/bin/pasweave`.
 On Windows use `dist/pasweave.exe`. The [saved fixtures](../tests/fixtures/contracts)
 use the members, topics, signatures and feedback units in one source directory.
 Declaration IDs come from v0.9.3 Markdown, section IDs from v0.9.4 and the
-warning snapshot from v0.9.5. Preserve these files across candidate builds.
+warning snapshot from v0.9.5. Preserve these files across releases.
