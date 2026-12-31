@@ -7,6 +7,22 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-12-31
+
+### Added
+
+- Read numbered Lazarus XML entries, report external FCL dependencies
+  and show effective input settings in `build` and `inspect`.
+- Test the pinned BGRABitmap NoLCL package and fixed-target output
+  on Windows and Linux.
+
+### Fixed
+
+- Resolve sibling interface dependencies and preserve local include notes
+  for Lazarus inputs. Invalidate cached builds when these files change.
+- Preserve UTF-8 comments through Windows text conversions.
+- Buffer large diagnostic lists, symbol indexes and member sections.
+
 ## [0.9.5] - 2026-12-31
 
 ### Added
@@ -713,7 +729,8 @@ pipeline and a portable Windows release.
 - Verified the portable executable in isolation, including all 67 extracted
   third-party assets byte-for-byte.
 
-[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.9.5...HEAD
+[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.9.6...HEAD
+[0.9.6]: https://github.com/ikelaiah/pasweave/compare/v0.9.5...v0.9.6
 [0.9.5]: https://github.com/ikelaiah/pasweave/compare/v0.9.4...v0.9.5
 [0.9.4]: https://github.com/ikelaiah/pasweave/compare/v0.9.3...v0.9.4
 [0.9.3]: https://github.com/ikelaiah/pasweave/compare/v0.9.2...v0.9.3

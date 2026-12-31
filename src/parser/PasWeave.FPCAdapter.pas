@@ -194,7 +194,7 @@ begin
       end;
       AUnit := ConvertModule(Module, AFileName, ASourceRoot,
         SourceText, ACommentStyles,
-        ACompilerOptions.IncludePaths.Count > 0);
+        ACompilerOptions.ReadLocalIncludeDocumentation or (ACompilerOptions.IncludePaths.Count > 0));
       Result := True;
     except
       on E: EParserError do

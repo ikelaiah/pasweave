@@ -87,7 +87,7 @@ code.
 ## Includes and project units
 
 Nested includes use the same configured include paths. When at least one
-include path is configured, declarations originating in an include retain that
+include path is configured or a Lazarus input is used, declarations from an include retain that
 include's source filename, line, column, and source-backed documentation
 comment instead of borrowing text from the main unit.
 

@@ -144,6 +144,7 @@ type
     StartTick: QWord;
     Fingerprint: string;
     ConfigText, PublishedConfig: string;
+    procedure ReportInput(ATotal: Integer);
     procedure PrepareFeedback;
     procedure PrintFeedback;
     function PolicyExitCode: Integer;
@@ -304,10 +305,16 @@ begin
       raise EPasWeaveInputError.Create(
         '--recursive, --include, and --exclude require a direct source '
         + 'file or directory input');
-    LazarusConfiguration := LoadLazarusConfiguration(Options.SourcePath,
-      Options.BuildMode, Options.PackagePaths);
+    try
+      LazarusConfiguration := LoadLazarusConfiguration(Options.SourcePath,
+        Options.BuildMode, Options.PackagePaths);
+    except
+      on E: ELazarusConfigurationError do
+        raise ELazarusConfigurationError.Create(Options.SourcePath + ': ' + E.Message);
+    end;
     if not Options.ProjectNameExplicit then
       Options.ProjectName := LazarusConfiguration.ProjectName;
+    Options.CompilerOptions.ReadLocalIncludeDocumentation := True;
     Options.CompilerOptions.ApplyDefaultsFrom(
       LazarusConfiguration.CompilerOptions);
   end
@@ -321,6 +328,38 @@ begin
         '--package-path requires a Lazarus .lpi or .lpk input');
   end;
 
+end;
+
+const
+  CompatibilityGuide = 'https://github.com/ikelaiah/pasweave/blob/main/docs/compatibility.md#lazarus';
+
+procedure TBuildPipeline.ReportInput(ATotal: Integer);
+var
+  Mode: string;
+  I: Integer;
+begin
+  if not IsLazarusInput then Exit;
+  Mode := LazarusConfiguration.SelectedMode;
+  if Mode <> '' then Mode := '  mode ' + Mode;
+  WriteLn('Lazarus  ', LazarusConfiguration.ProjectName, Mode, '  ',
+    Options.CompilerOptions.TargetOS, '/', Options.CompilerOptions.TargetCPU);
+  WriteLn('Units  ', LazarusConfiguration.SourceFiles.Count, ' listed, ',
+    ATotal - LazarusConfiguration.SourceFiles.Count, ' additional, ',
+    LazarusConfiguration.Includes.Count, ' listed includes');
+  if LazarusConfiguration.ExternalFCL then
+    WriteLn('External package  FCL sources unavailable. FCL references may remain unlinked.');
+  if Options.Verbose then
+  begin
+    WriteLn('Input  ', Options.SourcePath);
+    for I := 0 to LazarusConfiguration.PackageFiles.Count - 1 do
+      WriteLn('Package  ', LazarusConfiguration.PackageFiles[I]);
+    for I := 0 to Options.PackagePaths.Count - 1 do
+      WriteLn('Package path  ', Options.PackagePaths[I]);
+    WriteLn('Effective defines  ', Options.CompilerOptions.Defines.CommaText);
+    WriteLn('Unit paths  ', Options.CompilerOptions.UnitPaths.CommaText);
+    WriteLn('Include paths  ', Options.CompilerOptions.IncludePaths.CommaText);
+  end;
+  WriteLn('Compatibility  ', CompatibilityGuide);
 end;
 
 procedure TBuildPipeline.BuildConfigurationText;
@@ -485,6 +524,7 @@ end;
 procedure TBuildPipeline.ComputeFingerprint;
 var
   InputFiles: TStringList;
+  I: Integer;
 begin
   if IsLazarusInput then
     InputFiles := EnumerateInputFiles(Options.SourcePath, True, nil,
@@ -493,6 +533,10 @@ begin
   else
     InputFiles := EnumerateInputFiles(Options.SourcePath, False,
       Options.DiscoveryOptions, Options.CompilerOptions, nil, nil);
+  if IsLazarusInput then
+    for I := 0 to LazarusConfiguration.Includes.Count - 1 do
+      if FileExists(LazarusConfiguration.Includes[I]) then
+        InputFiles.Add(NormalisePath(LazarusConfiguration.Includes[I]));
   if Options.ConfigSource <> '' then
     InputFiles.Add(StringReplace(Options.ConfigSource, '\', '/', [rfReplaceAll]));
   try
@@ -555,6 +599,7 @@ begin
   UnitLabel := ' units';
   if AManifest.UnitCount = 1 then
     UnitLabel := ' unit';
+  ReportInput(AManifest.AttemptedCount);
   PrintFeedback;
   WriteLn('Generated ', AManifest.SymbolCount, ' symbols from ',
     AManifest.UnitCount, ' of ', AManifest.AttemptedCount,
@@ -583,7 +628,18 @@ var
   SourceLinkError: string;
   NewManifest: TManifest;
   NewPaths: TStringList;
+  StageStart: QWord;
+
+  procedure Stage(const Name: string);
+  begin
+    if Options.Verbose then
+      WriteLn(Name, '  ', MonotonicMilliseconds - StageStart, ' ms');
+    StageStart := MonotonicMilliseconds;
+  end;
+
 begin
+  StageStart := StartTick;
+  Stage('Input and model');
   if not TryConfigureSourceLinks(Project, Options.RepositoryURL,
     Options.SourceLinkTemplate, SourceLinkError) then
     raise EPasWeaveInputError.Create(SourceLinkError);
@@ -609,12 +665,15 @@ begin
   DiagnosticOutputFile := IncludeTrailingPathDelimiter(Options.OutputPath) +
     'diagnostics.json';
   WriteDiagnosticsJSON(Project, DiagnosticOutputFile);
+  Stage('Validation feedback and JSON');
   MarkdownOutputPath := IncludeTrailingPathDelimiter(Options.OutputPath) +
     'markdown';
   WriteMarkdownDocumentation(Project, MarkdownOutputPath,
     Options.MarkdownTarget = 'docsprout');
+  Stage('Markdown');
   HTMLOutputPath := IncludeTrailingPathDelimiter(Options.OutputPath) + 'html';
   WriteHTMLDocumentation(Project, HTMLOutputPath);
+  Stage('HTML');
   if Options.AuthorReport then
     WriteAuthorReport(Project, Groups, Options.OutputPath, DefaultStyle,
       Options.HasMinimumCoverage);
@@ -670,6 +729,7 @@ var
 begin
   PrepareInput;
   BuildProjectModel(AllDocumentationCommentStyles);
+  ReportInput(AttemptedCount);
   ReportCommentCandidates(Project, Options.CommentStyles, Options.Verbose);
   for I := 0 to Project.Errors.Count - 1 do
     PrintDiagnostic(TDiagnostic(Project.Errors[I]), Options.Verbose);
@@ -788,7 +848,9 @@ begin
     on E: ELazarusConfigurationError do
     begin
       WriteLn(StdErr, 'pasweave: ', E.Message);
-      WriteLn(StdErr, 'Run "pasweave --help" for usage.');
+      if Pos('package file is missing', E.Message) > 0 then
+        WriteLn(StdErr, 'Point --package-path at the folder containing the required .lpk file.');
+      WriteLn(StdErr, 'Compatibility  ', CompatibilityGuide);
       Result := 2;
     end;
     on E: Exception do

@@ -11,6 +11,14 @@ const
   DocumentationSortSeparator = #255;
 
 type
+  { Accumulate large repeated sections without copying the page for each
+    diagnostic, index entry or symbol. Keep UTF-8 bytes intact on Windows. }
+  TPageBuffer = class(TMemoryStream)
+    procedure Add(const Data: UTF8String);
+    procedure Line(const Data: UTF8String);
+    procedure AppendTo(var Page: UTF8String);
+  end;
+
   TOrdinalStringList = class(TStringList)
   protected
     { FPC 3.2.2 uses DoCompareText directly for sorted insertion, lookup
@@ -107,6 +115,27 @@ uses
 
 var
   GRenderVisibilityPolicy: TRenderVisibilityPolicy = rvpPublicAPI;
+
+procedure TPageBuffer.Add(const Data: UTF8String);
+begin
+  if Data <> '' then WriteBuffer(Data[1], Length(Data));
+end;
+
+procedure TPageBuffer.Line(const Data: UTF8String);
+begin
+  Add(Data);
+  Add(#10);
+end;
+
+procedure TPageBuffer.AppendTo(var Page: UTF8String);
+var
+  Offset: SizeInt;
+begin
+  if Size = 0 then Exit;
+  Offset := Length(Page);
+  SetLength(Page, Offset + Size);
+  Move(Memory^, Page[Offset + 1], Size);
+end;
 
 procedure AppendLine(var AOutput: UTF8String; const ALine: UTF8String = '');
 begin

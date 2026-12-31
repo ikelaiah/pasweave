@@ -8,6 +8,7 @@ page that matches your task.
 
 | Guide | What it covers |
 |---|---|
+| [Compatibility](compatibility.md) | Tested Lazarus and FPC inputs, host platforms and recovery steps |
 | [Documentation comments](documentation-comments.md) | Pascal blocks, optional `///`, inspection, association rules, and directives |
 | [Generated output](generated-output.md) | HTML, Markdown, JSON, diagnostics, directory layout, and exit codes |
 | [Publish with DocSprout](docsprout.md) | Stage Markdown, link tutorials to symbols, validate and build an offline manual |
@@ -35,6 +36,7 @@ page that matches your task.
 | [Contributing](../CONTRIBUTING.md) | Local workflow, tests, documentation rules, and review expectations |
 | [Code walkthrough](code-walkthrough.md) | Trace a declaration from source to output; ownership, change locations, and tests |
 | [Release procedure](releasing.md) | Versioning, validation gates, and publishing |
+| [v0.9.6 plan](plans/v0.9.6.md) | One-command Lazarus package builds, portability checks and PasDoc and FPDoc trials |
 | [v0.9.5 plan](plans/v0.9.5.md) | Actionable author feedback, warning comparisons and coverage, with a PasDoc and FPDoc comparison |
 | [v0.9.4 plan](plans/v0.9.4.md) | Find worked examples by topic and link to sections in Pascal notes |
 | [v0.9.3 plan](plans/v0.9.3.md) | Signature links, enum value notes and search, with a PasDoc and FPDoc comparison |

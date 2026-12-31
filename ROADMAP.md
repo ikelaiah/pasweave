@@ -1,14 +1,13 @@
 # PasWeave roadmap
 
-PasWeave `v0.9.5` helps maintainers find new documentation warnings
-and see the next edit in their own comment style. The next milestone
-focuses on real Free Pascal and Lazarus projects.
+PasWeave `v0.9.6` brings one-command builds to the
+[tested BGRABitmap package](docs/compatibility.md). The next milestone
+focuses on release candidates and stable public contracts.
 
 ## Proposed releases
 
 | Release | What a user should be able to do |
 |---|---|
-| v0.9.6 | Check whether a real FPC or Lazarus project is supported before adopting PasWeave. |
 | v0.10.0 | Try a release candidate and verify an upgrade against documented contracts. |
 | v1.0.0 | Publish reproducible offline HTML and Markdown with stable links and a supported upgrade path. |
 
@@ -511,13 +510,13 @@ ones. See the [author guide](docs/authoring-feedback.md) for commands.
 
 ## `v0.9.6` — Portability and ecosystem validation
 
-Give maintainers a tested support matrix with reproducible build commands.
-Start collecting evidence during v0.9.4 so it also guides the search and
-diagnostics work.
+Start with the unchanged BGRABitmap NoLCL package. The
+[v0.9.6 plan](docs/plans/v0.9.6.md) records the numbered XML and dependency
+failures, compares PasDoc and FPDoc, and defines release checks for
+`build`, `inspect` and a linked compatibility guide.
 
 - Keep [mathlib-fp](docs/mathlib-fp-validation.md) as the regression
-  baseline. Select and pin two additional public projects, one Lazarus
-  component package and one FPC library with different comment conventions.
+  baseline. Add the pinned BGRABitmap package and FPC's fcl-json library.
   For each, check representative declarations, inherited members, examples
   and diagnostics against source. Record revisions, settings and misses.
 - Build and run the full fixture suite on supported Windows and Linux targets.
