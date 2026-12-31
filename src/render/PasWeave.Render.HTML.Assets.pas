@@ -293,6 +293,17 @@ begin
   end;
 end;
 
+procedure CopyVendorNotices(const SourceDirectory, DestinationDirectory: string);
+begin
+  WriteOutputCopy(IncludeTrailingPathDelimiter(SourceDirectory) + 'LICENSE',
+    IncludeTrailingPathDelimiter(DestinationDirectory) + 'LICENSE');
+  { The embedded distribution includes the upstream package notes.
+    Custom asset directories may provide the browser files alone. }
+  if FileExists(IncludeTrailingPathDelimiter(SourceDirectory) + 'README.md') then
+    WriteOutputCopy(IncludeTrailingPathDelimiter(SourceDirectory) + 'README.md',
+      IncludeTrailingPathDelimiter(DestinationDirectory) + 'README.md');
+end;
+
 procedure WriteKaTeXAssets(const AAssetsDirectory: string);
 var
   SourceDirectory: string;
@@ -308,8 +319,7 @@ begin
     IncludeTrailingPathDelimiter(DestinationDirectory) + 'katex.min.js');
   WriteOutputCopy(IncludeTrailingPathDelimiter(SourceDirectory) + 'katex.min.css',
     IncludeTrailingPathDelimiter(DestinationDirectory) + 'katex.min.css');
-  WriteOutputCopy(IncludeTrailingPathDelimiter(SourceDirectory) + 'LICENSE',
-    IncludeTrailingPathDelimiter(DestinationDirectory) + 'LICENSE');
+  CopyVendorNotices(SourceDirectory, DestinationDirectory);
   CopyFontFiles(IncludeTrailingPathDelimiter(SourceDirectory) + 'fonts',
     IncludeTrailingPathDelimiter(DestinationDirectory) + 'fonts');
 end;
@@ -328,8 +338,7 @@ begin
   WriteOutputCopy(IncludeTrailingPathDelimiter(SourceDirectory) +
     'mermaid.tiny.js', IncludeTrailingPathDelimiter(DestinationDirectory) +
     'mermaid.tiny.js');
-  WriteOutputCopy(IncludeTrailingPathDelimiter(SourceDirectory) + 'LICENSE',
-    IncludeTrailingPathDelimiter(DestinationDirectory) + 'LICENSE');
+  CopyVendorNotices(SourceDirectory, DestinationDirectory);
 end;
 
 {$IFDEF PASWEAVE_PORTABLE_ASSETS}
