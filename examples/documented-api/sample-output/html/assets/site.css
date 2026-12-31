@@ -161,6 +161,18 @@ th { color: var(--muted); font-size: .76rem; letter-spacing: .05em; text-transfo
 .kind-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; color: var(--accent-ink); background: color-mix(in srgb, var(--accent-2) 10%, transparent); font-size: .75rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
 .permalink { color: var(--muted); font-size: 1.15rem; font-weight: 700; text-decoration: none; }
 .symbol-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 16px 0; color: var(--muted); font-size: .82rem; }
+.declaration a { color: #90e6da; text-decoration-color: #68bdb7; }
+.declaration a:hover, .declaration a:focus-visible { color: white; text-decoration-thickness: 2px; }
+.declaration a:focus-visible { outline: 2px solid #90e6da; }
+.enum-values h4 { margin: 24px 0 8px; }
+.enum-values > ul { list-style: none; padding: 0; margin: 0; }
+.enum-values > ul > li { border-top: 1px solid var(--line); padding: 4px 12px; overflow-wrap: anywhere; }
+.enum-values > ul > li > a:first-child { display: inline-block; min-height: 44px; padding: 9px 0; font-weight: 600; }
+.enum-owner { display: none; }
+.enum-values li:target .enum-owner { display: inline-block; padding-left: 1em; max-width: 100%; font-size: .85rem; }
+.enum-values li:target { background: var(--surface-2); outline: 2px solid var(--accent); outline-offset: 3px; }
+.enum-values .prose > :first-child { margin-top: 0; }
+.enum-values .prose > :last-child { margin-bottom: 10px; }
 .member-list, .parent-link { overflow-wrap: anywhere; }
 .member-list h4 { margin: 24px 0 8px; font-size: 1.05rem; }
 .member-list ul { list-style: none; padding: 0; margin: 0; }
@@ -264,7 +276,7 @@ pre code { font-size: .84rem; }
   .search-result { grid-template-columns: minmax(0, 1fr); }
   .symbol { padding: 20px; }
   .symbol-meta { display: grid; }
-  .declaration { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .declaration { padding-inline: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .diagram-toolbar { align-items: flex-start; }
   .diagram-control-group { flex-wrap: wrap; }
   .architecture-diagram { max-height: 65vh; padding: 12px; }

@@ -303,6 +303,8 @@ begin
         for J := 0 to Symbols.Count - 1 do
         begin
           Kinds.Add(SymbolKindName(TDocSymbol(Symbols.Objects[J]).Kind));
+          if Assigned(TDocSymbol(Symbols.Objects[J]).EnumValues) then
+            Kinds.Add('enum value');
           Visibilities.Add(SymbolVisibilityName(
             TDocSymbol(Symbols.Objects[J]).Visibility));
         end;
@@ -606,6 +608,56 @@ begin
   AppendLine(AOutput, '</ul></section>');
 end;
 
+function LinkedDeclaration(AUnit: TDocUnit; ASymbol: TDocSymbol;
+  const AText: string): UTF8String;
+var
+  I, Start: Integer;
+  Ref: TSignatureReference;
+  URL: string;
+begin
+  Result := '';
+  Start := 1;
+  for I := 0 to High(ASymbol.SignatureReferences) do
+  begin
+    Ref := ASymbol.SignatureReferences[I];
+    URL := SignatureURL(AUnit, Ref, True);
+    if URL = '' then
+      Continue;
+    Result := Result + EscapeHTML(Copy(AText, Start, Ref.Position - Start)) +
+      '<a href="' + EscapeHTML(URL) + '">' + EscapeHTML(Ref.Text) + '</a>';
+    Start := Ref.Position + Length(Ref.Text);
+  end;
+  Result := Result + EscapeHTML(Copy(AText, Start, MaxInt));
+end;
+
+procedure RenderEnumValues(var AOutput: UTF8String; AProject: TDocProject;
+  AUnit: TDocUnit; ASymbol: TDocSymbol);
+var
+  I: Integer;
+  Value: TDocSymbol;
+  Anchor: string;
+begin
+  if not Assigned(ASymbol.EnumValues) or (ASymbol.EnumValues.Count = 0) then
+    Exit;
+  AppendLine(AOutput, '<section class="enum-values"><h4>Values</h4><ul>');
+  for I := 0 to ASymbol.EnumValues.Count - 1 do
+  begin
+    Value := TDocSymbol(ASymbol.EnumValues[I]);
+    Anchor := HTMLSymbolAnchor(Value);
+    AppendLine(AOutput, '<li id="' + Anchor + '" tabindex="-1"><a href="#' +
+      Anchor + '" aria-label="Permanent link to ' + EscapeHTML(Value.QualifiedName) +
+      '"><code>' + EscapeHTML(Value.DeclarationText) + '</code></a>' +
+      '<a class="enum-owner" href="#' + HTMLSymbolAnchor(ASymbol) +
+      '">' + EscapeHTML(ASymbol.QualifiedName) + '</a>');
+    if Value.MarkdownDocumentation <> '' then
+      RenderDocumentation(AOutput, AProject, AUnit, Value, '')
+    else
+      RenderDirectives(AOutput, AProject, AUnit, Value);
+    AppendLine(AOutput, '</li>');
+  end;
+  AppendLine(AOutput, '</ul></section>');
+end;
+
 procedure RenderSymbol(var AOutput: UTF8String; AProject: TDocProject;
   AUnit: TDocUnit; ASymbol: TDocSymbol);
 var
@@ -622,7 +674,8 @@ begin
   AppendLine(AOutput, '<div class="symbol-heading">');
   AppendLine(AOutput, '<div><span class="kind-badge">' +
     EscapeHTML(SymbolKindName(ASymbol.Kind)) + '</span><h3><code>' +
-    EscapeHTML(ASymbol.QualifiedName) + '</code></h3></div>');
+    StringReplace(EscapeHTML(ASymbol.QualifiedName), '.', '.<wbr>',
+      [rfReplaceAll]) + '</code></h3></div>');
   AppendLine(AOutput, '<a class="permalink" href="#' + EscapeHTML(Anchor) +
     '" aria-label="Permanent link to ' + EscapeHTML(ASymbol.QualifiedName) +
     '">#</a>');
@@ -666,12 +719,13 @@ begin
   Preview := DeclarationPreview(ASymbol, Length(Rows) > 0);
   if Preview <> '' then
     AppendLine(AOutput, '<pre class="declaration"><code ' +
-      'class="language-pascal">' + EscapeHTML(Preview) + '</code></pre>');
+      'class="language-pascal">' + LinkedDeclaration(AUnit, ASymbol, Preview) + '</code></pre>');
   if (Length(Rows) > 0) and (Length(ASymbol.MarkdownDocumentation) > 240) then
     AppendLine(AOutput, '<a class="member-jump" href="#members-' +
       EscapeHTML(Anchor) + '">Jump to members</a>');
   RenderDocumentation(AOutput, AProject, AUnit, ASymbol,
     'This API symbol has no documentation.');
+  RenderEnumValues(AOutput, AProject, AUnit, ASymbol);
   RenderMemberList(AOutput, AProject, AUnit, ASymbol, Rows);
   AppendLine(AOutput, '</article>');
 end;
@@ -1149,16 +1203,43 @@ end;
 
 function RenderHTMLSearchIndex(AProject: TDocProject): UTF8String;
 var
-  Items, Aliases: TJSONArray;
-  K: Integer;
-  Item: TJSONObject;
-  Units: TStringList;
-  Symbols: TStringList;
-  I: Integer;
-  J: Integer;
+  Items: TJSONArray;
+  Units, Symbols: TStringList;
+  I, J, K: Integer;
   UnitModel: TDocUnit;
   Symbol: TDocSymbol;
-  URL: string;
+
+  procedure AddEntry(Symbol: TDocSymbol; const AKind: string);
+  var
+    Item: TJSONObject;
+    Aliases: TJSONArray;
+    URL: string;
+    K: Integer;
+  begin
+    URL := 'units/' + HTMLUnitFilename(UnitModel);
+    if Symbol.Kind <> skUnit then
+      URL := URL + '#' + HTMLSymbolAnchor(Symbol);
+    Item := TJSONObject.Create;
+    Item.Add('name', Symbol.Name);
+    Item.Add('qualifiedName', Symbol.QualifiedName);
+    Item.Add('kind', AKind);
+    Item.Add('unit', UnitModel.Name);
+    Item.Add('visibility', SymbolVisibilityName(Symbol.Visibility));
+    Item.Add('documented', Trim(Symbol.MarkdownDocumentation) <> '');
+    Item.Add('url', URL);
+    Item.Add('summary', SearchSummary(Symbol.MarkdownDocumentation));
+    if Symbol.SignatureSuffix <> '' then
+      Item.Add('signature', Symbol.SignatureSuffix);
+    if Assigned(Symbol.InheritedBy) then
+    begin
+      Aliases := TJSONArray.Create;
+      Item.Add('inheritedBy', Aliases);
+      for K := 0 to Symbol.InheritedBy.Count - 1 do
+        Aliases.Add(TDocSymbol(Symbol.InheritedBy[K]).QualifiedName);
+    end;
+    Items.Add(Item);
+  end;
+
 begin
   Items := TJSONArray.Create;
   Units := SortedUnits(AProject);
@@ -1171,28 +1252,10 @@ begin
         for J := 0 to Symbols.Count - 1 do
         begin
           Symbol := TDocSymbol(Symbols.Objects[J]);
-          URL := 'units/' + HTMLUnitFilename(UnitModel);
-          if Symbol.Kind <> skUnit then
-            URL := URL + '#' + HTMLSymbolAnchor(Symbol);
-          Item := TJSONObject.Create;
-          Item.Add('name', Symbol.Name);
-          Item.Add('qualifiedName', Symbol.QualifiedName);
-          Item.Add('kind', SymbolKindName(Symbol.Kind));
-          Item.Add('unit', UnitModel.Name);
-          Item.Add('visibility', SymbolVisibilityName(Symbol.Visibility));
-          Item.Add('documented', Trim(Symbol.MarkdownDocumentation) <> '');
-          Item.Add('url', URL);
-          Item.Add('summary', SearchSummary(Symbol.MarkdownDocumentation));
-          if Symbol.SignatureSuffix <> '' then
-            Item.Add('signature', Symbol.SignatureSuffix);
-          if Assigned(Symbol.InheritedBy) then
-          begin
-            Aliases := TJSONArray.Create;
-            Item.Add('inheritedBy', Aliases);
-            for K := 0 to Symbol.InheritedBy.Count - 1 do
-              Aliases.Add(TDocSymbol(Symbol.InheritedBy[K]).QualifiedName);
-          end;
-          Items.Add(Item);
+          AddEntry(Symbol, SymbolKindName(Symbol.Kind));
+          if Assigned(Symbol.EnumValues) then
+            for K := 0 to Symbol.EnumValues.Count - 1 do
+              AddEntry(TDocSymbol(Symbol.EnumValues[K]), 'enum value');
         end;
       finally
         Symbols.Free;

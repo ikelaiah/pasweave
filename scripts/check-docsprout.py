@@ -75,6 +75,19 @@ def publish(root, source, links):
     for page in site.rglob("*.html"):
         assert str(root) not in page.read_text(encoding="utf-8")
     assert (docs / "index.md").read_text(encoding="utf-8") == guide
+    if source.endswith("signatures"):
+        palette = (site / "api/units/Palette.html").read_text(encoding="utf-8")
+        client = (site / "api/units/Client.html").read_text(encoding="utf-8")
+        assert 'href="#palettetthemethsystem-2"' in palette
+        assert "Follow the operating system." in palette.split('id="palettetthemethsystem-2"')[1].split("<h4")[0]
+        assert "Use a light background." in palette.split('id="palettetthemethlight"')[1].split("<h4")[0]
+        assert 'href="Palette.html#palettetthemethdark"' in client
+        assert 'href="#clienttchoicethsystem"' in client
+        assert 'href="Palette.html#palettetshared"' in client
+    if source.endswith("scientific-api"):
+        analysis = (site / "api/units/Scientific.Analysis.html").read_text(encoding="utf-8")
+        newton = analysis.split('id="scientificanalysisnewtonstep"')[1].split("<h3")[0]
+        assert newton.count('href="Scientific.Core.html#scientificcoreirealfunction"') == 1
     if source.endswith("members"):
         html = (site / "api/units/MemberProbe.html").read_text(encoding="utf-8")
         child = html.split('id="memberprobetlogwriter"')[1].split('id="memberprobetwriter"')[0]
@@ -99,6 +112,7 @@ if __name__ == "__main__":
     for source, links in [
         ("examples/scientific-api", {"Angles": "Scientific.Core.md#scientificcoreanglebetween"}),
         ("examples/documented-api", {"Greetings": "Demo.Core.md#democoretgreeter"}),
+        ("tests/fixtures/signatures", {"Default": "Palette.md#palettetthemethsystem-2"}),
         ("tests/fixtures/members", {"Writer": "MemberProbe.md#memberprobetlogwriter"}),
         ("tests/fixtures/publishing", {"Integer": "Overloads.md#overloadsshow",
                                        "String": "Overloads.md#overloadsshow-2"}),

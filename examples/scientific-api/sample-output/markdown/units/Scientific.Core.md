@@ -80,6 +80,8 @@ Stores a vector $\mathbf{v}=(v_x,v_y)$ in the Euclidean plane.
 function AngleBetween(const A: TVector2; const B: TVector2): Double
 ```
 
+**Types** [`TVector2`](#symbol-scientific-core-tvector2-75d9385235314a7d)
+
 Measures the unsigned angle between two non-zero vectors.
 
 $$
@@ -119,6 +121,8 @@ The angle $\theta\in[0,\pi]$, or zero for a zero input.
 function Distance(const A: TVector2; const B: TVector2): Double
 ```
 
+**Types** [`TVector2`](#symbol-scientific-core-tvector2-75d9385235314a7d)
+
 Computes the distance between two points.
 
 $$
@@ -144,6 +148,8 @@ Their Euclidean distance.
 ```pascal
 function Dot(const A: TVector2; const B: TVector2): Double
 ```
+
+**Types** [`TVector2`](#symbol-scientific-core-tvector2-75d9385235314a7d)
 
 Computes the Euclidean inner product.
 
@@ -171,6 +177,8 @@ The scalar inner product.
 function Magnitude(const Value: TVector2): Double
 ```
 
+**Types** [`TVector2`](#symbol-scientific-core-tvector2-75d9385235314a7d)
+
 Computes the Euclidean magnitude of a vector.
 
 $$
@@ -195,6 +203,8 @@ Its non-negative magnitude.
 ```pascal
 function Normalize(const Value: TVector2): TVector2
 ```
+
+**Types** [`TVector2`](#symbol-scientific-core-tvector2-75d9385235314a7d)
 
 Produces a unit vector with the same direction.
 
@@ -223,6 +233,8 @@ $\widehat{\mathbf{v}}$ or $(0,0)$ for a zero input.
 ```pascal
 function Rotate(const Value: TVector2; const Angle: Double): TVector2
 ```
+
+**Types** [`TVector2`](#symbol-scientific-core-tvector2-75d9385235314a7d)
 
 Rotates a vector counter-clockwise by $\theta$ radians.
 
@@ -254,6 +266,8 @@ The rotated vector $\mathbf{v}'$.
 ```pascal
 function Vector2(const X: Double; const Y: Double): TVector2
 ```
+
+**Types** [`TVector2`](#symbol-scientific-core-tvector2-75d9385235314a7d)
 
 Constructs the vector $\mathbf{v}=(x,y)$.
 

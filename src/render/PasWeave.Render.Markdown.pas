@@ -199,6 +199,9 @@ begin
   begin
     Owner := AHeadings.Title(ASymbol);
     Level := 4;
+    if Assigned(ASymbol.MemberOwner) and
+      (ASymbol.MemberOwner.Kind = skEnumeration) then
+      Level := 5;
   end;
   Marker := '';
   FirstLevel := 0;
@@ -342,6 +345,86 @@ begin
     AppendLine(AOutput);
 end;
 
+procedure RenderSignatureLinks(var AOutput: UTF8String; AUnit: TDocUnit;
+  ASymbol: TDocSymbol; AHeadings: TDocSproutHeadings);
+var
+  I: Integer;
+  Ref: TSignatureReference;
+  URL: string;
+  Seen: TList;
+  Line: UTF8String;
+  LastDefault: Boolean;
+begin
+  if Length(ASymbol.SignatureReferences) = 0 then
+    Exit;
+  Seen := TList.Create;
+  try
+    Line := '';
+    LastDefault := False;
+    for I := 0 to High(ASymbol.SignatureReferences) do
+    begin
+      Ref := ASymbol.SignatureReferences[I];
+      URL := SignatureURL(AUnit, Ref, False, AHeadings);
+      if (URL = '') or (Seen.IndexOf(Ref.Target) >= 0) then
+        Continue;
+      Seen.Add(Ref.Target);
+      if (Line = '') or (LastDefault <> Ref.IsDefault) then
+      begin
+        if Line <> '' then
+          Line := Line + UTF8String(' · ');
+        if Ref.IsDefault then
+          Line := Line + '**Default** '
+        else
+          Line := Line + '**Types** ';
+      end
+      else
+        Line := Line + ', ';
+      Line := Line + '[`' + UTF8String(Ref.Text) + '`](' + UTF8String(URL) + ')';
+      LastDefault := Ref.IsDefault;
+    end;
+    if Line <> '' then
+    begin
+      AppendLine(AOutput, Line);
+      AppendLine(AOutput);
+    end;
+  finally
+    Seen.Free;
+  end;
+end;
+
+procedure RenderEnumValues(var AOutput: UTF8String; AProject: TDocProject;
+  AUnit: TDocUnit; ASymbol: TDocSymbol; AHeadings: TDocSproutHeadings);
+var
+  I: Integer;
+  Value: TDocSymbol;
+begin
+  if not Assigned(ASymbol.EnumValues) or (ASymbol.EnumValues.Count = 0) then
+    Exit;
+  AppendLine(AOutput, '**Values**');
+  AppendLine(AOutput);
+  for I := 0 to ASymbol.EnumValues.Count - 1 do
+  begin
+    Value := TDocSymbol(ASymbol.EnumValues[I]);
+    if Assigned(AHeadings) then
+    begin
+      AppendLine(AOutput, '#### ' + UTF8String(AHeadings.Title(Value)));
+      AppendLine(AOutput);
+      if Value.DeclarationText <> Value.Name then
+        RenderDeclaration(AOutput, Value.DeclarationText);
+    end
+    else
+    begin
+      AppendLine(AOutput, '<a id="' + MarkdownSymbolAnchor(Value) + '"></a>');
+      AppendLine(AOutput, '**`' + UTF8String(Value.DeclarationText) + '`**');
+      AppendLine(AOutput);
+    end;
+    if Value.MarkdownDocumentation <> '' then
+      RenderDocumentation(AOutput, AProject, AUnit, Value, AHeadings)
+    else
+      RenderDirectives(AOutput, AProject, AUnit, Value, AHeadings);
+  end;
+end;
+
 procedure RenderSymbol(var AOutput: UTF8String; AProject: TDocProject;
   AUnit: TDocUnit; ASymbol: TDocSymbol; AHeadings: TDocSproutHeadings);
 var
@@ -402,7 +485,9 @@ begin
   end;
   Rows := VisibleMembers(ASymbol);
   RenderDeclaration(AOutput, DeclarationPreview(ASymbol, Length(Rows) > 0));
+  RenderSignatureLinks(AOutput, AUnit, ASymbol, AHeadings);
   RenderDocumentation(AOutput, AProject, AUnit, ASymbol, AHeadings);
+  RenderEnumValues(AOutput, AProject, AUnit, ASymbol, AHeadings);
   RenderMemberList(AOutput, AProject, AUnit, ASymbol, Rows, AHeadings);
 end;
 

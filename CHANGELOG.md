@@ -7,6 +7,20 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-31
+
+### Added
+
+- Follow named parameter types, result types and enum defaults in HTML.
+  GitHub and DocSprout Markdown list the destinations beneath the code.
+- Document enum values in Pascal comments and find them by short or
+  qualified name. Each value has a stable HTML and GitHub Markdown anchor.
+- Expose nested `enumValues` and resolved `signatureReferences` in JSON.
+
+### Fixed
+
+- Prefer breaks after dots in qualified HTML headings on small screens.
+
 ## [0.9.2] - 2026-12-31
 
 ### Added
@@ -668,7 +682,8 @@ pipeline and a portable Windows release.
 - Verified the portable executable in isolation, including all 67 extracted
   third-party assets byte-for-byte.
 
-[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.9.3...HEAD
+[0.9.3]: https://github.com/ikelaiah/pasweave/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/ikelaiah/pasweave/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/ikelaiah/pasweave/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/ikelaiah/pasweave/compare/v0.8.2...v0.9.0

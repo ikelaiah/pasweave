@@ -225,8 +225,21 @@ var
   J: Integer;
   UnitModel: TDocUnit;
   Symbol: TDocSymbol;
-  Anchor: string;
+  K: Integer;
   ParentSymbol: TDocSymbol;
+
+  procedure RegisterAnchor(ASymbol: TDocSymbol);
+  var
+    Anchor: string;
+  begin
+    Anchor := DocumentationSymbolAnchor(ASymbol);
+    if Anchors.IndexOf(Anchor) >= 0 then
+      AddDiagnostic(AProject, dsError, ASymbol, DiagnosticCodeDuplicateAnchor,
+        'duplicate generated symbol anchor: ' + Anchor)
+    else
+      Anchors.Add(Anchor);
+  end;
+
 begin
   Routes := TStringList.Create;
   Anchors := TStringList.Create;
@@ -257,12 +270,10 @@ begin
         Symbol := TDocSymbol(UnitModel.Symbols[J]);
         if not IsEffectivelyRenderable(UnitModel, Symbol) then
           Continue;
-        Anchor := DocumentationSymbolAnchor(Symbol);
-        if Anchors.IndexOf(Anchor) >= 0 then
-          AddDiagnostic(AProject, dsError, Symbol, DiagnosticCodeDuplicateAnchor,
-            'duplicate generated symbol anchor: ' + Anchor)
-        else
-          Anchors.Add(Anchor);
+        RegisterAnchor(Symbol);
+        if Assigned(Symbol.EnumValues) then
+          for K := 0 to Symbol.EnumValues.Count - 1 do
+            RegisterAnchor(TDocSymbol(Symbol.EnumValues[K]));
         if Symbol.ParentSymbolID <> '' then
         begin
           ParentSymbol := FindSymbolByID(UnitModel, Symbol.ParentSymbolID);
@@ -282,16 +293,22 @@ end;
 
 procedure ValidateProject(AProject: TDocProject);
 var
-  I: Integer;
-  J: Integer;
+  I, J, K: Integer;
+  Symbol: TDocSymbol;
   UnitModel: TDocUnit;
 begin
   for I := 0 to AProject.Units.Count - 1 do
   begin
     UnitModel := TDocUnit(AProject.Units[I]);
     for J := 0 to UnitModel.Symbols.Count - 1 do
-      ValidateDirectiveSemantics(AProject, UnitModel,
-        TDocSymbol(UnitModel.Symbols[J]));
+    begin
+      Symbol := TDocSymbol(UnitModel.Symbols[J]);
+      ValidateDirectiveSemantics(AProject, UnitModel, Symbol);
+      if Assigned(Symbol.EnumValues) then
+        for K := 0 to Symbol.EnumValues.Count - 1 do
+          ValidateDirectiveSemantics(AProject, UnitModel,
+            TDocSymbol(Symbol.EnumValues[K]));
+    end;
   end;
   ValidateGeneratedOutput(AProject);
 end;

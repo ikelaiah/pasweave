@@ -12,7 +12,12 @@ interface
 
 type
   { Selects the punctuation used in a generated greeting. }
-  TGreetingStyle = (gsFriendly, gsExcited);
+  TGreetingStyle = (
+    { End the greeting with one exclamation mark. }
+    gsFriendly,
+    (* End the greeting with two exclamation marks. *)
+    gsExcited
+  );
 
   { Creates greetings for callers. }
   TGreeter = class

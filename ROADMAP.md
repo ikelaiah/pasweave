@@ -1,6 +1,6 @@
 # PasWeave roadmap
 
-PasWeave is on `v0.9.2`. The parser-to-site
+PasWeave is on `v0.9.3`. The parser-to-site
 pipeline works; the path to `v1.0.0` is about making that pipeline understand
 real project builds, improving author feedback and navigation, scaling it
 safely, and then freezing the public contracts.
@@ -452,6 +452,14 @@ baseline and proposed maintainer pilot.
 Show linked signatures beside each type. Let readers search by the type they
 use and open the exact declaration, even across units. The [v0.9.2 plan](docs/plans/v0.9.2.md)
 compares PasDoc and FPDoc and sets out compiler-backed overload tests.
+
+## `v0.9.3` — Follow types and enum values
+
+Link parameter types, results and enum defaults directly in HTML. Keep
+Markdown code fences intact and put a compact list of destinations below
+each one. Preserve comments on enum values and make those values searchable.
+The [v0.9.3 plan](docs/plans/v0.9.3.md) compares PasDoc and FPDoc on the
+same declarations and defines the release checks.
 
 ## `v0.9.x` — Portability and ecosystem validation
 

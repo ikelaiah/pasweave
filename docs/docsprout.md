@@ -6,7 +6,7 @@ can put both in one searchable manual, with Pascal highlighting, copy
 buttons, rendered math and an optional offline ZIP. PasWeave's standalone
 HTML remains available separately with its symbol index and diagrams.
 
-**Tested with PasWeave 0.9.2 and DocSprout 1.22.0.** Pass
+**Tested with PasWeave 0.9.3 and DocSprout 1.22.0.** Pass
 `--markdown-target=docsprout` to generate links that match DocSprout's
 heading IDs. Repeated labels such as Parameters become bold text. Authored
 headings move under their symbols. Overloads and names that produce the same
@@ -131,6 +131,14 @@ each signature links directly to its documentation. These labels add no
 headings to the manual. Copy the generated link for the desired overload
 into your tutorial, adjusting the relative path from the tutorial page.
 Check the destination again after adding or removing overloads.
+
+## Follow a signature
+
+Find `NewtonStep` in `Scientific.Analysis`. The **Types** link under its
+Pascal fence opens `IRealFunction` in `Scientific.Core`. PasWeave lists
+each destination once, even when two parameters use it. Enum defaults
+lead to individual value headings under their type. Use the generated
+links for these headings because collisions can add a numeric suffix.
 
 ## Refresh after changing Pascal code
 

@@ -65,6 +65,10 @@ function RenderHTMLSymbolLink(AProject: TDocProject;
   ACurrentUnit: TDocUnit; const ATargetSymbolID,
   ADisplayName: string): UTF8String;
 
+{ Empty when a reference has no visible destination. }
+function SignatureURL(AUnit: TDocUnit; const ARef: TSignatureReference;
+  AHTML: Boolean; AHeadings: TDocSproutHeadings = nil): string;
+
 implementation
 
 uses
@@ -89,11 +93,32 @@ end;
 
 constructor TDocSproutHeadings.Create(AProject: TDocProject);
 var
-  I, J, N: Integer;
+  I, J, K: Integer;
   Symbols, Used: TStringList;
-  Symbol: TDocSymbol;
-  Heading: THeading;
-  Slug: string;
+  Owner: TDocSymbol;
+
+  procedure Reserve(Symbol: TDocSymbol);
+  var
+    Heading: THeading;
+    Slug: string;
+    N: Integer;
+  begin
+    Heading := THeading.Create;
+    FSymbols.AddObject(Symbol.ID, Heading);
+    Slug := NameSlug(Symbol.QualifiedName);
+    Heading.Title := '`' + Symbol.QualifiedName + '`';
+    Heading.Anchor := Slug;
+    N := 1;
+    while Used.IndexOf(Heading.Anchor) >= 0 do
+    begin
+      Inc(N);
+      Heading.Anchor := Slug + '-' + IntToStr(N);
+    end;
+    if N > 1 then
+      Heading.Title := Heading.Title + ' (' + IntToStr(N) + ')';
+    Used.Add(Heading.Anchor);
+  end;
+
 begin
   inherited Create;
   FSymbols := TOrdinalStringList.Create;
@@ -108,23 +133,15 @@ begin
       Used.Clear;
       Symbols := SortedSymbols(TDocUnit(AProject.Units[I]), AllKinds - [skUnit]);
       try
+        { Reserve existing headings before introducing value fragments. }
+        for J := 0 to Symbols.Count - 1 do
+          Reserve(TDocSymbol(Symbols.Objects[J]));
         for J := 0 to Symbols.Count - 1 do
         begin
-          Symbol := TDocSymbol(Symbols.Objects[J]);
-          Heading := THeading.Create;
-          FSymbols.AddObject(Symbol.ID, Heading);
-          Slug := NameSlug(Symbol.QualifiedName);
-          Heading.Title := '`' + Symbol.QualifiedName + '`';
-          Heading.Anchor := Slug;
-          N := 1;
-          while Used.IndexOf(Heading.Anchor) >= 0 do
-          begin
-            Inc(N);
-            Heading.Anchor := Slug + '-' + IntToStr(N);
-          end;
-          if N > 1 then
-            Heading.Title := Heading.Title + ' (' + IntToStr(N) + ')';
-          Used.Add(Heading.Anchor);
+          Owner := TDocSymbol(Symbols.Objects[J]);
+          if Assigned(Owner.EnumValues) then
+            for K := 0 to Owner.EnumValues.Count - 1 do
+              Reserve(TDocSymbol(Owner.EnumValues[K]));
         end;
       finally
         Symbols.Free;
@@ -154,6 +171,29 @@ begin
   if I < 0 then
     Exit('');
   Result := THeading(FSymbols.Objects[I]).Anchor;
+end;
+
+function SignatureURL(AUnit: TDocUnit; const ARef: TSignatureReference;
+  AHTML: Boolean; AHeadings: TDocSproutHeadings): string;
+var
+  Extension: string;
+begin
+  Result := '';
+  if not Assigned(ARef.Target) or not Assigned(ARef.TargetUnit) or
+    not IsEffectivelyRenderable(ARef.TargetUnit, ARef.Target) then
+    Exit;
+  if Assigned(AHeadings) then
+    Result := AHeadings.Anchor(ARef.Target)
+  else
+    Result := DocumentationSymbolAnchor(ARef.Target);
+  if Result = '' then
+    Exit;
+  Result := '#' + Result;
+  if ARef.TargetUnit <> AUnit then
+  begin
+    if AHTML then Extension := '.html' else Extension := '.md';
+    Result := SafeFileNameBase(ARef.TargetUnit.Name) + Extension + Result;
+  end;
 end;
 
 function MarkdownCode(const AText: string): UTF8String;

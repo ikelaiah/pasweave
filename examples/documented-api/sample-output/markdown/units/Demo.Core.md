@@ -18,7 +18,7 @@ None.
 <a id="symbol-demo-core-tgreeter-fb605899cec8779b"></a>
 ### `Demo.Core.TGreeter`
 
-**Kind:** `class`; **Visibility:** `public`; **Source:** [`Demo.Core.pas:18:11`](https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Core.pas#L18)
+**Kind:** `class`; **Visibility:** `public`; **Source:** [`Demo.Core.pas:23:11`](https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Core.pas#L23)
 
 ```pascal
 TGreeter = class
@@ -41,12 +41,24 @@ TGreetingStyle = (gsFriendly,gsExcited)
 
 Selects the punctuation used in a generated greeting.
 
+**Values**
+
+<a id="symbol-demo-core-tgreetingstyle-gsfriendly-1eac79ffb65b89ab"></a>
+**`gsFriendly`**
+
+End the greeting with one exclamation mark.
+
+<a id="symbol-demo-core-tgreetingstyle-gsexcited-d442f5aac92c40fa"></a>
+**`gsExcited`**
+
+End the greeting with two exclamation marks.
+
 ## Routines
 
 <a id="symbol-demo-core-add-ce92e6099fa0d067"></a>
 ### `Demo.Core.Add`
 
-**Kind:** `routine`; **Visibility:** `public`; **Source:** [`Demo.Core.pas:40:13`](https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Core.pas#L40)
+**Kind:** `routine`; **Visibility:** `public`; **Source:** [`Demo.Core.pas:45:13`](https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Core.pas#L45)
 
 ```pascal
 function Add(const A: Integer; const B: Integer): Integer
@@ -72,7 +84,7 @@ The sum of `A` and `B`.
 <a id="symbol-demo-core-tgreeter-greetingfor-26da7ea6d7daae6a"></a>
 ### `Demo.Core.TGreeter.GreetingFor`
 
-**Kind:** `method`; **Visibility:** `public`; **Source:** [`Demo.Core.pas:27:25`](https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Core.pas#L27)
+**Kind:** `method`; **Visibility:** `public`; **Source:** [`Demo.Core.pas:32:25`](https://github.com/ikelaiah/pasweave/blob/main/examples/documented-api/Demo.Core.pas#L32)
 
 **Parent:** [`Demo.Core.TGreeter`](#symbol-demo-core-tgreeter-fb605899cec8779b)
 
@@ -82,6 +94,8 @@ function GreetingFor(
   AStyle: TGreetingStyle = gsFriendly
 ): string
 ```
+
+**Types** [`TGreetingStyle`](#symbol-demo-core-tgreetingstyle-10cc0ecc6a6635c8) · **Default** [`gsFriendly`](#symbol-demo-core-tgreetingstyle-gsfriendly-1eac79ffb65b89ab)
 
 Builds a greeting for one person.
 

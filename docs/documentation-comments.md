@@ -21,6 +21,28 @@ function Count: Integer;
 function NormalPDF(const X: Double): Double;
 ```
 
+## Document enum values
+
+Place a standalone block immediately above a value. See the
+[greeting example](../examples/documented-api/Demo.Core.pas).
+
+```pascal
+TTheme = (
+  { Follow the operating system. }
+  thSystem,
+  (* Use a light background. *)
+  thLight,
+  { Use a dark background. }
+  thDark
+);
+```
+
+Values keep their declaration order and any explicit assignments.
+Only the first value on a line can pick up a preceding comment. A blank
+line breaks the association. Use the same comment settings as for the
+rest of the unit. A missing value note leaves the name visible without
+a warning. Values belong to the enum and do not increase coverage totals.
+
 ## Review an existing library
 
 ```text

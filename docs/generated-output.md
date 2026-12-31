@@ -83,6 +83,15 @@ Some overloaded methods keep historical routine IDs for stable bookmarks.
 The member lists reuse the original symbols, so inherited appearances do
 not increase declaration counts or coverage.
 
+Enums contain `enumValues` in source order. Each nested constant has its
+own ID, source, declaration, documentation and `parentSymbolId`. Values
+are absent from the top-level symbol list. Routine and method declarations
+with resolved references include `signatureReferences`. Each entry gives
+`text`, its one-based UTF-8 byte `position` within `declaration`,
+`isDefault` and `targetSymbolId`. Resolve these IDs against both unit
+symbols and nested values. The JSON model includes private declarations.
+The renderers filter destinations using the active visibility policy.
+
 Class and interface symbols expose a `typeRelationships` array. Each entry
 records:
 

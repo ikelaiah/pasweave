@@ -3,7 +3,7 @@ param(
   [string]$Fpc = 'fpc',
   [string]$FpcRes = 'fpcres',
   [string]$Windres = 'windres',
-  [string]$ExpectedVersion = '0.9.2'
+  [string]$ExpectedVersion = '0.9.3'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -161,6 +161,11 @@ try {
   }
   if (-not $smokeCoreUnit.Contains('href="#symbol-scientific-core-tvector2-x-')) {
     throw 'standalone smoke test did not link to the X field of TVector2'
+  }
+  $smokeAnalysisUnit = [IO.File]::ReadAllText(
+    (Join-Path $smokeOutput 'html\units\Scientific.Analysis.html'))
+  if (-not $smokeAnalysisUnit.Contains('const F: <a href="Scientific.Core.html#symbol-scientific-core-irealfunction-')) {
+    throw 'standalone smoke test did not link the interface parameter across units'
   }
   if (-not $smokeCoreUnit.Contains('data-math-display')) {
     throw 'standalone smoke test did not render mathematical documentation'

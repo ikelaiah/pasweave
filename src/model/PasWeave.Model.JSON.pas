@@ -120,6 +120,10 @@ begin
 end;
 
 function SymbolToJSON(ASymbol: TDocSymbol): TJSONObject;
+var
+  I: Integer;
+  Values, References: TJSONArray;
+  Ref: TJSONObject;
 begin
   Result := TJSONObject.Create;
   Result.Add('id', ASymbol.ID);
@@ -128,6 +132,30 @@ begin
   Result.Add('kind', SymbolKindName(ASymbol.Kind));
   Result.Add('visibility', SymbolVisibilityName(ASymbol.Visibility));
   Result.Add('declaration', ASymbol.DeclarationText);
+  if Assigned(ASymbol.EnumValues) then
+  begin
+    Values := TJSONArray.Create;
+    Result.Add('enumValues', Values);
+    for I := 0 to ASymbol.EnumValues.Count - 1 do
+      Values.Add(SymbolToJSON(TDocSymbol(ASymbol.EnumValues[I])));
+  end;
+  References := nil;
+  for I := 0 to High(ASymbol.SignatureReferences) do
+    with ASymbol.SignatureReferences[I] do
+      if Assigned(Target) then
+      begin
+        if References = nil then
+        begin
+          References := TJSONArray.Create;
+          Result.Add('signatureReferences', References);
+        end;
+        Ref := TJSONObject.Create;
+        References.Add(Ref);
+        Ref.Add('position', Position);
+        Ref.Add('text', Text);
+        Ref.Add('isDefault', IsDefault);
+        Ref.Add('targetSymbolId', Target.ID);
+      end;
   Result.Add('sourceFilename', ASymbol.SourceFilename);
   Result.Add('sourceLine', ASymbol.SourceLine);
   Result.Add('sourceColumn', ASymbol.SourceColumn);
