@@ -7,6 +7,27 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
+This stable release consolidates RC1 through RC3. The first build after
+upgrading refreshes the cache. Version 1 configurations remain supported.
+
+### Added
+
+- Publish JSON schemas for configuration, API models, diagnostics and
+  manifests alongside upgrade instructions and PasDoc and FPDoc guides.
+- Report extra pages before the build outcome and summarize missing
+  parameter documentation before individual suggestions.
+- Highlight matching parameter types in overload searches and clear
+  filters while keeping the search query.
+
+### Fixed
+
+- Validate the manifest inventory and file checksums before cache reuse,
+  including embedded Windows assets. Preserve edited obsolete pages.
+- Reserve temporary files exclusively and reject linked output paths.
+- Reject trailing data after a configuration object.
+
 ## [0.10.0-rc.3] - 2026-12-31
 
 ### Fixed
@@ -770,7 +791,8 @@ pipeline and a portable Windows release.
 - Verified the portable executable in isolation, including all 67 extracted
   third-party assets byte-for-byte.
 
-[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.10.0-rc.3...HEAD
+[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/ikelaiah/pasweave/compare/v0.9.6...v0.10.0
 [0.10.0-rc.3]: https://github.com/ikelaiah/pasweave/compare/v0.10.0-rc.2...v0.10.0-rc.3
 [0.10.0-rc.2]: https://github.com/ikelaiah/pasweave/compare/v0.10.0-rc.1...v0.10.0-rc.2
 [0.10.0-rc.1]: https://github.com/ikelaiah/pasweave/compare/v0.9.6...v0.10.0-rc.1
