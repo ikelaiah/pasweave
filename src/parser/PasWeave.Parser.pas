@@ -103,6 +103,8 @@ function BuildProjectFromFiles(const ASourceRoot, AProjectName: string;
   ACommentStyles: TDocumentationCommentStyles;
   ACompilerOptions: TCompilerOptions): TDocProject;
 
+function DefaultProjectName(const ASourcePath: string): string;
+
 implementation
 
 uses

@@ -180,6 +180,64 @@ def check_example(browser, root):
     page.close()
 
 
+def check_author_report(browser, work, offline):
+    repo = Path(__file__).resolve().parents[1]
+    source = work / "src"
+    source.mkdir()
+    probe = source / "ScaleProbe.pas"
+    original = (repo / "tests/fixtures/feedback/ScaleProbe.pas").read_text(encoding="utf-8")
+    probe.write_text(original, encoding="utf-8")
+    members = (repo / "tests/fixtures/members/MemberProbe.pas").read_text(encoding="utf-8")
+    members = members.replace("@param Value Value to write.", "", 1).replace(
+        "procedure Secret;", "procedure Secret(Hidden: Integer);")
+    (source / "MemberProbe.pas").write_text(members, encoding="utf-8")
+    command = [repo / "build/bin/pasweave", "build", source, "--output"]
+    subprocess.run([*command, work / "base"], check=True, stdout=subprocess.DEVNULL)
+    probe.write_text(original.replace("Factor: Integer", "Factor, Offset: Integer"), encoding="utf-8")
+    out = work / "out"
+    subprocess.run([*command, out, "--author-report", "--baseline", work / "base/diagnostics.json",
+                    "--repository-url=https://github.com/example/repo",
+                    "--source-link-template=blob/main/{path}#L{line}"],
+                   check=True, stdout=subprocess.DEVNULL)
+    handler = partial(Handler, directory=str(out))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_port}/author-report.html"
+        for width, js in [(320, True), (1280, True), (390, False)]:
+            page = browser.new_page(viewport={"width": width, "height": 844}, has_touch=True,
+                                    java_script_enabled=js, offline=offline,
+                                    color_scheme="dark" if width == 320 else "light")
+            page.goto((out / "author-report.html").as_uri() if offline else url)
+            expect(page.locator(".priority pre")).to_have_text("@param Offset <describe Offset>")
+            expect(page.locator(".priority .location a")).to_have_attribute(
+                "href", "https://github.com/example/repo/blob/main/ScaleProbe.pas#L10")
+            field = page.get_by_role("searchbox")
+            if js:
+                field.fill("unmatched")
+                expect(page.locator("details:visible")).to_have_count(0)
+                expect(page.locator("#matches")).to_contain_text("Clear the filter")
+                field.fill("MEMber")
+                expect(page.locator("details:visible")).to_have_count(1)
+                field.fill("")
+            else:
+                expect(field).to_have_count(0)
+            row = page.locator("summary").first
+            if width == 320:
+                row.tap()
+            else:
+                row.press("Enter")
+            expect(page.locator("details[open]")).to_have_count(1)
+            expect(page.locator("h3").filter(has_text="Secret")).to_have_count(1)
+            expect(page.locator("h3 a").filter(has_text="Secret")).to_have_count(0)
+            if width == 1280:
+                page.evaluate("document.body.style.zoom = '200%'")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.get_by_role("link", name="MemberProbe.TWriter.Put").click()
+            expect(page.locator(":target")).to_contain_text("Integer")
+            page.close()
+        server.shutdown()
+
+
 def check_members(browser, work):
     repo = Path(__file__).resolve().parents[1]
     source = work / "src"
@@ -296,6 +354,9 @@ def main(directory, offline):
                 check_topics(page, directory.resolve().as_uri() + "/")
                 page.close()
                 print("Offline search from disk passed", flush=True)
+            with TemporaryDirectory() as work:
+                check_author_report(browser, Path(work), offline)
+            print("Author report filtering, touch, keyboard and script-free links passed", flush=True)
             with TemporaryDirectory() as work:
                 check_members(browser, Path(work))
             print("Inherited search, overloads and 100-member navigation passed", flush=True)

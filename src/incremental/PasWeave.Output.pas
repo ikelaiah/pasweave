@@ -20,6 +20,7 @@ const
   ManifestSchemaVersion = 1;
   { Manifest filename written at the output root. }
   ManifestFilename = 'manifest.json';
+  AuthorReportFilename = 'author-report.html';
 
 type
   { One generated file recorded in the manifest. }
@@ -579,6 +580,8 @@ begin
       AOldManifest.Entries[I].Path);
     if (FullPath = '') or not FileExists(FullPath) then
       Continue;
+    if SameText(AOldManifest.Entries[I].Path, AuthorReportFilename) and
+      (SHA256HexFile(FullPath) <> AOldManifest.Entries[I].SHA256) then Continue;
     DeleteFile(FullPath);
   end;
 end;

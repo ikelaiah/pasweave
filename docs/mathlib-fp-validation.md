@@ -4,6 +4,15 @@ PasWeave's first substantial external test is
 [`ikelaiah/mathlib-fp`](https://github.com/ikelaiah/mathlib-fp), as planned in
 the project brief.
 
+## v0.9.5 author feedback
+
+With FPC 3.2.2 on Linux the pinned b5aea1c tree retained all 2,846
+warnings, 579 described API symbols out of 2,657 and zero errors. With
+`--author-report` the terminal printed 23 lines including three groups
+and a count of 1,203 remaining groups. The cached summary matched the
+clean one after removing the cache marker. Comparing the same sources
+against that snapshot reported 2,846 existing warnings and zero new ones.
+
 ## v0.9.3 signature navigation
 
 On Linux with FPC 3.2.2, a clean build of the same 50-unit
@@ -11,7 +20,7 @@ On Linux with FPC 3.2.2, a clean build of the same 50-unit
 took 8.3 seconds in one cloud run and wrote 18,496,647 bytes including
 offline assets. The 2,978 symbols included 2,657 public API declarations.
 The model also retained 228 nested enum values. The build reported the
-same 2,846 parameter warnings and zero errors.
+same 2,846 authoring warnings and zero errors.
 
 Checking generated links against target IDs found exactly one destination
 for each of 1,864 signature links in HTML and 1,352 links below declarations

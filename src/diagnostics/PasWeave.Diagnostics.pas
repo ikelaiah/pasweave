@@ -5,9 +5,15 @@ unit PasWeave.Diagnostics;
 interface
 
 type
+  TWarningChange = (wcNone, wcNew, wcExisting, wcUncertain);
+  TWarningComparison = record
+    Active: Boolean;
+    NewCount, Existing, Resolved, Uncertain, Unverified: Integer;
+  end;
   TDiagnosticSeverity = (dsWarning, dsError);
 
 const
+  ChangeNames: array[TWarningChange] of string = ('', 'new', 'existing', 'uncertain');
   DiagnosticCodeGeneric = 'PW000';
 
 type
@@ -20,6 +26,10 @@ type
     SourceColumn: Integer;
     MessageText: string;
     Details: string;
+    { Authoring metadata is captured before renderer filtering. }
+    SymbolID, QualifiedName, SymbolKind, Signature, Subject, CommentStyle: string;
+    OwnerCount, SubjectOrder: Integer;
+    Change: TWarningChange;
     constructor Create(ASeverity: TDiagnosticSeverity;
       const ASourceFilename: string; ASourceLine, ASourceColumn: Integer;
       const AMessageText: string; const ADetails: string = '';

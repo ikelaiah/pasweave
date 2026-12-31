@@ -179,6 +179,8 @@ type
     ConfigurationSource: string;
     { Normalized effective configuration text used for the build fingerprint. }
     ConfigurationText: string;
+    DiagnosticContext: string;
+    Comparison: TWarningComparison;
     { Owned `TDocUnit` objects in discovery order. }
     Units: TObjectList;
     { Owned warnings (`TDiagnostic`). }

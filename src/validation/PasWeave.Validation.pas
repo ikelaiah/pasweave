@@ -40,12 +40,25 @@ uses
   Classes, SysUtils;
 
 procedure AddDiagnostic(AProject: TDocProject; ASeverity: TDiagnosticSeverity;
-  ASymbol: TDocSymbol; const ACode, AMessage: string);
+  ASymbol: TDocSymbol; const ACode, AMessage: string;
+  const ASubject: string = ''; AOrder: Integer = 0);
 var
   Diagnostic: TDiagnostic;
 begin
   Diagnostic := TDiagnostic.Create(ASeverity, ASymbol.SourceFilename,
     ASymbol.SourceLine, ASymbol.SourceColumn, AMessage, '', ACode);
+  Diagnostic.SymbolID := ASymbol.ID;
+  Diagnostic.QualifiedName := ASymbol.QualifiedName;
+  Diagnostic.SymbolKind := SymbolKindName(ASymbol.Kind);
+  Diagnostic.Signature := ASymbol.DeclarationText;
+  Diagnostic.Subject := ASubject;
+  Diagnostic.SubjectOrder := AOrder;
+  if Pos('///', TrimLeft(ASymbol.RawDocumentation)) = 1 then
+    Diagnostic.CommentStyle := 'slash'
+  else if Pos('(*', TrimLeft(ASymbol.RawDocumentation)) = 1 then
+    Diagnostic.CommentStyle := 'paren'
+  else if Pos('{', TrimLeft(ASymbol.RawDocumentation)) = 1 then
+    Diagnostic.CommentStyle := 'brace';
   if ASeverity = dsError then
     AProject.Errors.Add(Diagnostic)
   else
@@ -162,7 +175,8 @@ end;
 procedure ValidateDirectiveSemantics(AProject: TDocProject;
   AUnit: TDocUnit; ASymbol: TDocSymbol);
 var
-  I: Integer;
+  I, J, Start, OwnerCount: Integer;
+  Other: TDocSymbol;
   Directive: TDocDirective;
   TargetSymbol: TDocSymbol;
   TargetUnit: TDocUnit;
@@ -170,16 +184,17 @@ var
   ParameterDirectiveCount: Integer;
   ReturnDirectiveCount: Integer;
 begin
+  Start := AProject.Warnings.Count;
   for I := 0 to ASymbol.ParameterNames.Count - 1 do
   begin
     ParameterName := ASymbol.ParameterNames[I];
     ParameterDirectiveCount := CountParameterDirectives(ASymbol, ParameterName);
     if ParameterDirectiveCount = 0 then
       AddDiagnostic(AProject, dsWarning, ASymbol, DiagnosticCodeMissingParameter,
-        'missing @param documentation for parameter ' + ParameterName)
+        'missing @param documentation for parameter ' + ParameterName, ParameterName, I)
     else if ParameterDirectiveCount > 1 then
       AddDiagnostic(AProject, dsWarning, ASymbol, DiagnosticCodeDuplicateParameter,
-        'duplicate @param documentation for parameter ' + ParameterName);
+        'duplicate @param documentation for parameter ' + ParameterName, ParameterName, I);
   end;
 
   for I := 0 to ASymbol.Directives.Count - 1 do
@@ -188,7 +203,7 @@ begin
     if SameText(Directive.Name, 'param') and
       not HasParameter(ASymbol, Directive.Subject) then
       AddDiagnostic(AProject, dsWarning, ASymbol, DiagnosticCodeUnknownParameter,
-        '@param does not match a parsed parameter: ' + Directive.Subject);
+        '@param does not match a parsed parameter: ' + Directive.Subject, Directive.Subject, I);
   end;
 
   ReturnDirectiveCount := CountDirectives(ASymbol, 'returns');
@@ -213,8 +228,21 @@ begin
       Directive.TargetSymbolID := TargetSymbol.ID
     else
       AddDiagnostic(AProject, dsWarning, ASymbol, DiagnosticCodeUnresolvedSee,
-        'unresolved project-local @see target: ' + Directive.Subject);
+        'unresolved project-local @see target: ' + Directive.Subject, Directive.Subject, I);
   end;
+
+  { Include warning-free overloads when deciding whether a changed
+    signature can be matched by name. Nested enum values are unique. }
+  if Start = AProject.Warnings.Count then Exit;
+  OwnerCount := 1;
+  for J := 0 to AUnit.Symbols.Count - 1 do
+  begin
+    Other := TDocSymbol(AUnit.Symbols[J]);
+    if (Other <> ASymbol) and (Other.Kind = ASymbol.Kind) and
+      SameText(Other.QualifiedName, ASymbol.QualifiedName) then Inc(OwnerCount);
+  end;
+  for J := Start to AProject.Warnings.Count - 1 do
+    TDiagnostic(AProject.Warnings[J]).OwnerCount := OwnerCount;
 end;
 
 procedure ValidateGeneratedOutput(AProject: TDocProject);

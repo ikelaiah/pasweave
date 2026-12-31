@@ -569,6 +569,141 @@ begin
     (Pos('expected github or docsprout', StdErr) > 0));
 end;
 
+procedure CheckAuthorFeedback;
+const
+  Root = 'build/cli-test/feedback';
+  Source = Root + '/src/ScaleProbe.pas';
+  Base = Root + '/base/diagnostics.json';
+  Output = Root + '/current';
+  Report = Output + '/author-report.html';
+  Diagnostics = Output + '/diagnostics.json';
+  Brace = 'tests/fixtures/validation/brace/FeedbackBrace.pas';
+var
+  StdOut, StdErr, Original, Added, Modified, Snapshot, Page: string;
+  Code, I: Integer;
+
+  procedure SaveBase(const Content: string);
+  begin
+    WriteTextFile(Source, Content);
+    Code := RunCli(['build', Source, '--output', Root + '/base'], StdOut, StdErr);
+    Expect('generate a baseline ' + StdErr, Code = 0);
+  end;
+
+  procedure Compare(const Counts: string; ExpectedExit: Integer; Cached: Boolean = False);
+  begin
+    Code := RunCli(['build', Source, '--output', Output, '--baseline=' + Base,
+      '--fail-on=new-warning', '--author-report'], StdOut, StdErr);
+    Expect('compare warnings ' + Counts + ' ' + StdErr + StdOut,
+      (Code = ExpectedExit) and (Pos(Counts, StdOut) > 0) and
+      ((Pos('[up-to-date]', StdOut) > 0) = Cached));
+  end;
+
+begin
+  Original := string(ReadUTF8File('tests/fixtures/feedback/ScaleProbe.pas'));
+  Added := StringReplace(Original, 'Factor: Integer', 'Factor, Offset: Integer', [rfReplaceAll]);
+  SaveBase(Original);
+  Snapshot := string(ReadUTF8File(Base));
+  WriteTextFile(Source, #10 + Original);
+  Compare('0 new, 1 existing, 0 resolved', 0);
+  WriteTextFile(Source, Added);
+  Compare('1 new, 1 existing, 0 resolved', 1);
+  Compare('1 new, 1 existing, 0 resolved', 1, True);
+  Expect('show only the new parameter edit and identify the previous warning',
+    (Pos('NEW PW401', StdOut) > 0) and (Pos('@param Offset <describe Offset>', StdOut) > 0) and
+    (Pos('Already flagged: Factor', StdOut) > 0) and (Pos('@param Factor', StdOut) = 0));
+  Page := string(ReadUTF8File(Report));
+  Expect('keep comparison details separate from published pages',
+    (Pos('Offset &lt;describe Offset&gt;</code></pre>', Page) > 0) and
+    (Pos('0 missing descriptions, 2 warnings, 1 new', Page) > 0) and
+    (Pos('author-report', string(ReadUTF8File(Output + '/html/index.html'))) = 0) and
+    (Pos('author-report', string(ReadUTF8File(Output + '/markdown/index.md'))) = 0) and
+    (string(ReadUTF8File(Source)) = Added) and (string(ReadUTF8File(Base)) = Snapshot));
+  WriteTextFile(Diagnostics, '{}');
+  Compare('1 new, 1 existing, 0 resolved', 1);
+  WriteTextFile(Base, string(ReadUTF8File(Diagnostics)));
+  Compare('0 new, 2 existing, 0 resolved', 0);
+  WriteTextFile(Base, Snapshot);
+  Code := RunCli(['build', Source, '--output', Output, '--baseline', Base], StdOut, StdErr);
+  Expect('advisory comparisons remove the previous owned report when disabled',
+    (Code = 0) and (Pos('1 new, 1 existing', StdOut) > 0) and not FileExists(Report));
+  WriteTextFile(Source, StringReplace(Added, '*)', '  @param Offset Shift.' + #10 + '*)', []));
+  Compare('0 new, 1 existing, 0 resolved', 0);
+  WriteTextFile(Source, StringReplace(Original, '@param Value', '@param Factor', []));
+  Compare('1 new, 0 existing, 1 resolved', 1);
+  WriteTextFile(Report, 'local notes');
+  Code := RunCli(['build', Source, '--output', Output, '--fail-on=warning'], StdOut, StdErr);
+  Expect('strict policy still applies and cleanup preserves edited reports',
+    (Code = 1) and (string(ReadUTF8File(Report)) = 'local notes'));
+
+  Code := RunCli(['build', Source, '--output', Output, '--fail-on=new-warning'], StdOut, StdErr);
+  Expect('new-warning requires a baseline', Code = 2);
+  Code := RunCli(['build', Source, '--output', Output, '--baseline', Diagnostics], StdOut, StdErr);
+  Expect('protect baselines inside output', Code = 2);
+  Code := RunCli(['build', Source, '--output', Output, '--baseline', Base,
+    '--doc-comments=all'], StdOut, StdErr);
+  Expect('reject incompatible settings', Code = 2);
+  WriteTextFile(Base, '{"schemaVersion":1,"diagnostics":[]}');
+  Code := RunCli(['build', Source, '--output', Output, '--baseline', Base], StdOut, StdErr);
+  Expect('reject pre-comparison diagnostics with recovery advice',
+    (Code = 2) and (Pos('Regenerate', StdErr) > 0));
+  WriteTextFile(Base, '{');
+  Code := RunCli(['build', Source, '--output', Output, '--baseline', Base], StdOut, StdErr);
+  Expect('reject malformed snapshots', Code = 2);
+  WriteTextFile(Base, Snapshot + 'trailing garbage');
+  Code := RunCli(['build', Source, '--output', Output, '--baseline', Base], StdOut, StdErr);
+  Expect('reject trailing bytes after the diagnostics object', Code = 2);
+  WriteTextFile(Base, Snapshot);
+  Code := RunCli(['build', PartialFixture, '--output', Root + '/partial',
+    '--project-name=ScaleProbe', '--author-report', '--baseline', Base], StdOut, StdErr);
+  Expect('partial results never resolve omitted findings ' + StdOut + StdErr,
+    (Code = 1) and (Pos('0 resolved, 1 unverified', StdOut) > 0) and
+    (Pos('Incomplete results. Omitted sources: InvalidUnit.pas',
+      string(ReadUTF8File(Root + '/partial/author-report.html'))) > 0));
+
+  WriteTextFile(Source, StringReplace(Original, '*)', '  @param Factor Multiplier.' + #10 + '*)', []));
+  Code := RunCli(['build', Source, '--output', Root + '/clean', '--author-report',
+    '--min-documentation-coverage=100', '--baseline', Base], StdOut, StdErr);
+  Page := string(ReadUTF8File(Root + '/clean/author-report.html'));
+  Expect('clean report and separate coverage denominators', (Code = 0) and
+    (Pos('0 new, 0 existing, 1 resolved', StdOut) > 0) and
+    (Pos('1 of 1 indexed API symbol', Page) > 0) and
+    (Pos('CI coverage including units: 2 of 2', Page) > 0) and
+    (Pos('No warnings or missing API descriptions.', Page) > 0));
+  Modified := StringReplace(Original, 'implementation',
+    'function Scale: Integer; overload;' + #10 + 'implementation', []);
+  SaveBase(Modified);
+  WriteTextFile(Source, StringReplace(Modified, 'Factor: Integer', 'Factor: Double', [rfReplaceAll]));
+  Compare('0 new, 0 existing, 0 resolved, 1 uncertain, 1 unverified', 1);
+  Expect('include warning-free overloads in ambiguity checks', Pos('UNCERTAIN PW401', StdOut) > 0);
+  Modified := StringReplace(Original, '*)', '  @see Absent' + #10 + '*)', []);
+  SaveBase(Modified);
+  WriteTextFile(Source, StringReplace(Modified, '@see Absent', '@see absent' + #10 +
+    '  @see ABSENT', []));
+  Compare('1 new, 2 existing, 0 resolved', 1);
+
+  Code := RunCli(['build', Brace, '--output', Root + '/brace'], StdOut, StdErr);
+  Expect('limit default output to three groups without changing totals',
+    (Code = 0) and (Pos('[ok]', StdOut) = 0) and (Pos('3 more warning groups', StdOut) > 0)
+    and (Pos('6 warnings', StdOut) > 0) and (Pos('Add inside the existing comment', StdOut) > 0));
+  Code := RunCli(['build', Brace, '--output', Root + '/brace', '--verbose'], StdOut, StdErr);
+  Expect('full cached details', (Code = 0) and (Pos('[up-to-date]', StdOut) > 0) and
+    (Pos('MissingTarget', StdOut) > 0) and (Pos('Extra', StdOut) > 0));
+  for I := 401 to 406 do
+    Expect('retain code PW' + IntToStr(I), Pos('[warning PW' + IntToStr(I) + ']', StdOut) > 0);
+  WriteTextFile(Source, 'unit ScaleProbe; interface procedure Run(Value: Integer); implementation end.');
+  Code := RunCli(['build', Source, '--output', Root + '/bare', '--author-report',
+    '--project-name=<img src=x onerror=alert(1)>'], StdOut, StdErr);
+  Page := string(ReadUTF8File(Root + '/bare/author-report.html'));
+  Expect('escape hostile text and give bare declarations a brace block by default',
+    (Code = 0) and (Pos('<img', Page) = 0) and (Pos('&lt;img', Page) > 0) and
+    (Pos('<pre><code>{', Page) > 0) and (Pos('///', Page) = 0));
+  Code := RunCli(['build', Source, '--output', Root + '/bare', '--doc-comments=paren'], StdOut, StdErr);
+  Expect('suggest a complete paren block', (Code = 0) and (Pos('(*', StdOut) > 0) and
+    (Pos('@param Value', StdOut) > 0) and (Pos('*)', StdOut) > 0));
+  Code := RunCli(['build', Source, '--output', Root + '/bare', '--doc-comments=slash'], StdOut, StdErr);
+  Expect('slash suggestions require opt-in', (Code = 0) and (Pos('/// @param Value', StdOut) > 0));
+end;
+
 procedure CheckSourceLinkValidation;
 var
   StdOut: string;
@@ -594,6 +729,7 @@ begin
   RunCase('project configuration', @CheckProjectConfiguration);
   RunCase('discovery hints', @CheckDiscoveryHints);
   RunCase('publishing', @CheckPublishing);
+  RunCase('author feedback and comparison', @CheckAuthorFeedback);
   RunCase('source link validation', @CheckSourceLinkValidation);
   DeleteTree('build/cli-test');
   if Failures > 0 then

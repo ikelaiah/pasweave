@@ -34,6 +34,8 @@ type
     ProjectNameExplicit: Boolean;
     BuildMode: string;
     Verbose: Boolean;
+    Baseline: string;
+    AuthorReport, FailOnNew: Boolean;
     FailureSeverity: TDiagnosticSeverity;
     HasMinimumCoverage: Boolean;
     MinimumCoverage: Integer;
@@ -369,9 +371,20 @@ begin
     end
     else if MatchValueOption(ParamStr(I), '--fail-on', I, OptionValue) then
     begin
-      if not TryParseDiagnosticSeverity(OptionValue, FailureSeverity) then
+      FailOnNew := SameText(OptionValue, 'new-warning');
+      if FailOnNew then
+        FailureSeverity := dsError
+      else if not TryParseDiagnosticSeverity(OptionValue, FailureSeverity) then
         raise EPasWeaveInputError.Create(
-          '--fail-on must be warning or error');
+          '--fail-on must be warning, new-warning or error');
+    end
+    else if ParamStr(I) = '--author-report' then
+      AuthorReport := True
+    else if MatchValueOption(ParamStr(I), '--baseline', I, OptionValue) then
+    begin
+      if Trim(OptionValue) = '' then
+        raise EPasWeaveInputError.Create('--baseline requires a diagnostics.json file');
+      Baseline := OptionValue;
     end
     else if ParamStr(I) = '--clean' then
       CleanBuild := True
@@ -434,6 +447,13 @@ begin
     end;
   end;
   ParseCommandLine;
+  if not HelpRequested then
+  begin
+    if FailOnNew and (Baseline = '') then
+      raise EPasWeaveInputError.Create('--fail-on=new-warning requires --baseline');
+    if (ParamStr(1) = 'inspect') and (AuthorReport or (Baseline <> '')) then
+      raise EPasWeaveInputError.Create('--baseline and --author-report require build');
+  end;
   Result := HelpRequested;
 end;
 

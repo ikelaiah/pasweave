@@ -1,14 +1,13 @@
 # PasWeave roadmap
 
-PasWeave `v0.9.4` lets readers search for “quarter turn” and open the
-Pascal example that calculates it. The next milestone helps maintainers
-identify documentation issues introduced by a change.
+PasWeave `v0.9.5` helps maintainers find new documentation warnings
+and see the next edit in their own comment style. The next milestone
+focuses on real Free Pascal and Lazarus projects.
 
 ## Proposed releases
 
 | Release | What a user should be able to do |
 |---|---|
-| v0.9.5 | See which documentation warnings a change introduced and how to fix them. |
 | v0.9.6 | Check whether a real FPC or Lazarus project is supported before adopting PasWeave. |
 | v0.10.0 | Try a release candidate and verify an upgrade against documented contracts. |
 | v1.0.0 | Publish reproducible offline HTML and Markdown with stable links and a supported upgrade path. |
@@ -482,14 +481,22 @@ identifier lookups still win and both Markdown outputs reach the same text.
 
 ## `v0.9.5` — Make the next documentation fix obvious
 
-A recursive build of PasWeave's own `src` at v0.9.3 produced 217 missing
-`@param` warnings across 126 declaration locations in 21 files. A maintainer
-adding one parameter should be able to spot the new warning immediately.
+A recursive build of PasWeave's own `src` at v0.9.4 produced 223 missing
+`@param` warnings across 131 declaration locations in 23 files. The
+[v0.9.5 plan](docs/plans/v0.9.5.md) compares the same missing parameter
+in PasDoc, FPDoc and PasWeave and defines the release checks.
 
-- Group repeated warnings by code and declaration. Show the location,
-  affected names and a short correction in ordinary Pascal block syntax.
-  Keep every error visible, with full warning detail available in verbose
-  output and [diagnostics.json](docs/authoring-feedback.md).
+With `--author-report` the same build now prints 21 lines. A repeat
+build against that snapshot counted 223 existing warnings and zero new
+ones. See the [author guide](docs/authoring-feedback.md) for commands.
+
+- Group repeated warnings by code and declaration. Show every error,
+  then up to three warning groups with locations, affected names and
+  practical edits. Keep full details in verbose output and
+  [diagnostics.json](docs/authoring-feedback.md), including on cache hits.
+- Offer an optional local HTML report outside the publishable documentation.
+  Link to affected declarations and distinguish missing descriptions
+  from directive warnings and CI coverage.
 - Offer an opt-in comparison against a saved compatible build. Match
   warnings by declaration, code and subject. Record these fields at
   validation time so file offsets and message wording can change. Match
