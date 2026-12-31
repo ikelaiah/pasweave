@@ -172,6 +172,7 @@ begin
     'unsupported configuration version');
   ExpectRejected('non-object-root.json', '[1, 2]',
     'root must be a JSON object');
+  ExpectRejected('trailing-json.json', '{"version":1} {}', 'not valid JSON');
   ExpectRejected('invalid-json.json', '{not json',
     'not valid JSON');
   ExpectRejected('absolute-path.json', '{"version": 1, "source": "/etc"}',

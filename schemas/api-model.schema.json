@@ -1,0 +1,375 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PasWeave api-model v1",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "sourceRoot": {
+      "type": "string"
+    },
+    "repositoryUrl": {
+      "type": "string"
+    },
+    "sourceLinkTemplate": {
+      "type": "string"
+    },
+    "projectMark": {
+      "type": "string"
+    },
+    "themeAccent": {
+      "type": "string"
+    },
+    "themeAccentAlt": {
+      "type": "string"
+    },
+    "themeFont": {
+      "type": "string"
+    },
+    "configurationSource": {
+      "type": "string"
+    },
+    "configuration": {
+      "type": "string"
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sourceFilename": {
+            "type": "string"
+          },
+          "interfaceDependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "symbols": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/symbol"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "sourceFilename",
+          "interfaceDependencies",
+          "symbols"
+        ]
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/diagnostic"
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/diagnostic"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "name",
+    "sourceRoot",
+    "repositoryUrl",
+    "sourceLinkTemplate",
+    "projectMark",
+    "themeAccent",
+    "themeAccentAlt",
+    "themeFont",
+    "configurationSource",
+    "configuration",
+    "units",
+    "warnings",
+    "errors"
+  ],
+  "$defs": {
+    "symbol": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "qualifiedName": {
+          "type": "string"
+        },
+        "declaration": {
+          "type": "string"
+        },
+        "sourceFilename": {
+          "type": "string"
+        },
+        "rawDocumentation": {
+          "type": "string"
+        },
+        "markdownDocumentation": {
+          "type": "string"
+        },
+        "parentSymbolId": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "unit",
+            "class",
+            "interface",
+            "record",
+            "enumeration",
+            "type-alias",
+            "routine",
+            "method",
+            "constructor",
+            "destructor",
+            "property",
+            "field",
+            "constant",
+            "variable"
+          ]
+        },
+        "visibility": {
+          "enum": [
+            "default",
+            "private",
+            "protected",
+            "public",
+            "published",
+            "automated",
+            "strict-private",
+            "strict-protected"
+          ]
+        },
+        "sourceLine": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sourceColumn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hasReturnValue": {
+          "type": "boolean"
+        },
+        "parameterNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "relatedSymbolIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "directives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "targetSymbolId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "subject",
+              "text",
+              "targetSymbolId"
+            ]
+          }
+        },
+        "typeRelationships": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "inherits",
+                  "implements"
+                ]
+              },
+              "targetName": {
+                "type": "string"
+              },
+              "displayName": {
+                "type": "string"
+              },
+              "targetSymbolId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "targetName",
+              "displayName",
+              "targetSymbolId"
+            ]
+          }
+        },
+        "enumValues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/symbol"
+          }
+        },
+        "signatureReferences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "position": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "text": {
+                "type": "string"
+              },
+              "isDefault": {
+                "type": "boolean"
+              },
+              "targetSymbolId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "position",
+              "text",
+              "isDefault",
+              "targetSymbolId"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "qualifiedName",
+        "declaration",
+        "sourceFilename",
+        "rawDocumentation",
+        "markdownDocumentation",
+        "parentSymbolId",
+        "kind",
+        "visibility",
+        "sourceLine",
+        "sourceColumn",
+        "hasReturnValue",
+        "parameterNames",
+        "relatedSymbolIds",
+        "directives",
+        "typeRelationships"
+      ]
+    },
+    "diagnostic": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "warning",
+            "error"
+          ]
+        },
+        "sourceFilename": {
+          "type": "string"
+        },
+        "sourceLine": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sourceColumn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "string"
+        },
+        "symbolId": {
+          "type": "string"
+        },
+        "qualifiedName": {
+          "type": "string"
+        },
+        "symbolKind": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "commentStyle": {
+          "type": "string"
+        },
+        "ownerCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "subjectOrder": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "change": {
+          "enum": [
+            "new",
+            "existing",
+            "uncertain"
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "sourceFilename",
+        "sourceLine",
+        "sourceColumn",
+        "message",
+        "details"
+      ],
+      "dependentRequired": {
+        "symbolId": [
+          "qualifiedName",
+          "symbolKind",
+          "signature",
+          "subject",
+          "commentStyle",
+          "ownerCount",
+          "subjectOrder"
+        ]
+      }
+    }
+  }
+}

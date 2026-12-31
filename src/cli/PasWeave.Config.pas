@@ -98,7 +98,7 @@ function VisibilityPolicyName(APolicy: TRenderVisibilityPolicy): string;
 implementation
 
 uses
-  FPJSON, JSONParser, PasWeave.Compiler, PasWeave.FS, PasWeave.Parser;
+  FPJSON, JSONParser, JSONScanner, PasWeave.Compiler, PasWeave.FS, PasWeave.Parser;
 
 type
   TJSONKind = (jkObject, jkString, jkBoolean, jkInteger, jkArray);
@@ -482,6 +482,7 @@ end;
 function LoadProjectConfig(const AFilename: string): TProjectConfig;
 var
   Root: TJSONData;
+  Parser: TJSONParser;
   RootObject: TJSONObject;
   Section: TJSONData;
   Version: Integer;
@@ -491,7 +492,12 @@ begin
     raise EProjectConfigError.CreateFmt(
       'configuration file does not exist: %s', [AFilename]);
   try
-    Root := GetJSON(ReadFileToString(AFilename));
+    Parser := TJSONParser.Create(ReadFileToString(AFilename), [joUTF8, joStrict]);
+    try
+      Root := Parser.Parse;
+    finally
+      Parser.Free;
+    end;
   except
     on E: Exception do
       raise EProjectConfigError.CreateFmt(

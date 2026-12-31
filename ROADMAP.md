@@ -2,7 +2,8 @@
 
 PasWeave `v0.9.6` brings one-command builds to the
 [tested BGRABitmap package](docs/compatibility.md). The next milestone
-focuses on release candidates and stable public contracts.
+starts with the [v0.10 upgrade rehearsal](docs/upgrading.md) and
+[public contracts](docs/contracts.md).
 
 ## Proposed releases
 

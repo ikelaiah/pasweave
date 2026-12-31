@@ -237,15 +237,23 @@ begin
     OldManifest.InputFingerprint := 'old';
     SetLength(OldManifest.Entries, 2);
     OldManifest.Entries[0].Path := 'markdown/units/Keep.md';
-    OldManifest.Entries[0].SHA256 := StringOfChar('0', 64);
+    OldManifest.Entries[0].SHA256 := SHA256HexString('keep');
     OldManifest.Entries[0].Size := 4;
     OldManifest.Entries[1].Path := 'markdown/units/Remove.md';
-    OldManifest.Entries[1].SHA256 := StringOfChar('0', 64);
+    OldManifest.Entries[1].SHA256 := SHA256HexString('remove');
     OldManifest.Entries[1].Size := 6;
+    Check(ManifestOutputsPresent(OldManifest, StaleDirectory), 'fresh outputs match');
+    WriteTextFile(StaleDirectory + '/markdown/units/Remove.md', 'edited');
+    Check(not ManifestOutputsPresent(OldManifest, StaleDirectory),
+      'same-size edits should invalidate cache');
     NewPaths := TStringList.Create;
     try
       NewPaths.Sorted := True;
       NewPaths.Add('markdown/units/Keep.md');
+      RemoveStaleOutputs(StaleDirectory, OldManifest, NewPaths);
+      Check(FileExists(StaleDirectory + '/markdown/units/Remove.md'),
+        'stale cleanup should preserve edited pages');
+      WriteTextFile(StaleDirectory + '/markdown/units/Remove.md', 'remove');
       RemoveStaleOutputs(StaleDirectory, OldManifest, NewPaths);
     finally
       NewPaths.Free;

@@ -23,7 +23,7 @@ output:
 - a SHA-256 of the vendored KaTeX and Mermaid assets.
 
 If a `manifest.json` from a previous build records the same fingerprint and
-every listed output file still exists with the recorded size, PasWeave skips
+every listed output file still exists with the recorded size and SHA-256, PasWeave skips
 parsing and rendering entirely. Content is hashed, so touching a file without
 changing its bytes does not cause a rebuild, while any byte change does.
 
@@ -62,8 +62,10 @@ and assets listed in the prior manifest but absent from the new one. It never
 sweeps an output directory by extension or wildcard, so files the user placed
 there — such as a Pages `CNAME` or `.nojekyll` — are preserved.
 
-When you disable `--author-report`, PasWeave removes the old report only
-if its contents still match the checksum in the previous manifest.
+PasWeave removes a stale output only when its checksum matches the previous
+manifest. This includes a disabled author report. Edited stale files remain
+on disk and leave the manifest. Review them before publishing. A rebuild
+still replaces files at active output paths.
 
 ## Interrupted builds and recovery
 
@@ -74,8 +76,8 @@ mixed old/new site marked as successful. On the next run:
 
 - if inputs changed, PasWeave rebuilds and reconciles stale outputs against the
   old manifest;
-- if inputs are unchanged, the existence-and-size check against the manifest
-  detects the missing or truncated files and rebuilds instead of skipping.
+- if inputs are unchanged, the manifest check detects missing, truncated
+  or modified files and rebuilds instead of skipping.
 
 A manifest that is unreadable, malformed, or uses an unknown schema version is
 treated as recoverable state: PasWeave reports a warning and performs a full

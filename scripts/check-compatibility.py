@@ -101,10 +101,19 @@ def fixture(root):
 
 def check_project(root, source, expected, unit, symbol, count, *flags):
     args = ["build", source, *flags]
-    summary = run(root, *args)
+    out = root / "build/docs"
+
+    def snapshot():
+        return {p.relative_to(out): sha256(p.read_bytes()).digest()
+                for p in out.rglob("*") if p.is_file()}
+
+    summary = run(root, *args, "--clean")
+    clean = snapshot()
     print(*[line for line in summary.splitlines() if line.startswith(("Generated ", "Units "))], sep="\n")
     assert "[up-to-date]" in run(root, *args)
-    out = root / "build/docs"
+    assert snapshot() == clean, "cache hit changed generated files"
+    run(root, *args, "--clean")
+    assert snapshot() == clean, "repeated clean build changed generated files"
     manifest = json.loads((out / "manifest.json").read_bytes())
     for vendor in ("katex", "mermaid"):
         assert (out / "html/assets" / vendor / "LICENSE").stat().st_size > 0
