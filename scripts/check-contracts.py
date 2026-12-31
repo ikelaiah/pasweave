@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from shutil import copyfile
 import subprocess
+import traceback
 from tempfile import TemporaryDirectory
 
 from jsonschema import Draft202012Validator
@@ -144,5 +145,11 @@ if __name__ == "__main__":
     parser.add_argument("binary", type=Path)
     options = parser.parse_args()
     with TemporaryDirectory() as directory:
-        rehearse(Path(directory), options.binary.resolve())
+        try:
+            rehearse(Path(directory), options.binary.resolve())
+        except Exception:
+            if os.getenv("GITHUB_ACTIONS"):
+                message = traceback.format_exc()[-3000:].encode("ascii", "backslashreplace").decode()
+                print("::error::" + message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
+            raise
     print("Version 1 schemas, bookmarks and warning migration passed")
