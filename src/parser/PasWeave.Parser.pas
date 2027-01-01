@@ -108,7 +108,8 @@ function DefaultProjectName(const ASourcePath: string): string;
 implementation
 
 uses
-  PasWeave.Diagnostics, PasWeave.FPCAdapter, PasWeave.FS, PasWeave.Validation,
+  PasWeave.Diagnostics, PasWeave.FPCAdapter, PasWeave.FPCAdapter.Symbols,
+  PasWeave.FS, PasWeave.Validation,
   PasWeave.Members, PasWeave.Signatures;
 
 
@@ -629,6 +630,15 @@ var
   DependencyUnitIndex: Integer;
   I: Integer;
   J: Integer;
+
+  { An error can point into an include. Keep its location separate from
+    the attempted unit that will be missing from the documentation. }
+  procedure OmitUnit(const Filename: string);
+  begin
+    if Result.FailedFiles <> '' then Result.FailedFiles := Result.FailedFiles + ', ';
+    Result.FailedFiles := Result.FailedFiles + RelativeSourceFilename(Filename, SourceRoot);
+  end;
+
 begin
   AAttemptedFileCount := 0;
   SourceRoot := ExpandFileName(ASourceRoot);
@@ -682,7 +692,10 @@ begin
           EffectiveCompilerOptions, UnitModel, Diagnostic) then
           Result.Units.Add(UnitModel)
         else if Assigned(Diagnostic) then
+        begin
+          OmitUnit(Files[I]);
           Result.Errors.Add(Diagnostic);
+        end;
       end;
 
       DependencyUnitIndex := 0;
@@ -715,6 +728,7 @@ begin
               Result.Units.Add(UnitModel)
             else
             begin
+              OmitUnit(DependencyFilename);
               Result.Errors.Add(TDiagnostic.Create(dsError,
                 UnitModel.SourceFilename, 1, 1,
                 'resolved unit name does not match dependency: expected ' +
@@ -725,17 +739,12 @@ begin
             end;
           end
           else if Assigned(Diagnostic) then
+          begin
+            OmitUnit(DependencyFilename);
             Result.Errors.Add(Diagnostic);
+          end;
         end;
         Inc(DependencyUnitIndex);
-      end;
-      { Capture input failures before validation adds project diagnostics. }
-      for I := 0 to Result.Errors.Count - 1 do
-      begin
-        if Result.FailedFiles <> '' then
-          Result.FailedFiles := Result.FailedFiles + ', ';
-        Result.FailedFiles := Result.FailedFiles +
-          TDiagnostic(Result.Errors[I]).SourceFilename;
       end;
       ResolveTypeRelationships(Result);
       ResolveMembers(Result);

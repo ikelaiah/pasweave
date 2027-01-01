@@ -79,7 +79,7 @@ function EnsureOutputDirectory(const APath: string): Boolean;
 function ResolveOutputPath(const AOutputDirectory, ARelativePath: string): string;
 
 { Starts a fresh per-build ledger of generated files. }
-procedure BeginOutputLedger;
+procedure BeginOutputLedger(AReuse: Boolean = False);
 (*
   Writes `AData` atomically and records it in the ledger.
 
@@ -172,6 +172,7 @@ uses
 
 var
   GLedger: TStringList;
+  GReuse: Boolean;
 
 {$IFDEF MSWINDOWS}
 const
@@ -539,8 +540,24 @@ begin
   end;
 end;
 
-procedure BeginOutputLedger;
+{ A changed project may still produce identical pages. Verify the actual
+  bytes before keeping a file, even when the old manifest says it matches. }
+function SameOutput(const Path, Digest: string; Size: Int64): Boolean;
 begin
+  Result := False;
+  if not GReuse then Exit;
+  CheckOutputPath(Path);
+  if not FileExists(Path) then Exit;
+  try
+    Result := (FileSizeOf(Path) = Size) and (SHA256HexFile(Path) = Digest);
+  except
+    on EFOpenError do Exit;
+  end;
+end;
+
+procedure BeginOutputLedger(AReuse: Boolean);
+begin
+  GReuse := AReuse;
   if not Assigned(GLedger) then
     GLedger := TStringList.Create
   else
@@ -550,8 +567,9 @@ end;
 function WriteOutputFile(const AFilename: string;
   const AData: UTF8String): string;
 begin
-  WriteFileAtomic(AFilename, AData);
   Result := SHA256HexString(AData);
+  if not SameOutput(AFilename, Result, Length(AData)) then
+    WriteFileAtomic(AFilename, AData);
   if Assigned(GLedger) then
     GLedger.Add(NormalisePath(ExpandFileName(AFilename)) + #1 + Result + #1 +
       IntToStr(Length(AData)));
@@ -559,8 +577,9 @@ end;
 
 function WriteOutputCopy(const ASource, ADestination: string): string;
 begin
-  WriteFileAtomicCopy(ASource, ADestination);
   Result := SHA256HexFile(ASource);
+  if not SameOutput(ADestination, Result, FileSizeOf(ASource)) then
+    WriteFileAtomicCopy(ASource, ADestination);
   if Assigned(GLedger) then
     GLedger.Add(NormalisePath(ExpandFileName(ADestination)) + #1 + Result +
       #1 + IntToStr(FileSizeOf(ADestination)));

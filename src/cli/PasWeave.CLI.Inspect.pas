@@ -47,7 +47,7 @@ end;
 procedure ReportCommentCandidates(AProject: TDocProject;
   ASelected: TDocumentationCommentStyles; AVerbose: Boolean);
 var
-  I, J, ReviewCount: Integer;
+  I, J, ReviewCount, TrailingCount: Integer;
   Counts: array[TDocumentationCommentStyle] of Integer;
   UnitModel: TDocUnit;
   Symbol: TDocSymbol;
@@ -57,6 +57,7 @@ var
 begin
   FillChar(Counts, SizeOf(Counts), 0);
   ReviewCount := 0;
+  TrailingCount := 0;
   Found := [];
   WriteLn('Documentation candidates by declaration (including units)');
   WriteLn('Selected for build: ', DocumentationCommentStylesText(ASelected));
@@ -66,9 +67,15 @@ begin
     for J := 0 to UnitModel.Symbols.Count - 1 do
     begin
       Symbol := TDocSymbol(UnitModel.Symbols[J]);
-      if (Symbol.RawDocumentation = '') or
-        not IsEffectivelyRenderable(UnitModel, Symbol) then
-        Continue;
+      if not IsEffectivelyRenderable(UnitModel, Symbol) then Continue;
+      if Symbol.TrailingBlock then
+      begin
+        Inc(TrailingCount);
+        if AVerbose then
+          WriteLn('  ', Symbol.SourceFilename, ':', Symbol.SourceLine, '  ',
+            Symbol.QualifiedName, ' [possible trailing comment, excluded]');
+      end;
+      if Symbol.RawDocumentation = '' then Continue;
       Styles := CapturedCommentStyles(Symbol.RawDocumentation);
       Found := Found + Styles;
       for Style in Styles do
@@ -92,6 +99,12 @@ begin
   WriteLn('  paren: ', Counts[dcsParen]);
   WriteLn('  slash: ', Counts[dcsSlash]);
   WriteLn('Review flags: ', ReviewCount);
+  if TrailingCount > 0 then
+  begin
+    WriteLn('Possible trailing comments excluded: ', TrailingCount);
+    WriteLn('Move public descriptions to a standalone block above the declaration.');
+    if not AVerbose then WriteLn('Use --verbose for source locations.');
+  end;
   WriteLn('Build coverage counts API symbols only. Candidates include units.');
   if ReviewCount > 0 then
     WriteLn('Check flagged blocks for unrelated notes before publishing.');

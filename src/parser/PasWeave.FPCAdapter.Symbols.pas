@@ -11,7 +11,7 @@ unit PasWeave.FPCAdapter.Symbols;
 interface
 
 uses
-  Classes, PasTree, PasWeave.Comments, PasWeave.Model;
+  Classes, Contnrs, PasTree, PasWeave.Comments, PasWeave.Model;
 
 type
 
@@ -24,12 +24,12 @@ type
   TSourceTextCache = class
   private
     FFileNames: TStringList;
-    FSourceTexts: TStringList;
+    FSourceTexts: TObjectList;
   public
     constructor Create;
     destructor Destroy; override;
     procedure Add(const AFileName, ASourceText: string);
-    function TextFor(const AFileName: string): string;
+    function TextFor(const AFileName: string): TCommentSource;
   end;
 
 function RelativeSourceFilename(const AFileName, ASourceRoot: string): string;
@@ -42,7 +42,7 @@ function ConvertModule(AModule: TPasModule;
 implementation
 
 uses
-  SysUtils, Contnrs, PasWeave.FS;
+  SysUtils, PasWeave.FS;
 
 constructor TElementSourceInfo.Create(AColumn: Integer);
 begin
@@ -84,7 +84,7 @@ constructor TSourceTextCache.Create;
 begin
   inherited Create;
   FFileNames := TStringList.Create;
-  FSourceTexts := TStringList.Create;
+  FSourceTexts := TObjectList.Create(True);
   FFileNames.CaseSensitive := False;
 end;
 
@@ -105,13 +105,13 @@ begin
   if Index < 0 then
   begin
     FFileNames.Add(FileName);
-    FSourceTexts.Add(ASourceText);
+    FSourceTexts.Add(TCommentSource.Create(ASourceText));
   end
   else
-    FSourceTexts[Index] := ASourceText;
+    FSourceTexts[Index] := TCommentSource.Create(ASourceText);
 end;
 
-function TSourceTextCache.TextFor(const AFileName: string): string;
+function TSourceTextCache.TextFor(const AFileName: string): TCommentSource;
 var
   FileName: string;
   Index: Integer;
@@ -120,11 +120,10 @@ begin
   Index := FFileNames.IndexOf(FileName);
   if Index < 0 then
   begin
-    Result := ReadSourceText(FileName);
-    Add(FileName, Result);
-  end
-  else
-    Result := FSourceTexts[Index];
+    Add(FileName, ReadSourceText(FileName));
+    Index := FFileNames.Count - 1;
+  end;
+  Result := TCommentSource(FSourceTexts[Index]);
 end;
 
 function ElementColumn(AElement: TPasElement): Integer;
@@ -711,7 +710,7 @@ begin
         SameText(Value.SourceFilename, AOwner.SourceFilename)) and
       ((Previous = nil) or (Value.SourceLine <> Previous.SourceLine) or
         not SameText(Value.SourceFilename, Previous.SourceFilename)) then
-      ParseDocumentationComment(ASourceTexts.TextFor(Element.SourceFilename),
+      ASourceTexts.TextFor(Element.SourceFilename).Parse(
         Value.SourceLine, AStyles, Value.RawDocumentation,
         Value.MarkdownDocumentation, Value.Directives);
     Previous := Value;
@@ -730,7 +729,7 @@ var
   QualifiedName: string;
   DeclarationText: string;
   ElementSourceFile: string;
-  ElementSourceText: string;
+  ElementSourceText: TCommentSource;
   I: Integer;
   Members: TFPList;
 begin
@@ -780,9 +779,11 @@ begin
       AReadIncludeDocumentation then
     begin
       ElementSourceText := ASourceTexts.TextFor(ElementSourceFile);
-      ParseDocumentationComment(ElementSourceText, AElement.SourceLinenumber,
+      ElementSourceText.Parse(AElement.SourceLinenumber,
         ACommentStyles, Symbol.RawDocumentation,
         Symbol.MarkdownDocumentation, Symbol.Directives, @Symbol.ExcludedComment);
+      Symbol.TrailingBlock := (Symbol.RawDocumentation = '') and
+        ElementSourceText.HasTrailingBlock(Symbol.SourceLine);
     end;
     Symbol.ParentSymbolID := AParentSymbolID;
     Symbol.ID := StableSymbolID(Kind, QualifiedName, DeclarationText);

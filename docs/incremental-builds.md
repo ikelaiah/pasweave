@@ -113,7 +113,19 @@ Any change below invalidates the cached result and forces a rebuild:
 - deletion, truncation, or corruption of a previously generated output file;
 - a corrupted or schema-incompatible `manifest.json`.
 
+## Editing one unit
+
+When inputs change, PasWeave still parses and renders the project so that
+inherited members, links, diagnostics and search stay consistent. On a rebuild
+with a verified manifest, it compares generated files with the bytes on disk.
+Identical pages retain their timestamps. Missing or changed content is written
+atomically. Use `--clean` to force replacement.
+
 ## Time and peak-memory baselines
+
+See the [real-project measurements](performance.md). Verbose output separates
+discovery, cache verification, parsing and resolution, warnings, JSON, Markdown,
+HTML and cleanup. A cache hit skips the rendering stages.
 
 Run a build with `--verbose` to report elapsed wall-clock milliseconds and the
 peak FPC-heap usage observed during the build:
@@ -133,8 +145,7 @@ Baselines are reproducible measurements on the reference development host
 | `examples/documented-api` | clean | ~5.1 s | ~51 KB |
 | `examples/documented-api` | up to date | ~0.19 s | — |
 
-Peak heap reflects `GetFPCHeapStatus.CurrHeapUsed` sampled after parsing and
-after rendering; it is a lower bound that grows with corpus size. Record larger
+Peak heap reflects `GetFPCHeapStatus.CurrHeapUsed` sampled at build stage boundaries; it is a lower bound that grows with corpus size. Record larger
 corpora with the same command:
 
 ```text

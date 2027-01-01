@@ -7,6 +7,20 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.10.2] - 2027-01-01
+
+### Changed
+
+- Index source lines and symbol IDs, reuse unit search filters and format the
+  API model one unit at a time. Rebuilds preserve byte-identical pages.
+- Report build stage timings with `--verbose`. Inspection flags possible
+  trailing comments without publishing them.
+- Browse additional search matches in batches of 24 using touch or keyboard.
+
+### Fixed
+
+- Identify the omitted Pascal unit when a parse error points into an include.
+
 ## [0.10.1] - 2027-01-01
 
 ### Fixed
@@ -802,7 +816,8 @@ pipeline and a portable Windows release.
 - Verified the portable executable in isolation, including all 67 extracted
   third-party assets byte-for-byte.
 
-[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.10.2...HEAD
+[0.10.2]: https://github.com/ikelaiah/pasweave/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/ikelaiah/pasweave/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/ikelaiah/pasweave/compare/v0.9.6...v0.10.0
 [0.10.0-rc.3]: https://github.com/ikelaiah/pasweave/compare/v0.10.0-rc.2...v0.10.0-rc.3

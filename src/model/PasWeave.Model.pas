@@ -113,8 +113,9 @@ type
     SourceFilename: string;
     SourceLine: Integer;
     SourceColumn: Integer;
+    { Review flags. Excluded text is never added to the document. }
+    ExcludedComment, TrailingBlock: Boolean;
     { Original comment text including delimiters. }
-    ExcludedComment: Boolean;
     RawDocumentation: string;
     { Normalized documentation body with directives removed. }
     MarkdownDocumentation: string;
@@ -147,6 +148,8 @@ type
 
   { One parsed source unit. }
   TDocUnit = class
+  private
+    FSymbolIndex: TStringList;
   public
     Name: string;
     { Unit-relative source path. }
@@ -155,6 +158,7 @@ type
     InterfaceDependencies: TStringList;
     { Owned `TDocSymbol` objects in declaration order. }
     Symbols: TObjectList;
+    procedure IndexSymbols;
     constructor Create;
     destructor Destroy; override;
   end;
@@ -282,8 +286,28 @@ begin
   Symbols := TObjectList.Create(True);
 end;
 
+{ After parsing, IDs are stable. Preserve the first declaration for duplicate
+  IDs, matching the linear lookup used by callers constructing a unit. }
+procedure TDocUnit.IndexSymbols;
+var
+  I: Integer;
+  S: TDocSymbol;
+begin
+  FreeAndNil(FSymbolIndex);
+  FSymbolIndex := TStringList.Create;
+  FSymbolIndex.UseLocale := False;
+  FSymbolIndex.Sorted := True;
+  FSymbolIndex.Duplicates := dupIgnore;
+  for I := 0 to Symbols.Count - 1 do
+  begin
+    S := TDocSymbol(Symbols[I]);
+    FSymbolIndex.AddObject(S.ID, S);
+  end;
+end;
+
 destructor TDocUnit.Destroy;
 begin
+  FSymbolIndex.Free;
   Symbols.Free;
   InterfaceDependencies.Free;
   inherited Destroy;
@@ -323,6 +347,13 @@ var
   I: Integer;
 begin
   Result := nil;
+  if AID = '' then Exit;
+  if Assigned(AUnit.FSymbolIndex) then
+  begin
+    I := AUnit.FSymbolIndex.IndexOf(AID);
+    if I >= 0 then Result := TDocSymbol(AUnit.FSymbolIndex.Objects[I]);
+    Exit;
+  end;
   for I := 0 to AUnit.Symbols.Count - 1 do
     if SameText(TDocSymbol(AUnit.Symbols[I]).ID, AID) then
       Exit(TDocSymbol(AUnit.Symbols[I]));

@@ -68,6 +68,10 @@
   resetFilters.textContent = "Clear filters";
   resetFilters.hidden = true;
   status.after(resetFilters);
+  var more = document.createElement("button");
+  more.type = "button"; more.className = "search-more";
+  more.textContent = "Show more results"; more.hidden = true;
+  list.after(more);
   resetFilters.addEventListener("click", function () {
     filters.forEach(function (filter) { filter.value = ""; });
     update();
@@ -218,13 +222,15 @@
     var links = resultLinks();
     if (!links.length) return;
     var index = links.indexOf(current);
-    links[(index + offset + links.length) % links.length].focus();
+    if (offset === 1 && index === links.length - 1 && !more.hidden) more.focus();
+    else links[(index + offset + links.length) % links.length].focus();
   }
   function update() {
     var query = input.value.trim().toLowerCase();
     var count = activeFilters();
     filterCount.textContent = count ? " (" + count + ")" : "";
     resetFilters.hidden = !count; list.replaceChildren();
+    more.hidden = true; more.onclick = null; panel.scrollTop = 0;
     if (!query && !count) { closeSearch(); return; }
     var tokens = query.split(/\s+/).filter(Boolean);
     var matches = (count ? entries.filter(matchesFilters) : entries).map(function (item) {
@@ -233,8 +239,18 @@
     matches.sort(function (left, right) {
       return right.score - left.score || left.item.qualifiedName.localeCompare(right.item.qualifiedName);
     });
-    matches.slice(0, 24).forEach(function (match) { addResult(match, tokens); });
-    status.textContent = matches.length ? matches.length + (matches.length === 1 ? " result" : " results") + (matches.length > 24 ? "; first 24 shown" : "") : (count ? "No symbols match the current search and filters. Clear filters to broaden the search." : "No results. Try a shorter name or search by parameter type.");
+    var shown = 0;
+    function showBatch() {
+      var start = shown;
+      shown = Math.min(start + 24, matches.length);
+      for (var i = start; i < shown; i++) addResult(matches[i], tokens);
+      more.hidden = shown === matches.length;
+      status.textContent = matches.length + (matches.length === 1 ? " result" : " results") +
+        (more.hidden ? "" : ", " + shown + " shown");
+      if (start) list.children[start].querySelector("a").focus();
+    }
+    if (matches.length) { more.onclick = showBatch; showBatch(); }
+    else status.textContent = count ? "No symbols match the current search and filters. Clear filters to broaden the search." : "No results. Try a shorter name or search by parameter type.";
     panel.hidden = false;
     input.setAttribute("aria-expanded", "true");
   }
@@ -267,6 +283,9 @@
     else if (event.key === "Escape") { event.preventDefault(); input.focus(); closeSearch(); }
   });
   panel.addEventListener("keydown", function (event) {
+    if (event.target === more && event.key === "ArrowUp") {
+      event.preventDefault(); list.lastElementChild.querySelector("a").focus();
+    }
     if (event.key === "Escape" && !event.target.closest("[data-search-results]")) {
       event.preventDefault(); input.focus(); closeSearch();
     }
@@ -370,7 +389,8 @@
     var links = visibleUnitLinks();
     if (!links.length) return;
     var index = links.indexOf(current);
-    links[(index + offset + links.length) % links.length].focus();
+    if (offset === 1 && index === links.length - 1 && !more.hidden) more.focus();
+    else links[(index + offset + links.length) % links.length].focus();
   }
   function closeUnitSwitcher() {
     unitSwitcher.open = false;

@@ -199,67 +199,111 @@ begin
   Result.Add('symbols', SymbolsToJSON(AUnit.Symbols));
 end;
 
-function UnitsToJSON(AUnits: TList): TJSONArray;
+function DiagnosticToJSON(Diagnostic: TDiagnostic): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.Add('code', Diagnostic.Code);
+  Result.Add('severity', DiagnosticSeverityName(Diagnostic.Severity));
+  Result.Add('sourceFilename', Diagnostic.SourceFilename);
+  Result.Add('sourceLine', Diagnostic.SourceLine);
+  Result.Add('sourceColumn', Diagnostic.SourceColumn);
+  Result.Add('message', Diagnostic.MessageText);
+  Result.Add('details', Diagnostic.Details);
+  if Diagnostic.SymbolID <> '' then
+  begin
+    Result.Add('symbolId', Diagnostic.SymbolID);
+    Result.Add('qualifiedName', Diagnostic.QualifiedName);
+    Result.Add('symbolKind', Diagnostic.SymbolKind);
+    Result.Add('signature', Diagnostic.Signature);
+    Result.Add('subject', Diagnostic.Subject);
+    Result.Add('subjectOrder', Diagnostic.SubjectOrder);
+    Result.Add('commentStyle', Diagnostic.CommentStyle);
+    if Diagnostic.ExcludedComment then Result.Add('excludedComment', True);
+    Result.Add('ownerCount', Diagnostic.OwnerCount);
+  end;
+  if Diagnostic.Change <> wcNone then
+    Result.Add('change', ChangeNames[Diagnostic.Change]);
+end;
+
+{ Preserve FPJSON's two-space layout while holding only one unit or diagnostic
+  tree at a time. User strings are still quoted and escaped by FPJSON. }
+type
+  TModelWriter = class(TMemoryStream)
+    procedure Put(const S: UTF8String);
+    procedure Start(Header: TJSONObject);
+    procedure Items(const Name: string; List: TList; Units: Boolean);
+    function Finish: UTF8String;
+  end;
+
+procedure TModelWriter.Put(const S: UTF8String);
+begin
+  if S <> '' then WriteBuffer(S[1], Length(S));
+end;
+
+procedure TModelWriter.Start(Header: TJSONObject);
+var
+  S: UTF8String;
+begin
+  S := Header.FormatJSON([], 2);
+  { Remove the closing brace and its line break on either host. }
+  Delete(S, Length(S), 1);
+  Put(TrimRight(S));
+end;
+
+procedure TModelWriter.Items(const Name: string; List: TList; Units: Boolean);
 var
   Sorted: TStringList;
-  I: Integer;
+  Item: TJSONObject;
+  S: UTF8String;
+  I, J, First: Integer;
 begin
-  Result := TJSONArray.Create;
-  Sorted := SortedObjects(AUnits, 'unit');
+  Put(','#10'  "' + Name + '" : ['#10);
+  if Units then Sorted := SortedObjects(List, 'unit')
+  else Sorted := SortedObjects(List, 'diagnostic');
   try
     for I := 0 to Sorted.Count - 1 do
-      Result.Add(UnitToJSON(TDocUnit(Sorted.Objects[I])));
+    begin
+      if I > 0 then Put(','#10);
+      if Units then Item := UnitToJSON(TDocUnit(Sorted.Objects[I]))
+      else Item := DiagnosticToJSON(TDiagnostic(Sorted.Objects[I]));
+      try
+        S := Item.FormatJSON([], 2);
+      finally
+        Item.Free;
+      end;
+      First := 1;
+      Put('    ');
+      for J := 1 to Length(S) do
+        if S[J] = #10 then
+        begin
+          WriteBuffer(S[First], J - First + 1);
+          Put('    ');
+          First := J + 1;
+        end;
+      if First <= Length(S) then WriteBuffer(S[First], Length(S) - First + 1);
+    end;
+    if Sorted.Count > 0 then Put(#10);
+    Put('  ]');
   finally
     Sorted.Free;
   end;
 end;
 
-function DiagnosticListToJSON(ADiagnostics: TList): TJSONArray;
-var
-  Sorted: TStringList;
-  I: Integer;
-  Diagnostic: TDiagnostic;
-  Item: TJSONObject;
+function TModelWriter.Finish: UTF8String;
 begin
-  Result := TJSONArray.Create;
-  Sorted := SortedObjects(ADiagnostics, 'diagnostic');
-  try
-    for I := 0 to Sorted.Count - 1 do
-    begin
-      Diagnostic := TDiagnostic(Sorted.Objects[I]);
-      Item := TJSONObject.Create;
-      Item.Add('code', Diagnostic.Code);
-      Item.Add('severity', DiagnosticSeverityName(Diagnostic.Severity));
-      Item.Add('sourceFilename', Diagnostic.SourceFilename);
-      Item.Add('sourceLine', Diagnostic.SourceLine);
-      Item.Add('sourceColumn', Diagnostic.SourceColumn);
-      Item.Add('message', Diagnostic.MessageText);
-      Item.Add('details', Diagnostic.Details);
-      if Diagnostic.SymbolID <> '' then
-      begin
-        Item.Add('symbolId', Diagnostic.SymbolID);
-        Item.Add('qualifiedName', Diagnostic.QualifiedName);
-        Item.Add('symbolKind', Diagnostic.SymbolKind);
-        Item.Add('signature', Diagnostic.Signature);
-        Item.Add('subject', Diagnostic.Subject);
-        Item.Add('subjectOrder', Diagnostic.SubjectOrder);
-        Item.Add('commentStyle', Diagnostic.CommentStyle);
-        if Diagnostic.ExcludedComment then Item.Add('excludedComment', True);
-        Item.Add('ownerCount', Diagnostic.OwnerCount);
-      end;
-      if Diagnostic.Change <> wcNone then
-        Item.Add('change', ChangeNames[Diagnostic.Change]);
-      Result.Add(Item);
-    end;
-  finally
-    Sorted.Free;
-  end;
+  Put(#10'}'#10);
+  SetString(Result, PAnsiChar(Memory), Size);
+  {$IFDEF WINDOWS}
+  Result := UTF8String(StringReplace(string(Result), #13#10, #10, [rfReplaceAll]));
+  {$ENDIF}
 end;
 
 function ProjectToJSON(AProject: TDocProject): UTF8String;
 var
   Root: TJSONObject;
+  Writer: TModelWriter;
 begin
+  Writer := TModelWriter.Create;
   Root := TJSONObject.Create;
   try
     Root.Add('schemaVersion', 1);
@@ -273,15 +317,13 @@ begin
     Root.Add('themeFont', AProject.ThemeFont);
     Root.Add('configurationSource', AProject.ConfigurationSource);
     Root.Add('configuration', AProject.ConfigurationText);
-    Root.Add('units', UnitsToJSON(AProject.Units));
-    Root.Add('warnings', DiagnosticListToJSON(AProject.Warnings));
-    Root.Add('errors', DiagnosticListToJSON(AProject.Errors));
-    Result := Root.FormatJSON([], 2);
-    Result := UTF8String(StringReplace(string(Result), #13#10, #10,
-      [rfReplaceAll]));
-    if (Result = '') or (Result[Length(Result)] <> #10) then
-      Result := Result + #10;
+    Writer.Start(Root);
+    Writer.Items('units', AProject.Units, True);
+    Writer.Items('warnings', AProject.Warnings, False);
+    Writer.Items('errors', AProject.Errors, False);
+    Result := Writer.Finish;
   finally
+    Writer.Free;
     Root.Free;
   end;
 end;
@@ -291,8 +333,10 @@ var
   Root: TJSONObject;
   Comparison: TJSONObject;
   Diagnostics: TList;
+  Writer: TModelWriter;
   I: Integer;
 begin
+  Writer := TModelWriter.Create;
   Root := TJSONObject.Create;
   Diagnostics := TList.Create;
   try
@@ -314,14 +358,13 @@ begin
       Comparison.Add('resolved', AProject.Comparison.Resolved);
       Comparison.Add('unverified', AProject.Comparison.Unverified);
     end;
-    Root.Add('diagnostics', DiagnosticListToJSON(Diagnostics));
-    Root.Add('warningCount', AProject.Warnings.Count);
-    Root.Add('errorCount', AProject.Errors.Count);
-    Result := UTF8String(StringReplace(string(Root.FormatJSON([], 2)), #13#10,
-      #10, [rfReplaceAll]));
-    if (Result = '') or (Result[Length(Result)] <> #10) then
-      Result := Result + #10;
+    Writer.Start(Root);
+    Writer.Items('diagnostics', Diagnostics, False);
+    Writer.Put(','#10'  "warningCount" : ' + IntToStr(AProject.Warnings.Count));
+    Writer.Put(','#10'  "errorCount" : ' + IntToStr(AProject.Errors.Count));
+    Result := Writer.Finish;
   finally
+    Writer.Free;
     Diagnostics.Free;
     Root.Free;
   end;

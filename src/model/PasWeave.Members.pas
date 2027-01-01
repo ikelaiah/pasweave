@@ -37,6 +37,7 @@ var
   Symbol, Owner, Previous: TDocSymbol;
   Routines: TStringList;
 begin
+  AUnit.IndexSymbols;
   Routines := TStringList.Create;
   try
     Routines.Sorted := True;

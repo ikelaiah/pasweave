@@ -288,9 +288,10 @@ metadata and a single passage in combination. Exact identifiers and
 prefixes rank ahead of prose. Each declaration appears once. For example,
 `quarter turn` opens the Example section of `Scientific.Core.AngleBetween`.
 The name alone opens the declaration. Native unit, kind, visibility, and documentation selects
-compose with the query and can also be used without text. At most 24 results
-are shown at once; the polite live status reports the total and explicitly
-states when no symbols match.
+compose with the query and can also be used without text. The first 24 results appear immediately.
+Select **Show more results** for the next 24. From the last visible result,
+press Down and Enter to focus the first new match. A new query or filter
+starts again at the top. The live status reports the total and visible count.
 
 Entries can also carry a `signature` suffix and an `inheritedBy` list of
 qualified type names. Try `Put Boolean` or `TLogWriter.Put` with the

@@ -489,7 +489,7 @@ end;
 
 function PageStart(AProject: TDocProject; const ATitle, ARoot,
   ADescription: string; AIncludeDiagram: Boolean;
-  const ACurrentSection: string = ''): UTF8String;
+  const ACurrentSection: string = ''; const AFilters: UTF8String = ''): UTF8String;
 begin
   Result := '';
   AppendLine(Result, '<!doctype html>');
@@ -561,7 +561,8 @@ begin
     'data-search-panel hidden>');
   AppendLine(Result, '<details data-search-options><summary>Filters' +
     '<span data-filter-count></span></summary>');
-  RenderSearchFilters(Result, AProject);
+  if AFilters = '' then RenderSearchFilters(Result, AProject)
+  else Result := Result + AFilters;
   AppendLine(Result, '</details>');
   AppendLine(Result, '<p class="search-status" data-search-status ' +
     'role="status" aria-live="polite"></p><ul data-search-results></ul>');
@@ -1166,7 +1167,8 @@ begin
   AppendPageEnd(Result);
 end;
 
-function RenderHTMLUnit(AProject: TDocProject; AUnit: TDocUnit): UTF8String;
+function RenderUnitWithFilters(AProject: TDocProject; AUnit: TDocUnit;
+  const AFilters: UTF8String): UTF8String;
 var
   I: Integer;
   Dependency: string;
@@ -1174,7 +1176,7 @@ var
   ThisUnitSymbol: TDocSymbol;
 begin
   Result := PageStart(AProject, AUnit.Name + ' - ' + AProject.Name, '../',
-    'API documentation for unit ' + AUnit.Name, False);
+    'API documentation for unit ' + AUnit.Name, False, '', AFilters);
   AppendLine(Result, '<nav class="breadcrumb" aria-label="Breadcrumb">' +
     '<a href="../index.html">API index</a><span aria-hidden="true">/' +
     '</span><span>' + EscapeHTML(AUnit.Name) + '</span></nav>');
@@ -1227,6 +1229,11 @@ begin
   RenderSymbolGroup(Result, AProject, AUnit, 'Constants and variables',
     'values', ValueKinds);
   AppendPageEnd(Result);
+end;
+
+function RenderHTMLUnit(AProject: TDocProject; AUnit: TDocUnit): UTF8String;
+begin
+  Result := RenderUnitWithFilters(AProject, AUnit, '');
 end;
 
 function RenderHTMLSearchIndex(AProject: TDocProject): UTF8String;
@@ -1318,6 +1325,7 @@ procedure WriteHTMLDocumentation(AProject: TDocProject;
 var
   UnitsDirectory: string;
   AssetsDirectory: string;
+  Filters: UTF8String;
   Units: TStringList;
   I: Integer;
   UnitModel: TDocUnit;
@@ -1347,13 +1355,17 @@ begin
   WriteOutputFile(IncludeTrailingPathDelimiter(AssetsDirectory) +
     'search-index.js', RenderHTMLSearchIndex(AProject));
 
+  { These options depend on the entire project and are identical on every unit page. }
+  Filters := '';
+  RenderSearchFilters(Filters, AProject);
+
   Units := SortedUnits(AProject);
   try
     for I := 0 to Units.Count - 1 do
     begin
       UnitModel := TDocUnit(Units.Objects[I]);
       WriteOutputFile(IncludeTrailingPathDelimiter(UnitsDirectory) +
-        HTMLUnitFilename(UnitModel), RenderHTMLUnit(AProject, UnitModel));
+        HTMLUnitFilename(UnitModel), RenderUnitWithFilters(AProject, UnitModel, Filters));
     end;
   finally
     Units.Free;
