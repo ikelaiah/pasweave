@@ -27,6 +27,7 @@ type
     MessageText: string;
     Details: string;
     { Authoring metadata is captured before renderer filtering. }
+    ExcludedComment: Boolean;
     SymbolID, QualifiedName, SymbolKind, Signature, Subject, CommentStyle: string;
     OwnerCount, SubjectOrder: Integer;
     Change: TWarningChange;

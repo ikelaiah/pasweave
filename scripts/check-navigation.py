@@ -212,7 +212,7 @@ def check_author_report(browser, work, offline):
         for width, js in [(320, True), (1280, True), (390, False)]:
             page = browser.new_page(viewport={"width": width, "height": 844}, has_touch=True,
                                     java_script_enabled=js, offline=offline,
-                                    color_scheme="dark" if width == 320 else "light")
+                                    color_scheme="dark" if width in (320, 768) else "light")
             page.goto((out / "author-report.html").as_uri() if offline else url)
             expect(page.locator(".priority pre")).to_have_text("@param Offset <describe Offset>")
             expect(page.locator(".priority .location a")).to_have_attribute(
@@ -265,9 +265,9 @@ def check_members(browser, work):
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         root = f"http://127.0.0.1:{server.server_port}/"
-        for width in (320, 1366):
+        for width in (320, 375, 768, 1366):
             page = browser.new_page(viewport={"width": width, "height": 844},
-                                    color_scheme="dark" if width == 320 else "light")
+                                    color_scheme="dark" if width in (320, 768) else "light")
             page.goto(root)
             search = page.locator("[data-search-input]")
             results = page.locator(".search-result")
@@ -283,6 +283,9 @@ def check_members(browser, work):
             search.fill("TLogWriter.Put Boolean")
             expect(results).to_have_count(1)
             expect(results.locator("code mark")).to_have_text("Boolean")
+            expect(results.locator("strong bdi wbr").first).to_be_attached()
+            if width <= 600:
+                expect(results.locator("strong bdi")).to_have_css("display", "block")
             assert results.first.evaluate("el => el.scrollWidth <= el.clientWidth")
             search.fill("onerror")
             expect(results).to_have_count(1)
@@ -302,6 +305,8 @@ def check_members(browser, work):
             expect(results).to_contain_text("gsFriendly")
             expect(results).to_contain_text("Declared by Demo.Core.TGreeter")
             search.press("ArrowDown")
+            expect(results.first).to_be_focused()
+            expect(results.first).to_have_css("outline-style", "solid")
             page.keyboard.press("Enter")
             expect(page.locator("article:target h3")).to_have_text("Demo.Core.TGreeter.GreetingFor")
             expect(page.locator("article:target")).to_be_focused()

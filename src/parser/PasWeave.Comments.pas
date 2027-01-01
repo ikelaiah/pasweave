@@ -59,13 +59,14 @@ function CapturedCommentStyles(const ARaw: string): TDocumentationCommentStyles;
   @param AStyles Comment forms to consider.
   @param ARawDocumentation Receives the original comment text.
   @param AMarkdownDocumentation Receives the normalized documentation body.
+  @param AExcluded Optional flag for an adjacent, unselected standalone comment.
   @param ADirectives Receives owned `TDocDirective` objects parsed from the
     group; caller frees them with the list.
 *)
 procedure ParseDocumentationComment(const ASourceText: string;
   ADeclarationLine: Integer; AStyles: TDocumentationCommentStyles;
   out ARawDocumentation, AMarkdownDocumentation: string;
-  ADirectives: TObjectList);
+  ADirectives: TObjectList; AExcluded: PBoolean = nil);
 
 implementation
 
@@ -584,7 +585,7 @@ end;
 procedure ParseDocumentationComment(const ASourceText: string;
   ADeclarationLine: Integer; AStyles: TDocumentationCommentStyles;
   out ARawDocumentation, AMarkdownDocumentation: string;
-  ADirectives: TObjectList);
+  ADirectives: TObjectList; AExcluded: PBoolean);
 var
   Source: string;
   Position: Integer;
@@ -596,6 +597,7 @@ var
   StandaloneCount: Integer;
   Body: string;
 begin
+  if Assigned(AExcluded) then AExcluded^ := False;
   ARawDocumentation := '';
   AMarkdownDocumentation := '';
   ADirectives.Clear;
@@ -621,6 +623,19 @@ begin
       SkipWhitespaceBackward(Source, Position, NewlineCount);
       if (Position <= 0) or (NewlineCount > 1) then
         Break;
+    end;
+
+    { Report only a candidate directly above the declaration. Never copy
+      its body or attach its directives to the published symbol. }
+    if Assigned(AExcluded) and (Fragments.Count = 0) and
+      (AStyles <> AllDocumentationCommentStyles) and
+      TryCaptureComment(Source, Position, AllDocumentationCommentStyles - AStyles,
+        StartPosition, Fragment) then
+    try
+      AExcluded^ := CommentStartsSourceLine(Source, StartPosition) and
+        (Trim(FragmentBody(Fragment)) <> '');
+    finally
+      Fragment.Free;
     end;
 
     { Scanning backwards can reach a trailing comment on the previous field.

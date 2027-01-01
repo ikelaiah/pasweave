@@ -7,6 +7,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.10.1] - 2027-01-01
+
+### Fixed
+
+- Show inspection guidance when the default build excludes adjacent slash
+  comments on partially documented APIs, including on cache hits.
+- Flag existing excluded comments in parameter advice and the local author
+  report before suggesting new documentation.
+- Keep method names separate from their qualified context on phones and
+  show keyboard focus within the search panel.
+
 ## [0.10.0] - 2026-12-31
 
 This stable release consolidates RC1 through RC3. The first build after
@@ -791,7 +802,8 @@ pipeline and a portable Windows release.
 - Verified the portable executable in isolation, including all 67 extracted
   third-party assets byte-for-byte.
 
-[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/ikelaiah/pasweave/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/ikelaiah/pasweave/compare/v0.9.6...v0.10.0
 [0.10.0-rc.3]: https://github.com/ikelaiah/pasweave/compare/v0.10.0-rc.2...v0.10.0-rc.3
 [0.10.0-rc.2]: https://github.com/ikelaiah/pasweave/compare/v0.10.0-rc.1...v0.10.0-rc.2

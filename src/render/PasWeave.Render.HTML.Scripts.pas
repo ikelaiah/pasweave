@@ -202,7 +202,16 @@ begin
   AppendLine(Result, '    link.className = "search-result";');
   AppendLine(Result, '    link.href = root + (section ? item.url.split("#")[0] + "#" + section.anchor : item.url);');
   AppendLine(Result, '    var title = document.createElement("strong");');
-  AppendLine(Result, '    title.textContent = (section ? section.title + " · " : "") + (alias || item.qualifiedName);');
+  AppendLine(Result, '    var label = alias || item.qualifiedName;');
+  AppendLine(Result, '    if (section) title.append(section.title + " · ");');
+  AppendLine(Result, '    var parts = label.split(".");');
+  AppendLine(Result, '    var name = parts.pop();');
+  AppendLine(Result, '    if (parts.length) {');
+  AppendLine(Result, '      var scope = document.createElement("bdi");');
+  AppendLine(Result, '      parts.forEach(function (part) { scope.append(part + ".", document.createElement("wbr")); });');
+  AppendLine(Result, '      title.append(scope);');
+  AppendLine(Result, '    }');
+  AppendLine(Result, '    title.append(name);');
   AppendLine(Result, '    if (item.signature && !section) {');
   AppendLine(Result, '      var suffix = document.createElement("code");');
   AppendLine(Result, '      var lower = item.signature.toLowerCase();');

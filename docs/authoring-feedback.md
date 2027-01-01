@@ -1,5 +1,23 @@
 # Authoring feedback and reference integrity
 
+## Review excluded comments
+
+Run `pasweave inspect MyPackage.lpk --verbose` to see file names, line
+numbers and comment styles. Check the source before enabling more styles.
+For example, a library may use `///` for private notes alongside public
+`{ ... }` and `(* ... *)` blocks.
+
+The default build counts visible, indexed API declarations with a nonempty
+`///` comment immediately above them. A blank line or compiler directive
+breaks the association. The count is a prompt to review the source, not a
+prediction of coverage. A comment may contain only a parameter tag.
+Explicit style selections suppress this automatic count. Inspection also
+includes units, so its totals can differ.
+
+If all three styles belong in your site, run
+`pasweave build MyPackage.lpk --doc-comments=all`. If you prefer the defaults,
+move only the public descriptions into standalone Pascal blocks.
+
 ## Find the next fix
 
 ```sh

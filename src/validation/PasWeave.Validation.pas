@@ -47,6 +47,7 @@ var
 begin
   Diagnostic := TDiagnostic.Create(ASeverity, ASymbol.SourceFilename,
     ASymbol.SourceLine, ASymbol.SourceColumn, AMessage, '', ACode);
+  Diagnostic.ExcludedComment := ASymbol.ExcludedComment;
   Diagnostic.SymbolID := ASymbol.ID;
   Diagnostic.QualifiedName := ASymbol.QualifiedName;
   Diagnostic.SymbolKind := SymbolKindName(ASymbol.Kind);

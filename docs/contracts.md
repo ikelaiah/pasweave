@@ -1,4 +1,4 @@
-# PasWeave v0.10.0 public contracts
+# PasWeave v0.10.x public contracts
 
 Use these rules when integrating PasWeave with a build, editor or documentation
 site. [Try an upgrade](upgrading.md) in a separate output directory first.
