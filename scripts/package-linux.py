@@ -21,6 +21,9 @@ if tag.startswith("refs/tags/v") and version != "PasWeave " + tag[len("refs/tags
     sys.exit(f"Version mismatch: {version} vs {tag}")
 
 files = {"pasweave": exe, "LICENSE": repo / "LICENSE", "README.md": repo / "README.md"}
+files["THIRD_PARTY_NOTICES.md"] = repo / "THIRD_PARTY_NOTICES.md"
+for path in (repo / "vendor/fcl-passrc").glob("COPYING*"):
+    files[path.relative_to(repo).as_posix()] = path
 for vendor in ["katex", "mermaid"]:
     for path in (repo / "assets" / vendor).rglob("*"):
         if path.is_symlink():

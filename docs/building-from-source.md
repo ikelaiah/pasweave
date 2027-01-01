@@ -8,10 +8,11 @@ download `pasweave.exe` from the
 ## Requirements
 
 - Free Pascal 3.2.2 or newer
-- the FPC `fcl-passrc` and `fcl-json` packages
+- the FPC FCL packages including `fcl-json`
 - a POSIX-compatible `make`, or the equivalent direct FPC commands below
 
-The parser adapter is tested specifically against FPC 3.2.2. See the
+Run the build from the checkout root. Keep `vendor/fcl-passrc` with the source.
+PasWeave compiles the pinned parser with FPC 3.2.2. See the
 [parser integration notes](parser-integration.md) for the exact APIs and known
 uncertainties.
 

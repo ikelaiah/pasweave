@@ -6,6 +6,9 @@ program pasweave;
 {$ENDIF}
 
 uses
+  PasTree in 'vendor/fcl-passrc/pastree.pp',
+  PScanner in 'vendor/fcl-passrc/pscanner.pp',
+  PParser in 'vendor/fcl-passrc/pparser.pp',
   PasWeave.CLI;
 
 begin

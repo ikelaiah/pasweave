@@ -1,10 +1,12 @@
 # Parser integration
 
-PasWeave's first adapter was developed against the installed Free Pascal
-3.2.2 `fcl-passrc` sources, not from remembered API names. The relevant
-sources are `packages/fcl-passrc/src/pparser.pp`,
-`packages/fcl-passrc/src/pastree.pp`, and the bundled
-`packages/fcl-passrc/examples/parsepp.pp`.
+PasWeave builds the CLI and tests with the same pinned
+[Free Pascal parser sources](../vendor/fcl-passrc). The explicit unit paths
+in both programs select `PasTree`, `PScanner` and `PParser` together.
+This supports the nested generic objects in LazUtils when building with
+FPC 3.2.2. See [third-party notices](../THIRD_PARTY_NOTICES.md) for the
+upstream revision and license. The adapter originally targeted 3.2.2.
+The version-specific observations below describe that original integration.
 
 The concrete integration is:
 

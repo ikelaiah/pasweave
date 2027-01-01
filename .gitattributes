@@ -1,2 +1,5 @@
 # Golden documentation output is compared byte-for-byte by the test suite.
 * text=auto eol=lf
+
+# Preserve the upstream parser and licenses byte-for-byte.
+vendor/fcl-passrc/** -text linguist-vendored
