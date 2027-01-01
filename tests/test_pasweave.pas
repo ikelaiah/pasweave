@@ -3,6 +3,9 @@ program test_pasweave;
 {$mode objfpc}{$H+}{$J+}
 
 uses
+  PasTree in 'vendor/fcl-passrc/pastree.pp',
+  PScanner in 'vendor/fcl-passrc/pscanner.pp',
+  PParser in 'vendor/fcl-passrc/pparser.pp',
   Classes, SysUtils, FPJSON, JSONParser,
   PasWeave.Comments, PasWeave.Compiler, PasWeave.Diagnostics, PasWeave.Model,
   PasWeave.Lazarus, PasWeave.Lazarus.Support, PasWeave.Model.JSON,
@@ -1075,7 +1078,7 @@ var
   StyleProject: TDocProject;
   TypeRelationship: TDocTypeRelationship;
 begin
-  Check(PasWeaveVersion = '0.20.0',
+  Check(PasWeaveVersion = '0.21.0',
     'the tested application version should be explicit');
   Check(TryParseDocumentationCommentStyles('slash, brace,paren',
     CommentStyles), 'combined documentation comment styles should parse');

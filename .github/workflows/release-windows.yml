@@ -181,6 +181,31 @@ jobs:
           path: build/compatibility/fpc
           persist-credentials: false
 
+      - name: Check out Lazarus package sources
+        uses: actions/checkout@v6
+        with:
+          repository: fpc/Lazarus
+          ref: f2564c6c1b9050ba3c016fc8554f1664cc951bf7
+          sparse-checkout: |
+            lcl
+            components/lazutils
+            components/freetype
+            components/synedit
+          path: build/compatibility/lazarus
+          persist-credentials: false
+
+      - name: Check out FCL database targets
+        uses: actions/checkout@v6
+        with:
+          repository: fpc/FPCSource
+          ref: 72eb1bc500bdb43881d8b7c37d99a61cf9a076ba
+          sparse-checkout: packages/fcl-db
+          path: build/compatibility/database
+          persist-credentials: false
+
+      - name: Verify package unit coverage against upstream manifests
+        run: python scripts/compare-generators.py --pasweave dist/pasweave.exe --lazarus build/compatibility/lazarus --database build/compatibility/database/packages/fcl-db --runs 1 --report build/coverage-report
+
       - name: Check out mathlib-fp sources
         uses: actions/checkout@v6
         with:
@@ -191,7 +216,7 @@ jobs:
           persist-credentials: false
 
       - name: Verify clean and cached builds for BGRABitmap, FCL JSON and mathlib-fp
-        run: python scripts/check-compatibility.py dist/pasweave.exe --bgra build/compatibility/bgra --fcl build/compatibility/fpc/packages/fcl-json/src --math build/compatibility/math
+        run: python scripts/check-compatibility.py dist/pasweave.exe --bgra build/compatibility/bgra --fcl build/compatibility/fpc/packages/fcl-json/src --math build/compatibility/math --lazarus build/compatibility/lazarus
 
       - name: Measure release candidate builds and check edit parity
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/')

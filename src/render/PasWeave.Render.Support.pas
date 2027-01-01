@@ -235,13 +235,37 @@ end;
 
 function EscapeHTML(const AText: string): UTF8String;
 var
+  I, Extra, Offset: SizeInt;
   Value: string;
+
+  procedure Entity(const S: string); inline;
+  begin
+    Move(S[1], Value[Offset], Length(S));
+    Inc(Offset, Length(S));
+  end;
+
 begin
-  Value := StringReplace(AText, '&', '&amp;', [rfReplaceAll]);
-  Value := StringReplace(Value, '<', '&lt;', [rfReplaceAll]);
-  Value := StringReplace(Value, '>', '&gt;', [rfReplaceAll]);
-  Value := StringReplace(Value, '"', '&quot;', [rfReplaceAll]);
-  Value := StringReplace(Value, '''', '&#39;', [rfReplaceAll]);
+  Extra := 0;
+  for I := 1 to Length(AText) do
+    case AText[I] of
+      '<', '>': Inc(Extra, 3);
+      '&', #39: Inc(Extra, 4);
+      '"': Inc(Extra, 5);
+    end;
+  if Extra = 0 then Exit(UTF8String(AText));
+  SetLength(Value, Length(AText) + Extra);
+  Offset := 1;
+  for I := 1 to Length(AText) do
+    case AText[I] of
+      '&': Entity('&amp;');
+      '<': Entity('&lt;');
+      '>': Entity('&gt;');
+      '"': Entity('&quot;');
+      #39: Entity('&#39;');
+    else
+      Value[Offset] := AText[I];
+      Inc(Offset);
+    end;
   Result := UTF8String(Value);
 end;
 

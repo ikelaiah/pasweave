@@ -370,6 +370,9 @@ begin
   WriteLn('Units  ', LazarusConfiguration.SourceFiles.Count, ' listed, ',
     ATotal - LazarusConfiguration.SourceFiles.Count, ' additional, ',
     LazarusConfiguration.Includes.Count, ' listed includes');
+  for I := 0 to LazarusConfiguration.FPMakePackages.Count - 1 do
+    WriteLn('External FPMake package  ', LazarusConfiguration.FPMakePackages[I],
+      '  References may remain unlinked.');
   if LazarusConfiguration.ExternalFCL then
     WriteLn('External package  FCL sources unavailable. FCL references may remain unlinked.');
   if Options.Verbose then

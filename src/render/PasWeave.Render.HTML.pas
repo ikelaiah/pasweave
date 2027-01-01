@@ -971,7 +971,7 @@ begin
   PresentLetters := TStringList.Create;
   Buffer := TPageBuffer.Create;
   try
-    Entries.Sorted := True;
+    PresentLetters.Sorted := True;
     Entries.CaseSensitive := True;
     Entries.Duplicates := dupAccept;
     PresentLetters.Duplicates := dupIgnore;
@@ -992,6 +992,9 @@ begin
       end;
     end;
 
+    { Sort once after collection. Inserting each symbol in order repeatedly
+      shifts the growing tail of the project-wide index. }
+    Entries.Sorted := True;
     AppendLine(Result, '<nav class="letter-bar" aria-label="Symbol index ' +
       'sections">');
     for Letter := 'A' to 'Z' do

@@ -40,6 +40,11 @@ pruned. The project/package directory is searched automatically, but those
 directory names are pruned there. A package referenced by an explicit
 `Filename` is accepted even when it is under a pruned directory.
 
+A dependency with `DependencyType="FPMake"` and no explicit filename is
+reported as external. PasWeave skips the Lazarus package lookup for that
+dependency. An explicit filename still has to exist. See the
+[LCLBase example](compatibility.md#build-the-lazarus-component-library).
+
 ## Imported values and precedence
 
 The effective compiler configuration follows this order, from strongest to

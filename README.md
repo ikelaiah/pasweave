@@ -6,7 +6,7 @@
 [![Free Pascal](https://img.shields.io/badge/Free%20Pascal-3.2.2%2B-14b8a6)](docs/parser-integration.md)
 [![Lazarus](https://img.shields.io/badge/Lazarus-.lpi%20%7C%20.lpk-7c3aed)](docs/lazarus-projects.md)
 [![Windows](https://img.shields.io/badge/platform-Windows%20x86--64-2563eb)](docs/releasing.md)
-[![Version](https://img.shields.io/badge/version-0.20.0-635bff)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.21.0-635bff)](CHANGELOG.md)
 [![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-10b981)](https://github.com/ikelaiah/pasweave/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/ikelaiah/pasweave/pages.yml?branch=main&label=tests)](https://github.com/ikelaiah/pasweave/actions/workflows/pages.yml)
 [![Documentation](https://img.shields.io/badge/docs-live-0ea5e9)](https://ikelaiah.github.io/pasweave/)
@@ -40,7 +40,7 @@ network connection, or registry changes.
 
 [View the live showcase](https://ikelaiah.github.io/pasweave/) ·
 [Download for Windows or Linux](https://github.com/ikelaiah/pasweave/releases) ·
-[Read the v0.20.0 release notes](docs/release-notes/RELEASE_NOTE_v0.20.0.md)
+[Read the v0.21.0 release notes](docs/release-notes/RELEASE_NOTE_v0.21.0.md)
 
 **This development branch targets Free Pascal and Lazarus projects.**
 PasWeave focuses on `{$mode objfpc}` unit interfaces.
@@ -506,8 +506,9 @@ the Pascal ecosystem.
 
 ## 🤝 Contribute
 
-PasWeave requires Free Pascal 3.2.2 or newer plus the `fcl-passrc` and
-`fcl-json` packages when compiling from source:
+Build from the repository root with Free Pascal 3.2.2 or newer and the FCL
+packages installed. The source tree includes the [pinned parser](THIRD_PARTY_NOTICES.md)
+used to read modern Lazarus declarations.
 
 ~~~text
 make

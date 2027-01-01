@@ -7,6 +7,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### v0.21.0
+
+- Resolve Lazarus FPMake dependencies as external references and parse nested generics in LazUtils.
+- Reduce HTML escaping allocations and sort the symbol index after collecting declarations.
+- Compare generated pages against pinned Lazarus and FCL-DB source manifests.
+
 ### v0.20.0
 
 - Browse units and declarations with a responsive symbol outline and a redesigned HTML reference.

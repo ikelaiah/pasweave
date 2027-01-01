@@ -13,6 +13,7 @@ page that matches your task.
 | [Upgrade an existing site](upgrading.md) | Reuse configuration files, bookmarks, warning baselines and DocSprout manuals |
 | [Public contracts](contracts.md) | CLI behavior, JSON schemas, stable URLs and compatibility rules |
 | [Compatibility](compatibility.md) | Tested Lazarus and FPC inputs, host platforms and recovery steps |
+| [Large-project benchmarks](performance.md) | Unit coverage and repeatable comparisons with PasDoc and FPDoc |
 | [Documentation comments](documentation-comments.md) | Pascal blocks, optional `///`, inspection, association rules, and directives |
 | [Generated output](generated-output.md) | HTML, Markdown, JSON, diagnostics, directory layout, and exit codes |
 | [Publish with DocSprout](docsprout.md) | Stage Markdown, link tutorials to symbols, validate and build an offline manual |

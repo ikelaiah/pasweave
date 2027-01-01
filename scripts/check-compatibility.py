@@ -124,6 +124,10 @@ def fixture(root):
     include.write_text("const Revision = 2;")
     package.write_text(xml.replace('Value="FCL"/>', 'Value="FCL"/><Filename Value="absent.lpk"/>'))
     assert "does not exist" in run(root, "inspect", *args, status=2)
+    package.write_text(xml.replace('Value="FCL"/>',
+        'Value="fcl-image"/><DependencyType Value="FPMake"/>'))
+    for action in ("inspect", "build"):
+        assert "External FPMake package  fcl-image" in run(root, action, *args, "--verbose")
     package.write_text(xml.replace("FCL", "MissingPackage"))
     error = run(root, "inspect", *args, status=2)
     assert "MissingPackage" in error and "--package-path" in error and "compatibility.md" in error
@@ -180,7 +184,7 @@ if __name__ == "__main__":
         sys.excepthook = annotate
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
-    for name in ("bgra", "fcl", "math"):
+    for name in ("bgra", "fcl", "math", "lazarus"):
         parser.add_argument("--" + name, type=Path)
     options = parser.parse_args()
     binary = options.binary.resolve()
@@ -195,3 +199,10 @@ if __name__ == "__main__":
     if options.math:
         check_project(options.math, "src", 50, "GeometryLib.Geometry",
                       "geometrylib-geometry-tvector2d-perpendicular", 1, "--recursive")
+
+    if options.lazarus:
+        check_project(options.lazarus, "lcl/lclbase.lpk", 208,
+                      "Forms", "forms-tform", 1)
+        for name in ("LazListClasses", "LazListClassesBase"):
+            page = options.lazarus / "build/docs/html/units" / (name + ".html")
+            assert "TCAWrap" in page.read_text(encoding="utf-8"), name

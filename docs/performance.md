@@ -1,5 +1,70 @@
 # Real-project build measurements
 
+## Can I document Lazarus with one command?
+
+Yes, on the [tested checkout](compatibility.md#build-the-lazarus-component-library).
+Run `pasweave build lcl/lclbase.lpk` from its root. The native build produced
+**208 unit pages and 35,611 symbols** across LCLBase, LazUtils and FreeType.
+It reported 18,634 documentation warnings and zero errors. A cache hit and
+a second clean build reproduced every output byte on Linux.
+
+For a package-by-package comparison, the table below uses only the units
+listed by each package. This explains why LCLBase has 120 units here.
+
+### Unit pages and elapsed time
+
+| Source set | PasWeave | PasDoc | FPDoc |
+|---|---|---|---|
+| LazUtils | 67/67 · 1.94 s | Review 67/67 · 67.04 s | Review 67/67 · 3.63 s |
+| LCLBase | 120/120 · 12.74 s | Review 120/120 · 23.88 s | 120/120 · 21.44 s |
+| SynEdit | 94/94 · 4.30 s | Review 94/94 · 6.12 s | Failed · 0/94 |
+| FCL-DB | 121/121 · 4.50 s | 121/121 · 9.24 s | 121/121 · 6.26 s |
+
+Each entry shows the number of expected unit pages found and the time for
+one clean invocation. **Review** indicates a nonzero exit or a logged error,
+even when all pages exist. FPDoc reported a nested generic parsing error
+in LazUtils with a successful exit. Its SynEdit run stopped with an invalid
+type cast. No time is shown for that failed build.
+
+These are exploratory Linux x86-64 observations with other tests running.
+Use them to identify compatibility issues. They cannot establish a speed
+ranking or prove that every member and overload survived. PasWeave generated
+HTML, Markdown and JSON. PasDoc 1.0.4 and FPDoc 3.2.2 generated HTML without
+external XML. The PasWeave development build used FPC 3.2.2 with `-O2`.
+PasDoc ran with `-D FPC` to skip Delphi-only includes.
+
+### Repeat the comparison
+
+Use the [pinned Lazarus sources](https://github.com/fpc/Lazarus/tree/f2564c6c1b9050ba3c016fc8554f1664cc951bf7)
+and [FCL-DB sources](https://github.com/fpc/FPCSource/tree/72eb1bc500bdb43881d8b7c37d99a61cf9a076ba/packages/fcl-db).
+From the PasWeave repository root with the checkouts in the locations
+used by the [CI workflow](../.github/workflows/pages.yml), run
+
+```sh
+make FPC="fpc -B -O2"
+python3 scripts/compare-generators.py \
+  --pasweave build/bin/pasweave --pasdoc pasdoc --fpdoc fpdoc \
+  --lazarus build/compatibility/lazarus \
+  --database build/compatibility/database/packages/fcl-db \
+  --runs 5 --report build/comparison
+```
+
+Choose a new report directory. Omit either competitor to skip it.
+The script rotates tool order and creates fresh output directories. Open
+`results.json` for median, range, command lines, binary hashes, output bytes,
+exit codes and missing or unexpected pages. Linux records peak RSS in KiB.
+Read the accompanying logs before comparing times. PasWeave errors or page
+mismatches fail the command. Competitor outcomes are recorded separately.
+
+Inputs come from the Lazarus package XML and literal `P.Targets.AddUnit`
+entries in FCL-DB's `fpmake.pp`. The script does not execute the build
+script or evaluate target conditions. It selects the default `dbf_str.pas`
+and excludes example programs and alternative translations. A recursive
+scan of the full source directory includes conflicting translations.
+
+## Clean and incremental builds
+
+
 Run from the repository root with the [pinned checkouts](../.github/workflows/pages.yml).
 Use the same compiler, options, machine and project revisions on both sides.
 The CLI must have its offline assets installed. Choose a new CSV filename.

@@ -2,6 +2,28 @@
 
 ## Lazarus
 
+### Build the Lazarus Component Library
+
+From the [tested Lazarus checkout](https://github.com/fpc/Lazarus/tree/f2564c6c1b9050ba3c016fc8554f1664cc951bf7),
+keep `lcl`, `components/freetype` and `components/lazutils` together. Run
+
+```sh
+pasweave build lcl/lclbase.lpk
+```
+
+The package graph contains 208 units including dependencies. Open
+`build/docs/html/units/Forms.html` or `build/docs/markdown/units/Forms.md`
+and find `TForm`. Run `pasweave inspect lcl/lclbase.lpk --verbose` to see paths.
+
+A dependency marked `FPMake` without a package filename is external.
+References into packages such as `chm` or `fcl-image` may remain unlinked.
+An ordinary missing Lazarus package still stops the build. Restore its
+sources or pass `--package-path` pointing at its package directory.
+
+See [large-project measurements](performance.md) for individual package checks.
+
+### Build BGRABitmap
+
 From the root of the [tested BGRABitmap checkout](https://github.com/bgrabitmap/bgrabitmap/tree/9fcf69f23580f843689752fbcc85ab0720c9632b), run
 
 ```sh
