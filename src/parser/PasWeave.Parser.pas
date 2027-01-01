@@ -9,6 +9,7 @@ uses
 
 type
   { Raised when the requested input or options cannot form a valid build. }
+  TBeforeValidation = procedure(P: TDocProject) of object;
   EPasWeaveInputError = class(Exception);
   ENoMatchingSources = class(EPasWeaveInputError);
 
@@ -94,7 +95,8 @@ function BuildProject(const ASourcePath, AProjectName: string;
   out AAttemptedFileCount: Integer;
   ACommentStyles: TDocumentationCommentStyles;
   ADiscoveryOptions: TSourceDiscoveryOptions;
-  ACompilerOptions: TCompilerOptions; APasDoc: Boolean = False): TDocProject; overload;
+  ACompilerOptions: TCompilerOptions; APasDoc: Boolean = False;
+  BeforeValidation: TBeforeValidation = nil): TDocProject; overload;
 (*
   Builds a project from an explicit file list, as imported from a Lazarus
   project or package.
@@ -102,7 +104,8 @@ function BuildProject(const ASourcePath, AProjectName: string;
 function BuildProjectFromFiles(const ASourceRoot, AProjectName: string;
   AFiles: TStrings; out AAttemptedFileCount: Integer;
   ACommentStyles: TDocumentationCommentStyles;
-  ACompilerOptions: TCompilerOptions; APasDoc: Boolean = False): TDocProject;
+  ACompilerOptions: TCompilerOptions; APasDoc: Boolean = False;
+  BeforeValidation: TBeforeValidation = nil): TDocProject;
 
 function DefaultProjectName(const ASourcePath: string): string;
 
@@ -616,7 +619,8 @@ end;
 function BuildProjectFileSet(const ASourceRoot, ADisplayRoot, AProjectName: string;
   AFiles: TStrings; out AAttemptedFileCount: Integer;
   ACommentStyles: TDocumentationCommentStyles;
-  ACompilerOptions: TCompilerOptions; ALocalDependencies, APasDoc: Boolean): TDocProject;
+  ACompilerOptions: TCompilerOptions; ALocalDependencies, APasDoc: Boolean;
+  BeforeValidation: TBeforeValidation): TDocProject;
 var
   Files: TStringList;
   AttemptedFiles: TStringList;
@@ -751,6 +755,7 @@ begin
       ResolveMembers(Result);
       ResolveSignatures(Result);
       if APasDoc then ConvertPasDoc(Result);
+      if Assigned(BeforeValidation) then BeforeValidation(Result);
       ValidateProject(Result);
     except
       Result.Free;
@@ -767,7 +772,8 @@ function BuildProject(const ASourcePath, AProjectName: string;
   out AAttemptedFileCount: Integer;
   ACommentStyles: TDocumentationCommentStyles;
   ADiscoveryOptions: TSourceDiscoveryOptions;
-  ACompilerOptions: TCompilerOptions; APasDoc: Boolean): TDocProject;
+  ACompilerOptions: TCompilerOptions; APasDoc: Boolean;
+  BeforeValidation: TBeforeValidation): TDocProject;
 var
   Files: TStringList;
   SourceRoot: string;
@@ -811,7 +817,7 @@ begin
       EffectiveProjectName := DefaultProjectName(ASourcePath);
     Result := BuildProjectFileSet(SourceRoot, DisplayRoot,
       EffectiveProjectName,
-      Files, AAttemptedFileCount, ACommentStyles, ACompilerOptions, False, APasDoc);
+      Files, AAttemptedFileCount, ACommentStyles, ACompilerOptions, False, APasDoc, BeforeValidation);
   finally
     Files.Free;
   end;
@@ -820,10 +826,11 @@ end;
 function BuildProjectFromFiles(const ASourceRoot, AProjectName: string;
   AFiles: TStrings; out AAttemptedFileCount: Integer;
   ACommentStyles: TDocumentationCommentStyles;
-  ACompilerOptions: TCompilerOptions; APasDoc: Boolean): TDocProject;
+  ACompilerOptions: TCompilerOptions; APasDoc: Boolean;
+  BeforeValidation: TBeforeValidation): TDocProject;
 begin
   Result := BuildProjectFileSet(ASourceRoot, ASourceRoot, AProjectName,
-    AFiles, AAttemptedFileCount, ACommentStyles, ACompilerOptions, True, APasDoc);
+    AFiles, AAttemptedFileCount, ACommentStyles, ACompilerOptions, True, APasDoc, BeforeValidation);
 end;
 
 end.

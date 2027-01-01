@@ -226,3 +226,5 @@ coverage follows the same population):
 ~~~text
 pasweave build --config=pasweave.json --visibility=all --clean
 ~~~
+
+See [FPDoc description imports](from-fpdoc.md) for `fpdoc.paths` and `fpdoc.merge`.

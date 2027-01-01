@@ -16,6 +16,7 @@ type
     ConfigFilename: string;
     Config: TProjectConfig;
     HelpRequested: Boolean;
+    XMLExplicit: Boolean;
     IncludeExplicit: Boolean;
     ExcludeExplicit: Boolean;
     UnitPathExplicit: Boolean;
@@ -56,6 +57,8 @@ type
     CommentStyles: TDocumentationCommentStyles;
     DiscoveryOptions: TSourceDiscoveryOptions;
     CompilerOptions: TCompilerOptions;
+    XMLPaths: TStringList;
+    MergePolicy: string;
     PackagePaths: TStringList;
     ConfigSource: string;
     VisibilityPolicy: TRenderVisibilityPolicy;
@@ -146,6 +149,9 @@ procedure TBuildOptions.ApplyProjectConfig;
 var
   Index: Integer;
 begin
+  MergePolicy := Config.MergePolicy;
+  for Index := 0 to Config.XMLPaths.Count - 1 do
+    XMLPaths.Add(ResolveConfigPath(Config.XMLPaths[Index]));
   PasDoc := Config.PasDoc;
   ConfigSource := Config.Filename;
   VisibilityPolicy := Config.Visibility;
@@ -255,6 +261,14 @@ begin
       ProjectName := OptionValue;
       ProjectNameExplicit := True;
     end
+    else if MatchValueOption(ParamStr(I), '--fpdoc', I, OptionValue) then
+    begin
+      if not XMLExplicit then XMLPaths.Clear;
+      XMLExplicit := True;
+      XMLPaths.Add(OptionValue);
+    end
+    else if MatchValueOption(ParamStr(I), '--merge', I, OptionValue) then
+      MergePolicy := OptionValue
     else if MatchValueOption(ParamStr(I), '--compat', I, OptionValue) then
     begin
       if (OptionValue <> 'native') and (OptionValue <> 'pasdoc') then
@@ -468,11 +482,14 @@ begin
   VisibilityPolicy := rvpPublicAPI;
   DiscoveryOptions := TSourceDiscoveryOptions.Create;
   CompilerOptions := TCompilerOptions.Create;
+  XMLPaths := TStringList.Create;
+  MergePolicy := 'source-first';
   PackagePaths := TStringList.Create;
 end;
 
 destructor TBuildOptions.Destroy;
 begin
+  XMLPaths.Free;
   PackagePaths.Free;
   CompilerOptions.Free;
   DiscoveryOptions.Free;
@@ -500,6 +517,11 @@ begin
   ParseCommandLine;
   if not HelpRequested then
   begin
+    if (MergePolicy <> 'source-first') and (MergePolicy <> 'xml-first') and
+      (MergePolicy <> 'strict') then
+      raise EPasWeaveInputError.Create('expected source-first, xml-first or strict for --merge');
+    if (XMLPaths.Count = 0) and (MergePolicy <> 'source-first') then
+      raise EPasWeaveInputError.Create('--merge requires --fpdoc');
     if FailOnNew and (Baseline = '') then
       raise EPasWeaveInputError.Create('--fail-on=new-warning requires --baseline');
     if (ParamStr(1) = 'inspect') and (AuthorReport or (Baseline <> '')) then

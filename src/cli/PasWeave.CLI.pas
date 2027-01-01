@@ -31,7 +31,7 @@ uses
   PasWeave.Model.JSON, PasWeave.Output, PasWeave.Parser, PasWeave.SourceLinks,
   PasWeave.Render.Markdown, PasWeave.Render.HTML, PasWeave.Render.Author,
   PasWeave.Render.HTML.Assets, PasWeave.Render.Support, PasWeave.Validation,
-  PasWeave.Preview, PasWeave.Version;
+  PasWeave.FPDoc.Reader, PasWeave.FPDoc, PasWeave.Preview, PasWeave.Version;
 
 procedure PrintUsage;
 begin
@@ -45,6 +45,7 @@ begin
   WriteLn('  pasweave inspect [<input>] [--config=<pasweave.json>] [--verbose]');
   WriteLn('    Review all comment styles without writing output. Supports build input options.');
   WriteLn('  pasweave build [<unit-or-directory>] [--output <directory>]');
+  WriteLn('                 [--fpdoc=<file-or-folder>] [--merge=source-first|xml-first|strict]');
   WriteLn('                 [--config=<pasweave.json>] [--visibility=<public|all>]');
   WriteLn('                 [--project-name <name>] [--doc-comments=<styles>]');
   WriteLn('                 [--markdown-target=github|docsprout] [--compat=native|pasdoc]');
@@ -161,6 +162,7 @@ type
     procedure BuildConfigurationText;
     procedure ComputeFingerprint;
     function TryUseCachedOutput(out AExitCode: Integer): Boolean;
+    procedure ExtendProject(P: TDocProject);
     procedure BuildProjectModel(AStyles: TDocumentationCommentStyles);
     function RenderAndReport: Integer;
   public
@@ -381,6 +383,7 @@ begin
   AppendConfigValue('source-path',
     StringReplace(Options.SourcePath, '\', '/', [rfReplaceAll]));
   AppendConfigValue('project-name', Options.ProjectName);
+  if Options.XMLPaths.Count > 0 then AppendConfigValue('merge', Options.MergePolicy);
   if Options.PasDoc then AppendConfigValue('compat', 'pasdoc');
   AppendConfigValue('markdown-target', Options.MarkdownTarget);
   AppendConfigValue('doc-comments',
@@ -447,6 +450,7 @@ begin
     'recursive=' + BoolToStr(Options.DiscoveryOptions.Recursive, True) + #10 +
     'include=' + Options.DiscoveryOptions.IncludePatterns.CommaText + #10 +
     'exclude=' + Options.DiscoveryOptions.ExcludePatterns.CommaText;
+  if Options.XMLPaths.Count > 0 then Context := Context + #10 + 'merge=' + Options.MergePolicy;
   if Options.PasDoc then Context := Context + #10 + 'compat=pasdoc';
   if Options.Baseline = '' then Exit;
   Root := IncludeTrailingPathDelimiter(ExpandFileName(Options.OutputPath));
@@ -554,6 +558,7 @@ begin
   if Options.ConfigSource <> '' then
     InputFiles.Add(StringReplace(Options.ConfigSource, '\', '/', [rfReplaceAll]));
   try
+    InputFiles.AddStrings(Options.XMLPaths);
     Fingerprint := ComputeBuildFingerprint(ConfigText, InputFiles,
       ThirdPartyAssetFingerprint);
   finally
@@ -629,16 +634,23 @@ begin
   end;
 end;
 
+procedure TBuildPipeline.ExtendProject(P: TDocProject);
+begin
+  if Options.XMLPaths.Count > 0 then
+    ImportDescriptions(P, Options.XMLPaths, Options.MergePolicy);
+end;
+
 procedure TBuildPipeline.BuildProjectModel(AStyles: TDocumentationCommentStyles);
 begin
   if IsLazarusInput then
     Project := BuildProjectFromFiles(LazarusConfiguration.SourceRoot,
       Options.ProjectName, LazarusConfiguration.SourceFiles, AttemptedCount,
-      AStyles, Options.CompilerOptions, Options.PasDoc or (ParamStr(1) = 'inspect'))
+      AStyles, Options.CompilerOptions, Options.PasDoc or (ParamStr(1) = 'inspect'), @ExtendProject)
   else
     Project := BuildProject(Options.SourcePath, Options.ProjectName,
       AttemptedCount, AStyles, Options.DiscoveryOptions,
-      Options.CompilerOptions, Options.PasDoc or (ParamStr(1) = 'inspect'));
+      Options.CompilerOptions, Options.PasDoc or (ParamStr(1) = 'inspect'), @ExtendProject);
+  if Project.XMLSummary <> '' then WriteLn(Project.XMLSummary);
   SamplePeakHeap;
 end;
 
@@ -861,6 +873,7 @@ var
 begin
   ResetPeakHeap;
   PrepareInput;
+  ExpandDescriptions(Options.XMLPaths);
   BuildConfigurationText;
   PrepareFeedback;
   ComputeFingerprint;
@@ -882,9 +895,14 @@ var
   I: Integer;
 begin
   PrepareInput;
+  ExpandDescriptions(Options.XMLPaths);
   BuildProjectModel(AllDocumentationCommentStyles);
   ReportInput(AttemptedCount);
   ReportCommentCandidates(Project, Options.CommentStyles, Options.Verbose);
+  if Project.XMLSummary <> '' then
+    for I := 0 to Project.Warnings.Count - 1 do
+      if TDiagnostic(Project.Warnings[I]).Code >= 'PW413' then
+        PrintDiagnostic(TDiagnostic(Project.Warnings[I]), Options.Verbose);
   if Project.PasDocConverted + Project.PasDocReview > 0 then
   begin
     WriteLn('PasDoc markup across inspected styles');

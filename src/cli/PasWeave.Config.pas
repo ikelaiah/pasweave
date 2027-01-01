@@ -68,6 +68,8 @@ type
     UnitPaths: TStringList;
     IncludePaths: TStringList;
     Defines: TStringList;
+    XMLPaths: TStringList;
+    MergePolicy: string;
     PackagePaths: TStringList;
     { Normalized target selection (`compiler.targetOs`/`targetCpu`). }
     TargetOS: string;
@@ -468,11 +470,14 @@ begin
   UnitPaths := TStringList.Create;
   IncludePaths := TStringList.Create;
   Defines := TStringList.Create;
+  XMLPaths := TStringList.Create;
+  MergePolicy := 'source-first';
   PackagePaths := TStringList.Create;
 end;
 
 destructor TProjectConfig.Destroy;
 begin
+  XMLPaths.Free;
   PackagePaths.Free;
   Defines.Free;
   IncludePaths.Free;
@@ -521,7 +526,7 @@ begin
     RootObject := TJSONObject(Root);
     EnsureKnownKeys(RootObject,
       ['version', 'source', 'output', 'project', 'comments', 'discovery',
-       'compiler', 'visibility', 'coverage', 'compatibility'], '');
+       'compiler', 'visibility', 'coverage', 'compatibility', 'fpdoc'], '');
     if not OptionalInteger(RootObject, 'version', '', Version) then
       Fail('configuration is missing the required version key');
     if Version <> ProjectConfigVersion then
@@ -547,6 +552,16 @@ begin
       if OptionalString(RootObject, 'visibility', '', Value) then
         LoadVisibility(Value, 'visibility', Result);
 
+      Section := RootObject.Find('fpdoc');
+      if Assigned(Section) then
+      begin
+        ExpectKind(Section, jkObject, 'fpdoc');
+        EnsureKnownKeys(TJSONObject(Section), ['paths', 'merge'], 'fpdoc');
+        AddPathArray(TJSONObject(Section), 'paths', 'fpdoc', Result.XMLPaths);
+        if Result.XMLPaths.Count = 0 then Fail('fpdoc.paths needs at least one input');
+        if OptionalString(TJSONObject(Section), 'merge', 'fpdoc', Value) then
+          Result.MergePolicy := Value;
+      end;
       Section := RootObject.Find('project');
       if Assigned(Section) then
       begin
