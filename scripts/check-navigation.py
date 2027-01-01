@@ -211,15 +211,30 @@ def check_directory(browser, work):
         for number in range(12):
             name = f"{namespace}.Item{number}"
             (work / f"{name}.pas").write_text(f"unit {name}; interface implementation end.")
-    subprocess.run([repo / "build/bin/pasweave", "build", work, "--output", work / "out"],
-                   check=True)
-    handler = partial(Handler, directory=str(work / "out/html"))
+    xml = work / "import.xml"
+    xml.write_text("""<fpdoc-descriptions><package name="Travel"><module name="Travel.Item1">
+      <element name="Distance"><short>Old distance API</short></element>
+      <element name="Speed"><short>Old speed API</short></element>
+    </module></package></fpdoc-descriptions>""")
+    subprocess.run([repo / "build/bin/pasweave", "build", work, "--output", work / "out",
+                    "--author-report", f"--fpdoc={xml}"], check=True)
+    handler = partial(Handler, directory=str(work / "out"))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         try:
             for width in [320, 1280]:
                 page = browser.new_page(viewport={"width": width, "height": 800})
-                page.goto(f"http://127.0.0.1:{server.server_port}/")
+                root = f"http://127.0.0.1:{server.server_port}/"
+                page.goto(root + "author-report.html")
+                page.locator("#imports input").fill("Distance")
+                expect(page.locator("#imports details:visible")).to_have_count(1)
+                page.locator("#filter").fill("Maps.Item11")
+                expect(page.locator("summary.row:visible")).to_have_count(1)
+                expect(page.locator("#imports details:visible")).to_have_count(1)
+                page.locator("#imports summary:visible").press("Enter")
+                expect(page.locator("#imports details[open]")).to_have_count(1)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.goto(root + "html/")
                 scope = page.get_by_label("Unit namespace")
                 scope.select_option("Travel")
                 expect(page.locator(".unit-list li:visible")).to_have_count(12)

@@ -93,7 +93,7 @@ end;
 procedure UnitFilter(Lines: TStrings);
 begin
   Lines.Add('const field = document.getElementById("filter");');
-  Lines.Add('const units = Array.from(document.querySelectorAll("details"));');
+  Lines.Add('const units = Array.from(field.closest("section").querySelectorAll("details"));');
   Lines.Add('const status = document.getElementById("matches");');
   Lines.Add('field.hidden = false;');
   Lines.Add('field.addEventListener("input", () => {');
@@ -175,14 +175,14 @@ begin
   if P.XMLSummary = '' then Exit;
   Lines.Add('<section id="imports" style="overflow-wrap:anywhere"><h2>FPDoc import</h2><p>' +
     EscapeHTML(P.XMLSummary) + '</p>');
-  Lines.Add('<label hidden>Filter by name, file or diagnostic <input type="search" style="max-width:100%"></label>');
+  Lines.Add('<label hidden class="toolbar">Filter by name, file or diagnostic <input type="search" style="max-width:100%"></label>');
   for I := 0 to P.Warnings.Count + P.Errors.Count - 1 do
   begin
     if I < P.Warnings.Count then D := TDiagnostic(P.Warnings[I])
     else D := TDiagnostic(P.Errors[I-P.Warnings.Count]);
     if (D.Code < 'PW413') or (D.Code > 'PW418') then Continue;
-    Lines.Add('<details><summary>' + EscapeHTML(D.Code + '  ' + D.Subject) +
-      '</summary><p>' + EscapeHTML(DiagnosticLocation(D)) + '</p>');
+    Lines.Add('<details><summary style="padding:12px"><b>' + EscapeHTML(D.Code + '  ' + D.Subject) +
+      '</b></summary><p>' + EscapeHTML(DiagnosticLocation(D)) + '</p>');
     if D.Details <> '' then Lines.Add('<pre style="white-space:pre-wrap">' + EscapeHTML(D.Details) + '</pre>');
     S := FindProjectSymbolByID(P,D.SymbolID,U);
     if Assigned(S) and IsEffectivelyRenderable(U,S) then
