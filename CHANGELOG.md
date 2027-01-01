@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### v0.19.0
+
+- Verify Linux x86-64 archives and Windows binaries before release, improve keyboard focus and limit preview data exposure.
+
 ### v0.18.0
 
 - Link qualified @see references across packages and filter unit directories by namespace.

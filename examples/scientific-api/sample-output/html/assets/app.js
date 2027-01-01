@@ -331,9 +331,11 @@
   }
   input.addEventListener("input", update);
   input.addEventListener("focus", openSearch);
+  input.addEventListener("click", openSearch);
   input.addEventListener("keydown", function (event) {
-    if (event.key === "Escape") { closeSearch(); input.blur(); }
+    if (event.key === "Escape") { event.preventDefault(); closeSearch(); }
     else if (event.key === "ArrowDown") {
+      if (panel.hidden) openSearch();
       var links = resultLinks();
       if (links.length) { event.preventDefault(); links[0].focus(); }
     }

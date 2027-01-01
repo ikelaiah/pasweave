@@ -45,6 +45,8 @@ a:hover { color: var(--accent-ink); }
 code { font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font-size: .9em; }
 .shell { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
 .skip-link { position: fixed; left: 16px; top: -80px; z-index: 100; padding: 10px 14px; background: var(--text); color: var(--surface); border-radius: 8px; }
+:is(input, select, button, summary, [tabindex="0"]):focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+@media (forced-colors: active) { :focus-visible { outline: 3px solid Highlight !important; } }
 .skip-link:focus { top: 12px; }
 .skip-link:hover { color: var(--surface); text-decoration-thickness: .15em; }
 .site-header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); }

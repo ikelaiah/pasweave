@@ -1,0 +1,1 @@
+- Verify Linux x86-64 archives and Windows binaries before release, improve keyboard focus and limit preview data exposure.

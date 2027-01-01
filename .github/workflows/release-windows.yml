@@ -10,9 +10,30 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  linux-package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Package and test a relocated Linux installation
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes fp-compiler fp-units-fcl
+          make
+          python3 scripts/package-linux.py
+          cd dist && sha256sum --check pasweave-linux-x86_64.tar.gz.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x86_64
+          path: dist/pasweave-linux-x86_64.tar.gz*
+          if-no-files-found: error
+
   windows:
     runs-on: windows-latest
 
@@ -152,7 +173,28 @@ jobs:
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/')
         run: python scripts/benchmark.py dist/pasweave.exe --fcl build/compatibility/fpc/packages/fcl-json/src --math build/compatibility/math --csv build/timings.csv
 
-      - name: Publish the raw executable and checksum
+      - name: Stage verified Windows assets
+        if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-x86_64
+          path: dist/pasweave.exe*
+          if-no-files-found: error
+
+  publish:
+    permissions:
+      contents: write
+    needs: [windows, linux-package]
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-x86_64'
+          merge-multiple: true
+          path: dist
+      - name: Publish Linux and Windows builds with checksums
         if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
         shell: pwsh
         env:
@@ -161,6 +203,7 @@ jobs:
           $arguments = @(
             'release', 'create', $env:GITHUB_REF_NAME,
             'dist/pasweave.exe', 'dist/pasweave.exe.sha256',
+            'dist/pasweave-linux-x86_64.tar.gz', 'dist/pasweave-linux-x86_64.tar.gz.sha256',
             '--verify-tag',
             '--title', "PasWeave $env:GITHUB_REF_NAME"
           )

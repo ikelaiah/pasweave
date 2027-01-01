@@ -372,9 +372,11 @@ begin
   AppendLine(Result, '  }');
   AppendLine(Result, '  input.addEventListener("input", update);');
   AppendLine(Result, '  input.addEventListener("focus", openSearch);');
+  AppendLine(Result, '  input.addEventListener("click", openSearch);');
   AppendLine(Result, '  input.addEventListener("keydown", function (event) {');
-  AppendLine(Result, '    if (event.key === "Escape") { closeSearch(); input.blur(); }');
+  AppendLine(Result, '    if (event.key === "Escape") { event.preventDefault(); closeSearch(); }');
   AppendLine(Result, '    else if (event.key === "ArrowDown") {');
+  AppendLine(Result, '      if (panel.hidden) openSearch();');
   AppendLine(Result, '      var links = resultLinks();');
   AppendLine(Result, '      if (links.length) { event.preventDefault(); links[0].focus(); }');
   AppendLine(Result, '    }');
