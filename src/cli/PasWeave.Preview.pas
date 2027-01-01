@@ -149,6 +149,10 @@ var
 begin
   Res.Code := 404;
   Res.CustomHeaders.Values['Cache-Control'] := 'no-store';
+  Res.CustomHeaders.Values['X-Content-Type-Options'] := 'nosniff';
+  Res.CustomHeaders.Values['Referrer-Policy'] := 'no-referrer';
+  Res.CustomHeaders.Values['Content-Security-Policy'] :=
+    'frame-ancestors ''none''; object-src ''none''; base-uri ''none''';
   if (Req.Host <> Address + ':' + IntToStr(Port)) or (Req.Method <> 'GET') then Exit;
   if Req.PathInfo = '/__revision' then
   begin

@@ -16,6 +16,9 @@ client = build_opener(ProxyHandler({}))
 
 def fetch(path):
     with client.open(f"http://127.0.0.1:{port}/{path}", timeout=15) as response:
+        assert response.headers['X-Content-Type-Options'] == 'nosniff'
+        assert response.headers['Referrer-Policy'] == 'no-referrer'
+        assert "frame-ancestors 'none'" in response.headers['Content-Security-Policy']
         return response.read()
 
 

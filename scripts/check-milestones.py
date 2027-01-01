@@ -56,6 +56,11 @@ end.
     for token in ["Source summary.", "Café", "XML input.", "XML output.", "documentationOrigins"]:
         assert token in model(), (token, model()[:1000])
     assert "Ambiguous." not in model()
+    config = root / "import.json"
+    config.write_text(json.dumps({"version": 1, "source": "Travel.pas", "output": "out",
+                                  "fpdoc": {"paths": ["a.xml"], "merge": "xml-first"}}))
+    run("build", "--config=import.json")
+    assert "XML summary." in model()
     run(*args, "--fpdoc=a.xml", "--merge=strict", ok=False)
     run(*args, "--fpdoc=a.xml", "--merge=xml-first")
     assert "XML summary." in model()
@@ -137,3 +142,15 @@ end.
     run("build", client, "--output=client", ref, ref)
     assert url not in (site / "html/units/Client.html").read_text(encoding="utf8")
     run("build", client, "--output=client", ref.replace("https:", "javascript:"), ok=False)
+
+    unit.write_text(original.replace("{ Source summary. }", """(* Original.
+
+    Read @link(Scale source details).
+*)"""))
+    xml.write_text("""<fpdoc-descriptions><package name="demo"><module name="Travel">
+<element name="Scale"><short>See <link id="Scale">XML summary</link></short></element>
+</module></package></fpdoc-descriptions>""")
+    run(*args, "--compat=pasdoc", "--fpdoc=a.xml", "--merge=xml-first")
+    html = (out / "html/units/Travel.html").read_text(encoding="utf8")
+    assert 'href="Travel.html#symbol-travel-scale-' in html and ".md#symbol-travel-scale-" not in html
+    assert 'href="#symbol-travel-scale-' in html and "source details</a>" in html

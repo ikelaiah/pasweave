@@ -6,7 +6,7 @@
 [![Free Pascal](https://img.shields.io/badge/Free%20Pascal-3.2.2%2B-14b8a6)](docs/parser-integration.md)
 [![Lazarus](https://img.shields.io/badge/Lazarus-.lpi%20%7C%20.lpk-7c3aed)](docs/lazarus-projects.md)
 [![Windows](https://img.shields.io/badge/platform-Windows%20x86--64-2563eb)](docs/releasing.md)
-[![Version](https://img.shields.io/badge/version-0.18.0-635bff)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.19.0-635bff)](CHANGELOG.md)
 [![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-10b981)](https://github.com/ikelaiah/pasweave/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/ikelaiah/pasweave/pages.yml?branch=main&label=tests)](https://github.com/ikelaiah/pasweave/actions/workflows/pages.yml)
 [![Documentation](https://img.shields.io/badge/docs-live-0ea5e9)](https://ikelaiah.github.io/pasweave/)
@@ -34,8 +34,8 @@ the assets for offline browsing—no installer, Free Pascal runtime, Lazarus,
 network connection, or registry changes.
 
 [View the live showcase](https://ikelaiah.github.io/pasweave/) ·
-[Download for Windows](https://github.com/ikelaiah/pasweave/releases) ·
-[Read the v0.18.0 release notes](docs/release-notes/RELEASE_NOTE_v0.18.0.md)
+[Download for Windows or Linux](https://github.com/ikelaiah/pasweave/releases) ·
+[Read the v0.19.0 release notes](docs/release-notes/RELEASE_NOTE_v0.19.0.md)
 
 **This development branch targets Free Pascal and Lazarus projects.**
 PasWeave focuses on `{$mode objfpc}` unit interfaces.
@@ -115,7 +115,23 @@ place it anywhere, and run:
 .\pasweave.exe build path\to\project --output docs
 ~~~
 
-**Option B — Linux / from source:**
+**Option B — Linux x86-64 archive**
+
+Download the archive and matching checksum from the same release. Before
+publication, both files are also available from the linux-x86_64 CI artifact.
+
+~~~bash
+sha256sum --check pasweave-linux-x86_64.tar.gz.sha256
+tar -xzf pasweave-linux-x86_64.tar.gz
+./pasweave-linux-x86_64/pasweave build path/to/project --output docs
+~~~
+
+Keep the assets folder next to the executable. To build and smoke-test the
+archive on Linux x86-64, run `make`, then `python3 scripts/package-linux.py`
+with Python 3.12 or later. The script verifies all bundled files and runs
+the onboarding and preview checks in a temporary installation.
+
+**Option C — Build from source**
 
 ~~~bash
 make

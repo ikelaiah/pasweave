@@ -112,6 +112,8 @@ begin
   AppendLine(Result, '.skip-link { position: fixed; left: 16px; top: -80px; ' +
     'z-index: 100; padding: 10px 14px; background: var(--text); color: ' +
     'var(--surface); border-radius: 8px; }');
+  AppendLine(Result, ':is(input, select, button, summary, [tabindex="0"]):focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }');
+  AppendLine(Result, '@media (forced-colors: active) { :focus-visible { outline: 3px solid Highlight !important; } }');
   AppendLine(Result, '.skip-link:focus { top: 12px; }');
   AppendLine(Result, '.skip-link:hover { color: var(--surface); text-decoration-thickness: .15em; }');
   AppendLine(Result, '.site-header { position: sticky; top: 0; z-index: 20; ' +

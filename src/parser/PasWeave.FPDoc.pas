@@ -124,7 +124,7 @@ begin
       begin
         ID := Attr(N,'id');
         if Trim(V) = '' then V := ID;
-        { XML 1.0 excludes these separators. Resolve after field selection. }
+        { These bytes never occur in UTF-8. Resolve after field selection. }
         Result := Result + #253 + ID + #254 + Plain(Trim(V)) + #255;
       end
       else if K = 'url' then
@@ -404,7 +404,7 @@ end;
 procedure TImport.Merge(F: TField);
 var
   Key, Old, Value, Subject, Kind, Prefix, Suffix, Selected: string;
-  I, J, At, Shift: Integer;
+  I, J, K, At, Shift: Integer;
   D, Item: TDocDirective;
   Ref: TInlineReference;
 begin
@@ -501,6 +501,23 @@ begin
     if (Owner.InlineReferences[I].Directive = D) and
       (Owner.InlineReferences[I].Position > Length(Prefix)) then
       Inc(Owner.InlineReferences[I].Position, Shift);
+  { XML can prepend a summary to existing PasDoc links. Keep references
+    ordered within their field for the right-to-left HTML/DocSprout pass. }
+  for I := J to High(Owner.InlineReferences) do
+  begin
+    Ref := Owner.InlineReferences[I];
+    K := I;
+    At := I;
+    while K > 0 do
+    begin
+      Dec(K);
+      if Owner.InlineReferences[K].Directive <> D then Continue;
+      if Owner.InlineReferences[K].Position <= Ref.Position then Break;
+      Owner.InlineReferences[At] := Owner.InlineReferences[K];
+      At := K;
+    end;
+    Owner.InlineReferences[At] := Ref;
+  end;
   if Assigned(D) then D.Text := Value
   else Owner.MarkdownDocumentation := Prefix + Value + Suffix;
   I := Length(Owner.Origins);

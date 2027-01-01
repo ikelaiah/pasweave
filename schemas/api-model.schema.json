@@ -116,6 +116,21 @@
         "sourceFilename": {
           "type": "string"
         },
+        "documentationOrigins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kind", "file"],
+            "properties": {
+              "kind": {"enum": ["source", "fpdoc"]},
+              "file": {"type": "string"},
+              "line": {"type": "integer"},
+              "element": {"type": "string"},
+              "package": {"type": "string"},
+              "field": {"type": "string"}
+            }
+          }
+        },
         "rawDocumentation": {
           "type": "string"
         },
