@@ -1247,7 +1247,8 @@ var
   procedure AddEntry(Symbol: TDocSymbol; const AKind: string);
   var
     Item: TJSONObject;
-    Aliases, Topics: TJSONArray;
+    Aliases, Topics, Types, Targets: TJSONArray;
+    Ref: TSignatureReference;
     Sections: TNoteSections;
     Topic: TJSONObject;
     URL: string;
@@ -1281,6 +1282,26 @@ var
     end;
     if Symbol.SignatureSuffix <> '' then
       Item.Add('signature', Symbol.SignatureSuffix);
+    if Length(Symbol.Parameters) > 0 then
+    begin
+      Types := TJSONArray.Create;
+      Item.Add('takes', Types);
+      for K := 0 to High(Symbol.Parameters) do
+        Types.Add(Symbol.Parameters[K].TypeName);
+    end;
+    if Symbol.ResultType <> '' then
+      Item.Add('returns', Symbol.ResultType);
+    Targets := nil;
+    for Ref in Symbol.SignatureReferences do
+      if (Ref.Target <> Symbol) and (SignatureURL(UnitModel, Ref, True) <> '') then
+      begin
+        if Targets = nil then
+        begin
+          Targets := TJSONArray.Create;
+          Item.Add('references', Targets);
+        end;
+        Targets.Add(HTMLSymbolAnchor(Ref.Target));
+      end;
     if Assigned(Symbol.InheritedBy) then
     begin
       Aliases := TJSONArray.Create;

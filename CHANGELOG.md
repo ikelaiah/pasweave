@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### v0.12.0
+
+- Combine `takes:` and `returns:` filters in offline HTML search. Expand **Used by** to navigate from a type to the declarations that reference it.
+
 ### v0.11.0
 
 - Run `pasweave init` in a project, then `pasweave build` or `pasweave serve` to preview changes locally.

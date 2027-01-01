@@ -61,6 +61,10 @@ code { font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font
 .site-search input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
 .search-panel { position: absolute; top: 50px; right: 0; width: min(620px, 88vw); max-height: min(65vh, 560px); overflow: auto; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
 .search-panel[hidden] { display: none; }
+.signature-users { margin-block: .75rem; font-size: .9rem; overflow-wrap: anywhere; }
+.signature-users summary { cursor: pointer; font-weight: 600; padding-block: .75rem; }
+.signature-users ul { list-style: none; margin: 0; padding: 0; }
+.signature-users a { display: block; padding-block: .75rem; font-family: Consolas, monospace; }
 .search-status { margin: 4px 8px 8px; color: var(--muted); font-size: .84rem; }
 .search-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 10px; padding: 4px 8px 12px; min-width: 0; border: 0; border-bottom: 1px solid var(--line); }
 .search-filters label { display: grid; gap: 4px; color: var(--muted); font-size: .72rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }

@@ -143,6 +143,10 @@ begin
     'padding: 10px; border: 1px solid var(--line); border-radius: 14px; ' +
     'background: var(--surface); box-shadow: var(--shadow); }');
   AppendLine(Result, '.search-panel[hidden] { display: none; }');
+  AppendLine(Result, '.signature-users { margin-block: .75rem; font-size: .9rem; overflow-wrap: anywhere; }');
+  AppendLine(Result, '.signature-users summary { cursor: pointer; font-weight: 600; padding-block: .75rem; }');
+  AppendLine(Result, '.signature-users ul { list-style: none; margin: 0; padding: 0; }');
+  AppendLine(Result, '.signature-users a { display: block; padding-block: .75rem; font-family: Consolas, monospace; }');
   AppendLine(Result, '.search-status { margin: 4px 8px 8px; color: var(--muted); ' +
     'font-size: .84rem; }');
   AppendLine(Result, '.search-filters { display: grid; grid-template-columns: ' +

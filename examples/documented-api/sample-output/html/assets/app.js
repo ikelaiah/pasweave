@@ -62,6 +62,48 @@
   options.open = window.matchMedia("(min-width: 961px)").matches;
   var entries = window.PASWEAVE_SEARCH_INDEX || [];
   var root = document.body.dataset.siteRoot || "";
+  var hint = document.createElement("p");
+  hint.className = "search-status";
+  hint.textContent = "Filter signatures with takes:Double or returns:Boolean. Combine both to narrow results.";
+  options.append(hint);
+  function hasType(value, wanted) {
+    return !!wanted && !!value && value.toLowerCase().split(/[^\w.]+/).some(function (part) {
+      return part === wanted || part.endsWith("." + wanted);
+    });
+  }
+  function showReferences() {
+    var users = new Map();
+    entries.forEach(function (item) {
+      if (!item.references) return;
+      new Set(item.references).forEach(function (id) {
+        var target = document.getElementById(id);
+        if (!target) return;
+        if (!users.has(target)) users.set(target, []);
+        users.get(target).push(item);
+      });
+    });
+    users.forEach(function (items, target) {
+      var box = document.createElement("details");
+      box.className = "signature-users";
+      var label = document.createElement("summary");
+      label.textContent = "Used by " + items.length + (items.length === 1 ? " declaration" : " declarations");
+      box.append(label);
+      box.addEventListener("toggle", function () {
+        var links = document.createElement("ul");
+        items.forEach(function (item) {
+          var row = document.createElement("li");
+          var link = document.createElement("a");
+          link.href = root + item.url;
+          link.textContent = item.qualifiedName + (item.signature || "");
+          row.append(link);
+          links.append(row);
+        });
+        box.append(links);
+      }, { once: true });
+      target.append(box);
+    });
+  }
+  if (document.querySelector("article.symbol")) showReferences();
   var resetFilters = document.createElement("button");
   resetFilters.type = "button";
   resetFilters.className = "search-reset";
@@ -90,6 +132,14 @@
     var score = item.summary ? 4 : 0;
     var remaining = [];
     for (var token of tokens) {
+      if (token.startsWith("takes:")) {
+        if (!item.takes || !item.takes.some(function (type) { return hasType(type, token.slice(6)); })) return null;
+        continue;
+      }
+      if (token.startsWith("returns:")) {
+        if (!hasType(item.returns, token.slice(8))) return null;
+        continue;
+      }
       if (name === token) score += 1000;
       else if (qualified === token || qualified.endsWith("." + token)) score += 900;
       else if (name.startsWith(token)) score += 500;
