@@ -13,6 +13,30 @@ permissions:
   contents: read
 
 jobs:
+  release-banner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Render and validate the release banner and notes
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends inkscape fonts-dejavu-core
+          python3 scripts/check-release-banner.py
+          args=(--repo "$GITHUB_REPOSITORY")
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            args+=(--tag "$GITHUB_REF_NAME")
+          fi
+          python3 scripts/release-banner.py "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-banner
+          path: |
+            build/release/release-banner.png
+            build/release/notes.md
+          if-no-files-found: error
+
   linux-package:
     runs-on: ubuntu-latest
     permissions:
@@ -184,7 +208,7 @@ jobs:
   publish:
     permissions:
       contents: write
-    needs: [windows, linux-package]
+    needs: [windows, linux-package, release-banner]
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: windows-latest
     steps:
@@ -194,6 +218,10 @@ jobs:
           pattern: '*-x86_64'
           merge-multiple: true
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-banner
+          path: build/release
       - name: Publish Linux and Windows builds with checksums
         if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
         shell: pwsh
@@ -204,13 +232,12 @@ jobs:
             'release', 'create', $env:GITHUB_REF_NAME,
             'dist/pasweave.exe', 'dist/pasweave.exe.sha256',
             'dist/pasweave-linux-x86_64.tar.gz', 'dist/pasweave-linux-x86_64.tar.gz.sha256',
+            'build/release/release-banner.png',
+            '--notes-file', 'build/release/notes.md',
             '--verify-tag',
             '--title', "PasWeave $env:GITHUB_REF_NAME"
           )
-          $notesFile = "docs/release-notes/RELEASE_NOTE_$($env:GITHUB_REF_NAME).md"
-          if (Test-Path -LiteralPath $notesFile) {
-            $arguments += @('--notes-file', $notesFile)
-          } else {
+          if (-not (Test-Path -LiteralPath "docs/release-notes/RELEASE_NOTE_$($env:GITHUB_REF_NAME).md")) {
             $arguments += '--generate-notes'
           }
           if ($env:GITHUB_REF_NAME.Contains('-')) {
