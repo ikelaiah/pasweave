@@ -81,10 +81,13 @@ type
 { Featured note sections in unit name and declaration order. }
 function ProjectGuides(AProject: TDocProject): TGuideLinks;
 
+function LinkedProse(Owner: TDocSymbol; Field: TDocDirective;
+  HTML: Boolean; Headings: TDocSproutHeadings = nil): string;
+
 implementation
 
 uses
-  SysUtils, Character, PasWeave.Render.Support, PasWeave.Render.Sections;
+  SysUtils, StrUtils, Character, PasWeave.Render.Support, PasWeave.Render.Sections;
 
 function ProjectGuides(AProject: TDocProject): TGuideLinks;
 var
@@ -128,6 +131,32 @@ begin
     end;
   finally
     Units.Free;
+  end;
+end;
+
+function LinkedProse(Owner: TDocSymbol; Field: TDocDirective;
+  HTML: Boolean; Headings: TDocSproutHeadings = nil): string;
+var
+  I: Integer;
+  Ref: TInlineReference;
+  URL: string;
+begin
+  if Assigned(Field) then Result := Field.Text
+  else Result := Owner.MarkdownDocumentation;
+  if not HTML and not Assigned(Headings) then Exit;
+  { Rewrite only parser-recorded destinations, from right to left so earlier
+    byte offsets stay valid. Literal examples are never searched or changed. }
+  for I := High(Owner.InlineReferences) downto 0 do
+  begin
+    Ref := Owner.InlineReferences[I];
+    if Ref.Directive <> Field then Continue;
+    if HTML then URL := DocumentationSymbolAnchor(Ref.Target)
+    else URL := Headings.Anchor(Ref.Target);
+    URL := '#' + URL;
+    if Result[Ref.Position] <> '#' then
+      URL := SafeFileNameBase(Ref.TargetUnit.Name) + IfThen(HTML, '.html', '.md') + URL;
+    Delete(Result, Ref.Position, Ref.Size);
+    Insert(URL, Result, Ref.Position);
   end;
 end;
 

@@ -1,0 +1,1 @@
+- Inspect existing PasDoc markup and preview common tags with `--compat=pasdoc`. Review preserved tags in the author report and follow inline references in HTML, Markdown and DocSprout.

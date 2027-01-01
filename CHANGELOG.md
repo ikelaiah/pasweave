@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### v0.14.0
+
+- Inspect existing PasDoc markup and preview common tags with `--compat=pasdoc`. Review preserved tags in the author report and follow inline references in HTML, Markdown and DocSprout.
+
 ## [0.13.0] - 2027-01-01
 
 ### Added

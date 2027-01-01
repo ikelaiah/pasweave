@@ -116,6 +116,7 @@ jobs:
           python -m pip install jsonschema==4.23.0
           python scripts/check-contracts.py dist/pasweave.exe
           python scripts/check-onboarding.py dist/pasweave.exe
+          python scripts/check-pasdoc.py dist/pasweave.exe
 
       - name: Check out the pinned Lazarus package
         uses: actions/checkout@v6

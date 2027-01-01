@@ -69,3 +69,25 @@ The 3.2.2 parser rejects `^TArray<TItem>` at line 143 of
 `generics.dictionariesh.inc` in the newer FPC checkout. PasWeave reports
 the include location and identifies the omitted `generics.collections.pas`.
 Treat this output as incomplete.
+
+## v0.14.0 migration trial
+
+These are local Linux measurements of the PasDoc subset. Run
+`pasweave build INPUT --compat=pasdoc --author-report --clean` and read the
+migration counts and diagnostics. Use the same source sets
+for native and compatibility builds. The Castle sample uses the three units
+listed above. The self-build uses `src --recursive`.
+
+| Input | Units | Converted tags | PW412 reviews |
+|---|---:|---:|---:|
+| Castle Game Engine sample | 3 | 109 | 48 |
+| BGRABitmap NoLCL | 112 | 85 | 25 |
+| FCL JSON | 9 | 0 | 0 |
+| mathlib-fp | 50 | 0 | 0 |
+| PasWeave source snapshot | 38 | 7 | 0 |
+
+On these inputs, the native trial produced identical generated file hashes
+to v0.13.0 on the same sources, excluding the versioned manifest. Counts
+measure recognized expressions, including nested tags. A preserved outer tag
+can contain several more tags. Other warnings, such as missing descriptions
+of routine parameters, remain separate from migration reviews.

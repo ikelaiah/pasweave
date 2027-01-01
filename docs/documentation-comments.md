@@ -169,6 +169,9 @@ directives as structured objects.
 
 ## Structured directives
 
+To import parenthesized tags such as `@param(Name Description)`, see the
+[PasDoc compatibility guide](from-pasdoc.md). Native builds keep the original syntax.
+
 PasWeave extracts these directives from associated documentation:
 
 - `@param`

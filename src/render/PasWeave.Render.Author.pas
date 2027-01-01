@@ -246,6 +246,15 @@ begin
       EscapeHTML(AProject.ProjectMark) + '</span>' + EscapeHTML(AProject.Name) +
       '</div><a href="html/index.html">API reference</a></header>');
     Lines.Add('<h1>Author report</h1>');
+    if AProject.PasDocConverted + AProject.PasDocReview > 0 then
+    begin
+      Lines.Add('<section aria-labelledby="pasdoc"><h2 id="pasdoc">PasDoc migration</h2><p>' +
+        IntToStr(AProject.PasDocConverted) + ' tags converted, ' +
+        IntToStr(AProject.PasDocReview) + ' to review. Source files are unchanged.</p>');
+      if AProject.PasDocReview > 0 then
+        Lines.Add('<p>Open the affected declarations below. <code>PW412</code> identifies tags kept as written.</p>');
+      Lines.Add('</section>');
+    end;
     if AProject.FailedFiles <> '' then
       Lines.Add('<p class="problem">Incomplete results. Omitted sources: ' +
         EscapeHTML(AProject.FailedFiles) + '</p>');

@@ -93,7 +93,7 @@ function BuildProject(const ASourcePath, AProjectName: string;
   out AAttemptedFileCount: Integer;
   ACommentStyles: TDocumentationCommentStyles;
   ADiscoveryOptions: TSourceDiscoveryOptions;
-  ACompilerOptions: TCompilerOptions): TDocProject; overload;
+  ACompilerOptions: TCompilerOptions; APasDoc: Boolean = False): TDocProject; overload;
 (*
   Builds a project from an explicit file list, as imported from a Lazarus
   project or package.
@@ -101,7 +101,7 @@ function BuildProject(const ASourcePath, AProjectName: string;
 function BuildProjectFromFiles(const ASourceRoot, AProjectName: string;
   AFiles: TStrings; out AAttemptedFileCount: Integer;
   ACommentStyles: TDocumentationCommentStyles;
-  ACompilerOptions: TCompilerOptions): TDocProject;
+  ACompilerOptions: TCompilerOptions; APasDoc: Boolean = False): TDocProject;
 
 function DefaultProjectName(const ASourcePath: string): string;
 
@@ -109,7 +109,7 @@ implementation
 
 uses
   PasWeave.Diagnostics, PasWeave.FPCAdapter, PasWeave.FPCAdapter.Symbols,
-  PasWeave.FS, PasWeave.Validation,
+  PasWeave.FS, PasWeave.Validation, PasWeave.PasDoc,
   PasWeave.Members, PasWeave.Signatures;
 
 
@@ -615,7 +615,7 @@ end;
 function BuildProjectFileSet(const ASourceRoot, ADisplayRoot, AProjectName: string;
   AFiles: TStrings; out AAttemptedFileCount: Integer;
   ACommentStyles: TDocumentationCommentStyles;
-  ACompilerOptions: TCompilerOptions; ALocalDependencies: Boolean): TDocProject;
+  ACompilerOptions: TCompilerOptions; ALocalDependencies, APasDoc: Boolean): TDocProject;
 var
   Files: TStringList;
   AttemptedFiles: TStringList;
@@ -749,6 +749,7 @@ begin
       ResolveTypeRelationships(Result);
       ResolveMembers(Result);
       ResolveSignatures(Result);
+      if APasDoc then ConvertPasDoc(Result);
       ValidateProject(Result);
     except
       Result.Free;
@@ -765,7 +766,7 @@ function BuildProject(const ASourcePath, AProjectName: string;
   out AAttemptedFileCount: Integer;
   ACommentStyles: TDocumentationCommentStyles;
   ADiscoveryOptions: TSourceDiscoveryOptions;
-  ACompilerOptions: TCompilerOptions): TDocProject;
+  ACompilerOptions: TCompilerOptions; APasDoc: Boolean): TDocProject;
 var
   Files: TStringList;
   SourceRoot: string;
@@ -809,7 +810,7 @@ begin
       EffectiveProjectName := DefaultProjectName(ASourcePath);
     Result := BuildProjectFileSet(SourceRoot, DisplayRoot,
       EffectiveProjectName,
-      Files, AAttemptedFileCount, ACommentStyles, ACompilerOptions, False);
+      Files, AAttemptedFileCount, ACommentStyles, ACompilerOptions, False, APasDoc);
   finally
     Files.Free;
   end;
@@ -818,10 +819,10 @@ end;
 function BuildProjectFromFiles(const ASourceRoot, AProjectName: string;
   AFiles: TStrings; out AAttemptedFileCount: Integer;
   ACommentStyles: TDocumentationCommentStyles;
-  ACompilerOptions: TCompilerOptions): TDocProject;
+  ACompilerOptions: TCompilerOptions; APasDoc: Boolean): TDocProject;
 begin
   Result := BuildProjectFileSet(ASourceRoot, ASourceRoot, AProjectName,
-    AFiles, AAttemptedFileCount, ACommentStyles, ACompilerOptions, True);
+    AFiles, AAttemptedFileCount, ACommentStyles, ACompilerOptions, True, APasDoc);
 end;
 
 end.

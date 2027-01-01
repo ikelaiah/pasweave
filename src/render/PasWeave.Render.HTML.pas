@@ -137,6 +137,19 @@ var
   HasReturns: Boolean;
   HasSince: Boolean;
   HasSee: Boolean;
+
+  function ParameterType: UTF8String;
+  var
+    Index: Integer;
+  begin
+    Result := '';
+    if AProject.PasDocConverted = 0 then Exit;
+    Index := ASymbol.ParameterNames.IndexOf(Directive.Subject);
+    if (Index >= 0) and (Index < Length(ASymbol.Parameters)) then
+      Result := '<small class="parameter-type">' +
+        EscapeHTML(ASymbol.Parameters[Index].TypeName) + '</small>';
+  end;
+
 begin
   HasParameters := False;
   HasRaises := False;
@@ -151,7 +164,7 @@ begin
     begin
       if Directive.Text <> '' then
         AppendLine(AOutput, '<div class="notice deprecated"><strong>' +
-          'Deprecated:</strong> ' + RenderInlineMarkdown(Directive.Text) +
+          'Deprecated:</strong> ' + RenderInlineMarkdown(LinkedProse(ASymbol, Directive, True)) +
           '</div>')
       else
         AppendLine(AOutput, '<div class="notice deprecated"><strong>' +
@@ -173,8 +186,8 @@ begin
       end;
       Directive := TDocDirective(ASymbol.Directives[I]);
       AppendLine(AOutput, '<tr><td><code>' +
-        EscapeHTML(Directive.Subject) + '</code></td><td>' +
-        RenderInlineMarkdown(Directive.Text) + '</td></tr>');
+        EscapeHTML(Directive.Subject) + '</code>' + ParameterType + '</td><td>' +
+        RenderInlineMarkdown(LinkedProse(ASymbol, Directive, True)) + '</td></tr>');
     end;
   if HasParameters then
     AppendLine(AOutput, '</tbody></table></div></section>');
@@ -189,7 +202,7 @@ begin
         HasReturns := True;
       end;
       Directive := TDocDirective(ASymbol.Directives[I]);
-      AppendLine(AOutput, '<p>' + RenderInlineMarkdown(Directive.Text) +
+      AppendLine(AOutput, '<p>' + RenderInlineMarkdown(LinkedProse(ASymbol, Directive, True)) +
         '</p>');
     end;
   if HasReturns then
@@ -210,7 +223,7 @@ begin
       Directive := TDocDirective(ASymbol.Directives[I]);
       AppendLine(AOutput, '<tr><td><code>' +
         EscapeHTML(Directive.Subject) + '</code></td><td>' +
-        RenderInlineMarkdown(Directive.Text) + '</td></tr>');
+        RenderInlineMarkdown(LinkedProse(ASymbol, Directive, True)) + '</td></tr>');
     end;
   if HasRaises then
     AppendLine(AOutput, '</tbody></table></div></section>');
@@ -227,7 +240,7 @@ begin
       if Directive.Text <> '' then
         AppendLine(AOutput, '<p><strong>Since:</strong> <code>' +
           EscapeHTML(Directive.Subject) + '</code> &mdash; ' +
-          RenderInlineMarkdown(Directive.Text) + '</p>')
+          RenderInlineMarkdown(LinkedProse(ASymbol, Directive, True)) + '</p>')
       else
         AppendLine(AOutput, '<p><strong>Since:</strong> <code>' +
           EscapeHTML(Directive.Subject) + '</code></p>');
@@ -248,7 +261,7 @@ begin
       if Directive.Text <> '' then
         AppendLine(AOutput, '<li>' + RenderHTMLSeeLink(AProject, AUnit,
           Directive) + ' &mdash; ' +
-          RenderInlineMarkdown(Directive.Text) + '</li>')
+          RenderInlineMarkdown(LinkedProse(ASymbol, Directive, True)) + '</li>')
       else
         AppendLine(AOutput, '<li>' + RenderHTMLSeeLink(AProject, AUnit,
           Directive) + '</li>');
@@ -272,7 +285,7 @@ begin
   else
   begin
     AppendLine(AOutput, '<div class="prose">');
-    AOutput := AOutput + RenderMarkdownFragment(ASymbol.MarkdownDocumentation,
+    AOutput := AOutput + RenderMarkdownFragment(LinkedProse(ASymbol, nil, True),
       ParentLevel, HTMLSymbolAnchor(ASymbol));
     AppendLine(AOutput, '</div>');
   end;

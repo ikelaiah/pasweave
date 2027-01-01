@@ -87,7 +87,7 @@ begin
     if Directive.Name = 'deprecated' then
     begin
       if Directive.Text <> '' then
-        AppendLine(AOutput, '> **Deprecated:** ' + UTF8String(Directive.Text))
+        AppendLine(AOutput, '> **Deprecated:** ' + UTF8String(LinkedProse(ASymbol, Directive, False, AHeadings)))
       else
         AppendLine(AOutput, '> **Deprecated.**');
       AppendLine(AOutput);
@@ -107,7 +107,7 @@ begin
       end;
       Directive := TDocDirective(ASymbol.Directives[I]);
       AppendLine(AOutput, '| `' + UTF8String(Directive.Subject) + '` | ' +
-        EscapeTableCell(Directive.Text) + ' |');
+        EscapeTableCell(LinkedProse(ASymbol, Directive, False, AHeadings)) + ' |');
     end;
   if HasParameters then
     AppendLine(AOutput);
@@ -122,7 +122,7 @@ begin
         AppendLine(AOutput);
         HasReturns := True;
       end;
-      AppendLine(AOutput, UTF8String(Directive.Text));
+      AppendLine(AOutput, UTF8String(LinkedProse(ASymbol, Directive, False, AHeadings)));
       AppendLine(AOutput);
     end;
 
@@ -139,7 +139,7 @@ begin
       end;
       Directive := TDocDirective(ASymbol.Directives[I]);
       AppendLine(AOutput, '| `' + UTF8String(Directive.Subject) + '` | ' +
-        EscapeTableCell(Directive.Text) + ' |');
+        EscapeTableCell(LinkedProse(ASymbol, Directive, False, AHeadings)) + ' |');
     end;
   if HasRaises then
     AppendLine(AOutput);
@@ -152,7 +152,7 @@ begin
         HasSince := True;
       if Directive.Text <> '' then
         AppendLine(AOutput, '**Since:** `' + UTF8String(Directive.Subject) +
-          '` - ' + UTF8String(Directive.Text))
+          '` - ' + UTF8String(LinkedProse(ASymbol, Directive, False, AHeadings)))
       else
         AppendLine(AOutput, '**Since:** `' + UTF8String(Directive.Subject) +
           '`');
@@ -172,7 +172,7 @@ begin
       Directive := TDocDirective(ASymbol.Directives[I]);
       if Directive.Text <> '' then
         AppendLine(AOutput, '- ' + RenderMarkdownSeeLink(AProject, AUnit,
-          Directive, AHeadings) + ' - ' + UTF8String(Directive.Text))
+          Directive, AHeadings) + ' - ' + UTF8String(LinkedProse(ASymbol, Directive, False, AHeadings)))
       else
         AppendLine(AOutput, '- ' + RenderMarkdownSeeLink(AProject, AUnit,
           Directive, AHeadings));
@@ -189,7 +189,7 @@ var
   I, N, Level: Integer;
 begin
   Sections := NoteSections(ASymbol.MarkdownDocumentation, MarkdownSymbolAnchor(ASymbol));
-  if High(Sections) < 1 then Exit(UTF8String(ASymbol.MarkdownDocumentation));
+  if High(Sections) < 1 then Exit(UTF8String(LinkedProse(ASymbol, nil, False, AHeadings)));
   Level := 4;
   if ASymbol.Kind = skUnit then Level := 2
   else if Assigned(ASymbol.MemberOwner) and
@@ -197,7 +197,7 @@ begin
   Lines := TStringList.Create;
   try
     Lines.LineBreak := #10;
-    Lines.Text := ASymbol.MarkdownDocumentation;
+    Lines.Text := LinkedProse(ASymbol, nil, False, AHeadings);
     for I := 1 to High(Sections) do
       with Sections[I] do
       begin

@@ -19,6 +19,7 @@ const
   DiagnosticCodeDuplicatePage = 'PW409';
   DiagnosticCodeUnreachablePage = 'PW410';
   DiagnosticCodeCoverageThreshold = 'PW411';
+  DiagnosticCodePasDoc = 'PW412';
 
 type
   TDocumentationCoverage = record
@@ -33,6 +34,12 @@ procedure AddDocumentationCoverageDiagnostic(AProject: TDocProject;
   AMinimumPercentage: Integer);
 function HasDiagnosticsAtOrAbove(AProject: TDocProject;
   ASeverity: TDiagnosticSeverity): Boolean;
+
+function ResolveSeeTarget(AProject: TDocProject; ASourceUnit: TDocUnit;
+  const AReference: string; Strict: Boolean = False): TDocSymbol;
+procedure AddDiagnostic(AProject: TDocProject; ASeverity: TDiagnosticSeverity;
+  ASymbol: TDocSymbol; const ACode, AMessage: string;
+  const ASubject: string = ''; AOrder: Integer = 0);
 
 implementation
 
@@ -92,21 +99,26 @@ begin
   end;
 end;
 
-function HasParameter(ASymbol: TDocSymbol; const AParameterName: string): Boolean;
+function HasParameter(ASymbol: TDocSymbol; Directive: TDocDirective): Boolean;
 var
   I: Integer;
 begin
   Result := False;
+  if Directive.Imported then
+    for I := 0 to High(ASymbol.CallbackNames) do
+      if SameText(ASymbol.CallbackNames[I], Directive.Subject) then Exit(True);
   for I := 0 to ASymbol.ParameterNames.Count - 1 do
-    if SameText(ASymbol.ParameterNames[I], AParameterName) then
+    if SameText(ASymbol.ParameterNames[I], Directive.Subject) then
       Exit(True);
 end;
 
-function FindNamedSymbol(AUnit: TDocUnit; const AName: string): TDocSymbol;
+function FindNamedSymbol(AUnit: TDocUnit; const AName: string;
+  out Ambiguous: Boolean): TDocSymbol;
 var
   I: Integer;
   Candidate: TDocSymbol;
 begin
+  Ambiguous := False;
   Result := nil;
   for I := 0 to AUnit.Symbols.Count - 1 do
   begin
@@ -114,7 +126,10 @@ begin
     if SameText(Candidate.Name, AName) then
     begin
       if Assigned(Result) then
+      begin
+        Ambiguous := True;
         Exit(nil);
+      end;
       Result := Candidate;
     end;
   end;
@@ -142,10 +157,11 @@ begin
 end;
 
 function ResolveSeeTarget(AProject: TDocProject; ASourceUnit: TDocUnit;
-  const AReference: string): TDocSymbol;
+  const AReference: string; Strict: Boolean = False): TDocSymbol;
 var
   Candidate: TDocSymbol;
   DependencyUnit: TDocUnit;
+  Ambiguous: Boolean;
   I: Integer;
 begin
   Result := nil;
@@ -154,7 +170,8 @@ begin
   if Pos('.', AReference) > 0 then
     Exit(FindQualifiedSymbol(AProject, AReference));
 
-  Candidate := FindNamedSymbol(ASourceUnit, AReference);
+  Candidate := FindNamedSymbol(ASourceUnit, AReference, Ambiguous);
+  if Strict and Ambiguous then Exit(nil);
   if Assigned(Candidate) then
     Exit(Candidate);
   for I := 0 to ASourceUnit.InterfaceDependencies.Count - 1 do
@@ -163,7 +180,8 @@ begin
       ASourceUnit.InterfaceDependencies[I]);
     if not Assigned(DependencyUnit) then
       Continue;
-    Candidate := FindNamedSymbol(DependencyUnit, AReference);
+    Candidate := FindNamedSymbol(DependencyUnit, AReference, Ambiguous);
+    if Strict and Ambiguous then Exit(nil);
     if Assigned(Candidate) then
     begin
       if Assigned(Result) and (Result <> Candidate) then
@@ -202,13 +220,14 @@ begin
   begin
     Directive := TDocDirective(ASymbol.Directives[I]);
     if SameText(Directive.Name, 'param') and
-      not HasParameter(ASymbol, Directive.Subject) then
+      not HasParameter(ASymbol, Directive) then
       AddDiagnostic(AProject, dsWarning, ASymbol, DiagnosticCodeUnknownParameter,
         '@param does not match a parsed parameter: ' + Directive.Subject, Directive.Subject, I);
   end;
 
   ReturnDirectiveCount := CountDirectives(ASymbol, 'returns');
-  if (ReturnDirectiveCount > 0) and not ASymbol.HasReturnValue then
+  if (ReturnDirectiveCount > 0) and not ASymbol.HasReturnValue and
+    not (ASymbol.CallbackReturns and (AProject.PasDocConverted > 0)) then
     AddDiagnostic(AProject, dsWarning, ASymbol, DiagnosticCodeUnexpectedReturns,
       '@returns is only valid for a value-returning routine')
   else if ReturnDirectiveCount > 1 then

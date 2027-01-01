@@ -47,7 +47,7 @@ begin
   WriteLn('  pasweave build [<unit-or-directory>] [--output <directory>]');
   WriteLn('                 [--config=<pasweave.json>] [--visibility=<public|all>]');
   WriteLn('                 [--project-name <name>] [--doc-comments=<styles>]');
-  WriteLn('                 [--markdown-target=github|docsprout]');
+  WriteLn('                 [--markdown-target=github|docsprout] [--compat=native|pasdoc]');
   WriteLn('                 [--recursive|--no-recursive] [--include=<glob>]');
   WriteLn('                 [--exclude=<glob>]');
   WriteLn('                 [--unit-path=<directory>] [--include-path=<directory>]');
@@ -381,6 +381,7 @@ begin
   AppendConfigValue('source-path',
     StringReplace(Options.SourcePath, '\', '/', [rfReplaceAll]));
   AppendConfigValue('project-name', Options.ProjectName);
+  if Options.PasDoc then AppendConfigValue('compat', 'pasdoc');
   AppendConfigValue('markdown-target', Options.MarkdownTarget);
   AppendConfigValue('doc-comments',
     DocumentationCommentStylesText(Options.CommentStyles));
@@ -446,6 +447,7 @@ begin
     'recursive=' + BoolToStr(Options.DiscoveryOptions.Recursive, True) + #10 +
     'include=' + Options.DiscoveryOptions.IncludePatterns.CommaText + #10 +
     'exclude=' + Options.DiscoveryOptions.ExcludePatterns.CommaText;
+  if Options.PasDoc then Context := Context + #10 + 'compat=pasdoc';
   if Options.Baseline = '' then Exit;
   Root := IncludeTrailingPathDelimiter(ExpandFileName(Options.OutputPath));
   if SameText(Copy(ExpandFileName(Options.Baseline), 1, Length(Root)), Root) then
@@ -632,11 +634,11 @@ begin
   if IsLazarusInput then
     Project := BuildProjectFromFiles(LazarusConfiguration.SourceRoot,
       Options.ProjectName, LazarusConfiguration.SourceFiles, AttemptedCount,
-      AStyles, Options.CompilerOptions)
+      AStyles, Options.CompilerOptions, Options.PasDoc or (ParamStr(1) = 'inspect'))
   else
     Project := BuildProject(Options.SourcePath, Options.ProjectName,
       AttemptedCount, AStyles, Options.DiscoveryOptions,
-      Options.CompilerOptions);
+      Options.CompilerOptions, Options.PasDoc or (ParamStr(1) = 'inspect'));
   SamplePeakHeap;
 end;
 
@@ -883,6 +885,16 @@ begin
   BuildProjectModel(AllDocumentationCommentStyles);
   ReportInput(AttemptedCount);
   ReportCommentCandidates(Project, Options.CommentStyles, Options.Verbose);
+  if Project.PasDocConverted + Project.PasDocReview > 0 then
+  begin
+    WriteLn('PasDoc markup across inspected styles');
+    WriteLn('  ', Project.PasDocConverted, ' supported, ', Project.PasDocReview, ' to review');
+    for I := 0 to Project.Warnings.Count - 1 do
+      if TDiagnostic(Project.Warnings[I]).Code = DiagnosticCodePasDoc then
+        PrintDiagnostic(TDiagnostic(Project.Warnings[I]), True);
+    WriteLn('Try the same input with pasweave build and --compat=pasdoc --author-report.');
+    WriteLn('Source files are unchanged.');
+  end;
   for I := 0 to Project.Errors.Count - 1 do
     PrintDiagnostic(TDiagnostic(Project.Errors[I]), Options.Verbose);
   Result := Ord(Project.Errors.Count > 0);

@@ -34,6 +34,7 @@ type
     { Directory used as the base for every relative path. }
     Directory: string;
     { Relative source input (`source`). }
+    PasDoc: Boolean;
     SourcePath: string;
     { Relative output directory (`output`). }
     OutputPath: string;
@@ -519,7 +520,7 @@ begin
     RootObject := TJSONObject(Root);
     EnsureKnownKeys(RootObject,
       ['version', 'source', 'output', 'project', 'comments', 'discovery',
-       'compiler', 'visibility', 'coverage'], '');
+       'compiler', 'visibility', 'coverage', 'compatibility'], '');
     if not OptionalInteger(RootObject, 'version', '', Version) then
       Fail('configuration is missing the required version key');
     if Version <> ProjectConfigVersion then
@@ -534,6 +535,12 @@ begin
         Result.SourcePath := ProjectSourcePath(Value);
       if OptionalString(RootObject, 'output', '', Value) then
         Result.OutputPath := CheckRelativePath(Value, 'output');
+      if OptionalString(RootObject, 'compatibility', '', Value) then
+      begin
+        if (Value <> 'pasdoc') and (Value <> 'native') then
+          Fail('compatibility must be native or pasdoc');
+        Result.PasDoc := Value = 'pasdoc';
+      end;
       if OptionalString(RootObject, 'comments', '', Value) then
         LoadComments(Value, 'comments', Result);
       if OptionalString(RootObject, 'visibility', '', Value) then

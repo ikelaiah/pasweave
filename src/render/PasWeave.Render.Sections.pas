@@ -17,6 +17,8 @@ type
 function NoteSections(const AMarkdown, AOwnerAnchor: string): TNoteSections;
 function TopLevelCount(const ASections: TNoteSections): Integer;
 
+function VisibleText(const S: string): string;
+
 implementation
 
 uses

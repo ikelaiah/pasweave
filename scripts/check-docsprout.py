@@ -52,7 +52,8 @@ def publish(root, source, links):
     )
     (docs / "index.md").write_text(guide, encoding="utf-8")
     run(PASWEAVE, "build", root / "src", "--output", root / "out",
-        "--markdown-target=docsprout", "--project-name=Reference")
+        "--markdown-target=docsprout", "--project-name=Reference",
+        *(["--compat=pasdoc"] if source.endswith("pasdoc") else []))
     shutil.copytree(root / "out/markdown", docs / "api")
     pages = [{"path": str(path.relative_to(docs)), "title": path.stem}
              for path in sorted((docs / "api").rglob("*.md"))]
@@ -114,6 +115,7 @@ def publish(root, source, links):
 
 if __name__ == "__main__":
     for source, links in [
+        ("tests/fixtures/pasdoc", {"Distance": "Distances.md#distancestdistance"}),
         ("examples/scientific-api", {"Angles": "Scientific.Core.md#scientificcoreanglebetween",
                                      "Example": "Scientific.Core.md#example-scientificcoreanglebetween"}),
         ("tests/fixtures/topics", {"Lesson": "Lessons.md#measuring-angles-lessons"}),
