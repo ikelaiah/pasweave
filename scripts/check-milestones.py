@@ -97,3 +97,18 @@ Scale(2);
     run("inspect", unit, "--check-examples", ok=False)
     assert not list(root.glob("*.ppu"))
     unit.write_text(original)
+
+    run(*args, "--site-version=v1")
+    old = out / "versions/v1/api-model.json"
+    unit.write_text(original.replace("X: String", "X: Double").replace("Scale", "Factor"))
+    run(*args, "--site-version=v2")
+    new = out / "versions/v2/api-model.json"
+    assert "v2" in json.loads(new.read_bytes())["name"]
+    assert "0 removed, 0 changed, 0 added" in run("diff", old, old, "--fail-on-breaking")
+    assert "1 removed, 1 changed, 1 added" in run(
+        "diff", old, new, "--fail-on-breaking", "--output=review", ok=False)
+    for suffix in ["md", "html"]:
+        changes = (root / f"review/index.{suffix}").read_text(encoding="utf8")
+        assert "Double" in changes and "string" in changes.lower() and "Go(X: Integer)" not in changes
+    run(*args, "--site-version=v1/../outside", ok=False)
+    run("diff", old, unit, ok=False)

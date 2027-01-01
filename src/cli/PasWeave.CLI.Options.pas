@@ -29,7 +29,7 @@ type
     procedure ParseCommandLine;
   public
     SourcePath: string;
-    OutputPath: string;
+    OutputPath, SiteVersion: string;
     ProjectName: string;
     PasDoc: Boolean;
     VerifyExamples: Boolean;
@@ -226,7 +226,7 @@ end;
 
 procedure TBuildOptions.ParseCommandLine;
 var
-  I: Integer;
+  I, J: Integer;
   OptionValue: string;
   SourceExplicit: Boolean;
   FirstArg: Integer;
@@ -257,6 +257,16 @@ begin
     FirstArg := I;
     if MatchValueOption(ParamStr(I), '--output', I, OptionValue) then
       OutputPath := OptionValue
+    else if MatchValueOption(ParamStr(I), '--site-version', I, OptionValue) then
+    begin
+      if (OptionValue = '') or (Length(OptionValue) > 64) or
+        not (OptionValue[1] in ['0'..'9','v','V']) or (OptionValue[Length(OptionValue)] = '.') then
+        raise EPasWeaveInputError.Create('Use a version such as v1.2.0');
+      for J := 1 to Length(OptionValue) do
+        if not (OptionValue[J] in ['a'..'z','A'..'Z','0'..'9','-','_','.']) then
+          raise EPasWeaveInputError.Create('Invalid version label');
+      SiteVersion := OptionValue;
+    end
     else if MatchValueOption(ParamStr(I), '--project-name', I, OptionValue) then
     begin
       ProjectName := OptionValue;
