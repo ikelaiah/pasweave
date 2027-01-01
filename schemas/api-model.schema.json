@@ -331,6 +331,9 @@
         "subject": {
           "type": "string"
         },
+        "excludedComment": {
+          "type": "boolean"
+        },
         "commentStyle": {
           "type": "string"
         },

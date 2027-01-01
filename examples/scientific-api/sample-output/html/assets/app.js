@@ -162,7 +162,16 @@
     link.className = "search-result";
     link.href = root + (section ? item.url.split("#")[0] + "#" + section.anchor : item.url);
     var title = document.createElement("strong");
-    title.textContent = (section ? section.title + " · " : "") + (alias || item.qualifiedName);
+    var label = alias || item.qualifiedName;
+    if (section) title.append(section.title + " · ");
+    var parts = label.split(".");
+    var name = parts.pop();
+    if (parts.length) {
+      var scope = document.createElement("bdi");
+      parts.forEach(function (part) { scope.append(part + ".", document.createElement("wbr")); });
+      title.append(scope);
+    }
+    title.append(name);
     if (item.signature && !section) {
       var suffix = document.createElement("code");
       var lower = item.signature.toLowerCase();

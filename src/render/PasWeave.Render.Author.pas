@@ -156,7 +156,10 @@ begin
     if (G.NewCount > 0) and (G.Uncertain > 0) then
       Lines.Add('<p class="coverage">Uncertain matches: ' + EscapeHTML(G.Subjects(wcUncertain)) + '</p>');
   end;
-  if Entry.Missing then
+  if Entry.Missing and S.ExcludedComment then
+    Lines.Add('<p>Missing description. Review the comment above this declaration ' +
+      'with <code>pasweave inspect --verbose</code> using the same input. Its style is excluded.</p>')
+  else if Entry.Missing then
     Lines.Add('<p>Missing description. Add a short explanation above the declaration.</p>');
   Lines.Add('</article>');
 end;

@@ -244,6 +244,7 @@ begin
         Item.Add('subject', Diagnostic.Subject);
         Item.Add('subjectOrder', Diagnostic.SubjectOrder);
         Item.Add('commentStyle', Diagnostic.CommentStyle);
+        if Diagnostic.ExcludedComment then Item.Add('excludedComment', True);
         Item.Add('ownerCount', Diagnostic.OwnerCount);
       end;
       if Diagnostic.Change <> wcNone then
@@ -392,6 +393,7 @@ begin
           D.Subject := Required('subject');
           D.SubjectOrder := CountField('subjectOrder');
           D.CommentStyle := Required('commentStyle');
+          D.ExcludedComment := Obj.Get('excludedComment', False);
           D.OwnerCount := CountField('ownerCount');
           if (D.SymbolID = '') or (D.SymbolKind = '') or
             (D.QualifiedName = '') or (D.OwnerCount = 0) or (D.Code = '') then

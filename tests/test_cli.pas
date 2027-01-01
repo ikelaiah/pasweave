@@ -279,6 +279,61 @@ begin
     (Pos('Omitted sources: InvalidUnit.pas', StdOut) > 0));
 end;
 
+procedure CheckMixedPackage;
+const
+  Root = 'build/cli-test/mixed package';
+  PackageFile = Root + '/Demo.lpk';
+  Output = Root + '/docs';
+  CRLF = #13#10;
+var
+  StdOut, StdErr, Text: string;
+  I: Integer;
+begin
+  DeleteTree(Root);
+  WriteTextFile(PackageFile, '<CONFIG><Package><Name Value="Demo"/>' +
+    '<Files Count="1"><Item1><Filename Value="Demo.pas"/></Item1></Files></Package></CONFIG>');
+  WriteTextFile(Root + '/Demo.pas', 'unit Demo;' + CRLF + 'interface' + CRLF +
+    '{$IFDEF FPC}' + CRLF + '{' + CRLF + '  Caf' + #$C3#$A9 + CRLF + CRLF +
+    '  - First choice' + CRLF + '  - Second choice' + CRLF + '}' + CRLF +
+    '(*' + CRLF + '  ```pascal' + CRLF + '  Find(1);' + CRLF + '  ```' + CRLF +
+    '  @param Value The number.' + CRLF + '*)' + CRLF +
+    'procedure Find(Value: Integer); overload;' + CRLF +
+    '/// Existing slash description.' + CRLF +
+    'procedure Find(Value: String); overload;' + CRLF +
+    '/// Detached comment.' + CRLF + CRLF + 'procedure Other;' + CRLF +
+    '{$ENDIF}' + CRLF + 'implementation' + CRLF + 'end.');
+  for I := 1 to 2 do
+  begin
+    Expect('mixed package builds', RunCli(['build', PackageFile, '--output', Output,
+      '--author-report'], StdOut, StdErr) = 0);
+    Expect('partial coverage guides inspection even on cache hits',
+      ((Pos('[up-to-date]', StdOut) > 0) = (I = 2)) and
+      (Pos('1 of 3 public API symbols documented', StdOut) > 0) and
+      (Pos('excluded /// comment: 1', StdOut) > 0) and
+      (Pos('pasweave inspect "' + PackageFile + '" --verbose', StdOut) > 0) and
+      (Pos('Review the excluded comment', StdOut) > 0) and
+      (Pos('Add above the declaration', StdOut) = 0));
+  end;
+  Text := string(ReadUTF8File(Output + '/author-report.html'));
+  Expect('report distinguishes absent and excluded comments',
+    (Pos('Its style is excluded', Text) > 0) and (Pos('Add a short explanation', Text) > 0));
+  for I := 0 to 1 do
+  begin
+    if I = 0 then Text := string(ReadUTF8File(Output + '/markdown/units/Demo.md'))
+    else Text := string(ReadUTF8File(Output + '/html/units/Demo.html'));
+    Expect('preserve adjacent CRLF notes and exclude inactive text',
+      (Pos('Caf' + #$C3#$A9, Text) > 0) and (Pos('First choice', Text) > 0) and
+      (Pos('Second choice', Text) > 0) and (Pos('Find(1);', Text) > 0) and
+      (Pos('Existing slash', Text) = 0) and (Pos('Detached comment', Text) = 0));
+  end;
+  Expect('explicit styles silence automatic hints',
+    (RunCli(['build', PackageFile, '--output', Output, '--doc-comments=brace,paren',
+      '--author-report'], StdOut, StdErr) = 0) and (Pos('pasweave inspect', StdOut) = 0));
+  Expect('opt-in recovers just the adjacent overload description',
+    (RunCli(['build', PackageFile, '--output', Output, '--doc-comments=all'],
+      StdOut, StdErr) = 0) and (Pos('2 of 3 public API symbols documented', StdOut) > 0));
+end;
+
 procedure CheckCommentSelection;
 const
   Fixture = 'tests/fixtures/comments/CommentDialects.pas';
@@ -725,6 +780,7 @@ begin
   RunCase('usage errors', @CheckUsageErrors);
   RunCase('build and incremental parity', @CheckBuildAndIncremental);
   RunCase('failure policies', @CheckFailurePolicies);
+  RunCase('mixed package', @CheckMixedPackage);
   RunCase('comment selection and inspection', @CheckCommentSelection);
   RunCase('project configuration', @CheckProjectConfiguration);
   RunCase('discovery hints', @CheckDiscoveryHints);

@@ -51,7 +51,7 @@ type
     { All parsed declarations, including units. }
     SymbolCount: Integer;
     { Rendered API totals exclude the unit declarations. }
-    APICount, DocumentedCount: Integer;
+    APICount, DocumentedCount, ExcludedCount: Integer;
     { Source files which could not be parsed. }
     FailedFiles: string;
     { Number of attempted units including failures. }
@@ -342,6 +342,7 @@ begin
     Result.SymbolCount := Root.Get('symbolCount', 0);
     Result.APICount := Root.Get('apiCount', -1);
     Result.DocumentedCount := Root.Get('documentedCount', -1);
+    Result.ExcludedCount := Root.Get('excludedCount', 0);
     Result.FailedFiles := Root.Get('failedFiles', '');
     Result.AttemptedCount := Root.Get('attemptedCount', 0);
     Result.WarningCount := Root.Get('warningCount', 0);
@@ -414,6 +415,7 @@ begin
     Root.Add('symbolCount', AManifest.SymbolCount);
     Root.Add('apiCount', AManifest.APICount);
     Root.Add('documentedCount', AManifest.DocumentedCount);
+    Root.Add('excludedCount', AManifest.ExcludedCount);
     Root.Add('failedFiles', AManifest.FailedFiles);
     Root.Add('attemptedCount', AManifest.AttemptedCount);
     Root.Add('warningCount', AManifest.WarningCount);

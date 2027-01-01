@@ -1,6 +1,6 @@
 # PasWeave roadmap
 
-PasWeave `v0.10.0` is the stable release for the documented Free Pascal
+PasWeave `v0.10.x` is the stable series for the documented Free Pascal
 and Lazarus workflows. See the [upgrade guide](docs/upgrading.md),
 [tested configurations](docs/compatibility.md) and [public contracts](docs/contracts.md).
 The long-term compatibility commitment remains a goal for v1.0.0.

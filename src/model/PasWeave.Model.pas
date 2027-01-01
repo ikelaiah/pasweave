@@ -114,6 +114,7 @@ type
     SourceLine: Integer;
     SourceColumn: Integer;
     { Original comment text including delimiters. }
+    ExcludedComment: Boolean;
     RawDocumentation: string;
     { Normalized documentation body with directives removed. }
     MarkdownDocumentation: string;

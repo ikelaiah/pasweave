@@ -50,6 +50,8 @@ type
     HasThemeAccentAlt: Boolean;
     HasThemeFont: Boolean;
     CleanBuild: Boolean;
+    InspectHint: string;
+    CommentStylesExplicit: Boolean;
     CommentStyles: TDocumentationCommentStyles;
     DiscoveryOptions: TSourceDiscoveryOptions;
     CompilerOptions: TCompilerOptions;
@@ -178,6 +180,7 @@ begin
     ThemeFont := Config.ThemeFont;
     HasThemeFont := True;
   end;
+  CommentStylesExplicit := Config.HasComments;
   if Config.HasComments then
     CommentStyles := Config.Comments;
   if Config.Recursive then
@@ -217,11 +220,32 @@ var
   I: Integer;
   OptionValue: string;
   SourceExplicit: Boolean;
+  FirstArg: Integer;
+
+  procedure RememberInput(const Arg: string);
+  var
+    J: Integer;
+  begin
+    if InspectHint = '' then Exit;
+    for J := 1 to Length(Arg) do
+      if not (Arg[J] in ['a'..'z', 'A'..'Z', '0'..'9', '-', '_', '.', '/',
+        '\', ':', '=', ',', ' ', '*', '?']) then
+      begin
+        InspectHint := '';
+        Exit;
+      end;
+    if (Pos(' ', Arg) > 0) or (Pos('*', Arg) > 0) or (Pos('?', Arg) > 0) then
+      InspectHint := InspectHint + ' "' + Arg + '"'
+    else
+      InspectHint := InspectHint + ' ' + Arg;
+  end;
 begin
+  InspectHint := 'pasweave inspect';
   SourceExplicit := False;
   I := 2;
   while I <= ParamCount do
   begin
+    FirstArg := I;
     if MatchValueOption(ParamStr(I), '--output', I, OptionValue) then
       OutputPath := OptionValue
     else if MatchValueOption(ParamStr(I), '--project-name', I, OptionValue) then
@@ -238,6 +262,7 @@ begin
     end
     else if MatchValueOption(ParamStr(I), '--doc-comments', I, OptionValue) then
     begin
+      CommentStylesExplicit := True;
       if not TryParseDocumentationCommentStyles(OptionValue, CommentStyles) then
         raise EPasWeaveInputError.CreateFmt(
           'invalid documentation comment styles: %s ' +
@@ -404,8 +429,24 @@ begin
     end
     else
       raise EPasWeaveInputError.Create('only one source path may be supplied');
+    { Replay only input options. Never echo publishing URLs or templates. }
+    case Copy(ParamStr(FirstArg), 1, Pos('=', ParamStr(FirstArg) + '=') - 1) of
+      '--config', '--visibility', '--recursive', '--no-recursive', '--include',
+      '--exclude', '--unit-path', '--include-path', '--define', '--target-os',
+      '--target-cpu', '--build-mode', '--package-path':
+        begin
+          RememberInput(ParamStr(FirstArg));
+          if I <> FirstArg then RememberInput(ParamStr(I));
+        end;
+    else
+      if Copy(ParamStr(FirstArg), 1, 1) <> '-' then RememberInput(ParamStr(FirstArg));
+    end;
     Inc(I);
   end;
+  if InspectHint = '' then
+    InspectHint := 'pasweave inspect --verbose with the same input and configuration'
+  else
+    InspectHint := InspectHint + ' --verbose';
 end;
 
 

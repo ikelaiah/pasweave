@@ -782,7 +782,7 @@ begin
       ElementSourceText := ASourceTexts.TextFor(ElementSourceFile);
       ParseDocumentationComment(ElementSourceText, AElement.SourceLinenumber,
         ACommentStyles, Symbol.RawDocumentation,
-        Symbol.MarkdownDocumentation, Symbol.Directives);
+        Symbol.MarkdownDocumentation, Symbol.Directives, @Symbol.ExcludedComment);
     end;
     Symbol.ParentSymbolID := AParentSymbolID;
     Symbol.ID := StableSymbolID(Kind, QualifiedName, DeclarationText);

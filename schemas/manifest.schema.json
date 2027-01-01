@@ -32,6 +32,10 @@
       "type": "integer",
       "minimum": 0
     },
+    "excludedCount": {
+      "type": "integer",
+      "minimum": 0
+    },
     "documentedCount": {
       "type": "integer",
       "minimum": 0

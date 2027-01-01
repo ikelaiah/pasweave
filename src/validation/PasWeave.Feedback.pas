@@ -185,7 +185,9 @@ begin
 
   if First.Code = DiagnosticCodeMissingParameter then
   begin
-    if First.CommentStyle <> '' then Result := 'Add inside the existing comment' + Lines
+    if First.ExcludedComment then
+      Result := 'Review the excluded comment before documenting parameters: ' + Names
+    else if First.CommentStyle <> '' then Result := 'Add inside the existing comment' + Lines
     else if Style = 'slash' then Result := 'Add above the declaration' + Lines
     else if Style = 'paren' then Result := 'Add above the declaration' + #10 + '(*' + Lines + #10 + '*)'
     else Result := 'Add above the declaration' + #10 + '{' + Lines + #10 + '}';

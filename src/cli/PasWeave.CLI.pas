@@ -250,7 +250,9 @@ end;
 function TBuildPipeline.BuildManifestFromLedger: TManifest;
 var
   Entries: TStringList;
-  I: Integer;
+  I, J: Integer;
+  U: TDocUnit;
+  S: TDocSymbol;
 begin
   Result := TManifest.Create;
   Result.SchemaVersion := ManifestSchemaVersion;
@@ -261,7 +263,14 @@ begin
   Result.FailedFiles := Project.FailedFiles;
   for I := 0 to Project.Units.Count - 1 do
   begin
-    Inc(Result.APICount, IndexedSymbolCount(TDocUnit(Project.Units[I])));
+    U := TDocUnit(Project.Units[I]);
+    for J := 0 to U.Symbols.Count - 1 do
+    begin
+      S := TDocSymbol(U.Symbols[J]);
+      if S.ExcludedComment and IsIndexedAPIKind(S.Kind) and
+        IsEffectivelyRenderable(U, S) then Inc(Result.ExcludedCount);
+    end;
+    Inc(Result.APICount, IndexedSymbolCount(U));
     Inc(Result.DocumentedCount,
       DocumentedIndexedSymbolCount(TDocUnit(Project.Units[I])));
   end;
@@ -719,11 +728,16 @@ begin
     AManifest.UnitCount, ' of ', AManifest.AttemptedCount,
     ' unit', Plural(AManifest.AttemptedCount), '. ', AManifest.WarningCount, ' warning', Plural(AManifest.WarningCount),
     ' and ', AManifest.ErrorCount, ' error', Plural(AManifest.ErrorCount), '.');
-  if (AManifest.UnitCount > 0) and (AManifest.DocumentedCount = 0) then
-    WriteLn('No API symbol descriptions found. Run pasweave inspect with the same input ',
-      'to check comment styles.');
   WriteLn(AManifest.DocumentedCount, ' of ', AManifest.APICount, ' ', Scope,
     ' API symbols documented across ', AManifest.UnitCount, UnitLabel);
+  if (AManifest.ExcludedCount > 0) and not Options.CommentStylesExplicit then
+  begin
+    WriteLn('API declarations with an excluded /// comment: ', AManifest.ExcludedCount);
+    WriteLn('Review before enabling this style. Run ', Options.InspectHint);
+  end
+  else if (AManifest.UnitCount > 0) and (AManifest.DocumentedCount = 0) then
+    WriteLn('No API symbol descriptions found. Run pasweave inspect with the same input ',
+      'to check comment styles.');
   WriteLn('HTML       ', Root, 'html', PathDelim, 'index.html');
   WriteLn('Markdown   ', Root, 'markdown', PathDelim, 'index.md');
   if Options.AuthorReport then WriteLn('Author report  ', Root, AuthorReportFilename);

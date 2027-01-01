@@ -76,7 +76,10 @@ code { font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font
 .permalink:hover, .permalink:focus-visible { background: var(--surface-2); color: var(--accent); }
 .lesson-links { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .lesson-links a { display: inline-flex; align-items: center; min-height: 44px; }
-.search-result:hover { background: var(--surface-2); }
+.search-result:hover, .search-result:focus-visible { background: var(--surface-2); }
+.search-result:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.search-result bdi { color: var(--muted); font-weight: 500; }
+@media (max-width: 600px) { .search-result bdi { display: block; font-size: .875rem; line-height: 1.4; } }
 .search-result strong { min-width: 0; overflow-wrap: anywhere; }
 .search-reset { margin: 0 8px 8px; padding: 8px 12px; color: var(--link); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
 .search-reset:hover { background: var(--surface-2); }
