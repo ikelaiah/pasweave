@@ -31,7 +31,7 @@ uses
   PasWeave.Model.JSON, PasWeave.Output, PasWeave.Parser, PasWeave.SourceLinks,
   PasWeave.Render.Markdown, PasWeave.Render.HTML, PasWeave.Render.Author,
   PasWeave.Render.HTML.Assets, PasWeave.Render.Support, PasWeave.Validation,
-  PasWeave.FPDoc.Reader, PasWeave.FPDoc, PasWeave.Preview, PasWeave.Version;
+  PasWeave.Examples, PasWeave.FPDoc.Reader, PasWeave.FPDoc, PasWeave.Preview, PasWeave.Version;
 
 procedure PrintUsage;
 begin
@@ -45,6 +45,7 @@ begin
   WriteLn('  pasweave inspect [<input>] [--config=<pasweave.json>] [--verbose]');
   WriteLn('    Review all comment styles without writing output. Supports build input options.');
   WriteLn('  pasweave build [<unit-or-directory>] [--output <directory>]');
+  WriteLn('                 [--check-examples]  compile trusted Pascal programs with fpc');
   WriteLn('                 [--fpdoc=<file-or-folder>] [--merge=source-first|xml-first|strict]');
   WriteLn('                 [--config=<pasweave.json>] [--visibility=<public|all>]');
   WriteLn('                 [--project-name <name>] [--doc-comments=<styles>]');
@@ -383,6 +384,7 @@ begin
   AppendConfigValue('source-path',
     StringReplace(Options.SourcePath, '\', '/', [rfReplaceAll]));
   AppendConfigValue('project-name', Options.ProjectName);
+  if Options.VerifyExamples then AppendConfigFlag('check-examples',True);
   if Options.XMLPaths.Count > 0 then AppendConfigValue('merge', Options.MergePolicy);
   if Options.PasDoc then AppendConfigValue('compat', 'pasdoc');
   AppendConfigValue('markdown-target', Options.MarkdownTarget);
@@ -612,7 +614,7 @@ begin
   if ManifestExisted and not Assigned(OldManifest) then
     WriteLn(StdErr, 'pasweave: warning: manifest.json is unreadable or ' +
       'invalid; rebuilding from scratch');
-  if (not Options.CleanBuild) and Assigned(OldManifest) and
+  if not Options.VerifyExamples and (not Options.CleanBuild) and Assigned(OldManifest) and
     OldManifest.Verified and (OldManifest.PasWeaveVersion = PasWeaveVersion) and
     (OldManifest.APICount >= 0) and (OldManifest.DocumentedCount >= 0) and
     (OldManifest.InputFingerprint = Fingerprint) and
@@ -887,6 +889,10 @@ begin
     WriteLn('Cache check  ', MonotonicMilliseconds - InputTick, ' ms');
   InputTick := MonotonicMilliseconds;
   BuildProjectModel(Options.CommentStyles);
+  if Options.VerifyExamples then
+    if IsLazarusInput then CheckExamples(Project,ExpandFileName(LazarusConfiguration.SourceRoot),Options.CompilerOptions)
+    else if DirectoryExists(Options.SourcePath) then CheckExamples(Project,ExpandFileName(Options.SourcePath),Options.CompilerOptions)
+    else CheckExamples(Project,ExtractFileDir(ExpandFileName(Options.SourcePath)),Options.CompilerOptions);
   Result := RenderAndReport;
 end;
 

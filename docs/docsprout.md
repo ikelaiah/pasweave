@@ -6,7 +6,7 @@ can put both in one searchable manual, with Pascal highlighting, copy
 buttons, rendered math and an optional offline ZIP. PasWeave's standalone
 HTML remains available separately with its symbol index and diagrams.
 
-**Tested with PasWeave 0.15.0 and DocSprout 1.22.0.** Pass
+**Tested with PasWeave 0.16.0 and DocSprout 1.22.0.** Pass
 `--markdown-target=docsprout` to generate links that match DocSprout's
 heading IDs. Repeated labels such as Parameters become bold text. Authored
 headings move under their symbols. Overloads and names that produce the same
@@ -211,3 +211,31 @@ generated Markdown tree together so the links in `index.md` keep working.
 Use a plain heading like `## Example` for a local note. Nested headings and
 content inside code fences stay out of the featured list. Entries follow unit
 name and source order. No extra comment styles or configuration are required.
+
+### Compile complete examples
+
+For trusted projects, run `pasweave build src --check-examples`. This requires
+`fpc` on PATH. In a declaration or unit comment, add a complete program.
+
+~~~pascal
+(*
+  ## Example: Print a distance
+
+  ```pascal
+  program ShowDistance;
+  uses Distances;
+  begin
+    WriteLn(Kilometres(2500));
+  end.
+  ```
+*)
+~~~
+
+Use a closed pascal or pas fence whose first nonblank line starts with
+`program `. Fragments are counted separately. Each check calls the host
+compiler with -Cn in a temporary directory. It uses the source root, unit
+paths, include paths and defines. It never links or runs the program.
+Cross-compilation settings are not applied. Review compiler directives and
+dependencies first, including any imported XML. Compilation is not sandboxed.
+PW420 identifies the declaration and failing block. Fix it and repeat the
+command. Opting in always rechecks, even on an unchanged build.
