@@ -33,6 +33,7 @@ jobs:
       - name: Test and build PasWeave
         run: |
           make test
+          python3 scripts/check-onboarding.py build/bin/pasweave
           make
 
       - name: Validate JSON contracts and rehearse upgrades

@@ -6,7 +6,7 @@
 [![Free Pascal](https://img.shields.io/badge/Free%20Pascal-3.2.2%2B-14b8a6)](docs/parser-integration.md)
 [![Lazarus](https://img.shields.io/badge/Lazarus-.lpi%20%7C%20.lpk-7c3aed)](docs/lazarus-projects.md)
 [![Windows](https://img.shields.io/badge/platform-Windows%20x86--64-2563eb)](docs/releasing.md)
-[![Version](https://img.shields.io/badge/version-0.10.2-635bff)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.11.0-635bff)](CHANGELOG.md)
 [![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-10b981)](https://github.com/ikelaiah/pasweave/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/ikelaiah/pasweave/pages.yml?branch=main&label=tests)](https://github.com/ikelaiah/pasweave/actions/workflows/pages.yml)
 [![Documentation](https://img.shields.io/badge/docs-live-0ea5e9)](https://ikelaiah.github.io/pasweave/)
@@ -30,9 +30,9 @@ network connection, or registry changes.
 
 [View the live showcase](https://ikelaiah.github.io/pasweave/) ·
 [Download for Windows](https://github.com/ikelaiah/pasweave/releases) ·
-[Read the v0.10.2 release notes](docs/release-notes/RELEASE_NOTE_v0.10.2.md)
+[Read the v0.11.0 release notes](docs/release-notes/RELEASE_NOTE_v0.11.0.md)
 
-**v0.10.2 is a stable release for Free Pascal and Lazarus projects.**
+**v0.11.0 is a stable release for Free Pascal and Lazarus projects.**
 PasWeave focuses on `{$mode objfpc}` unit interfaces.
 Check the [tested platforms and projects](docs/compatibility.md) and
 [scope and limitations](#scope-and-limitations) for your toolchain.
@@ -52,6 +52,18 @@ Choose a starting point:
 <a id="quick-start"></a>
 
 ## 🚀 Quick start
+
+With PasWeave installed, run these commands from a trusted project root.
+
+~~~text
+pasweave init
+pasweave build
+pasweave serve
+~~~
+
+Open [the local preview](http://127.0.0.1:8080/) and edit a Pascal comment.
+See [project setup](docs/project-configuration.md#initialize-and-preview) for input selection and preview settings.
+
 
 Run one of these commands from your project directory. Replace `src` or
 `MyPackage.lpk` with your own source folder or package filename.

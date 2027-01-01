@@ -1,0 +1,1 @@
+- Run `pasweave init` in a project, then `pasweave build` or `pasweave serve` to preview changes locally.

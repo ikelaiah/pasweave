@@ -31,7 +31,7 @@ uses
   PasWeave.Model.JSON, PasWeave.Output, PasWeave.Parser, PasWeave.SourceLinks,
   PasWeave.Render.Markdown, PasWeave.Render.HTML, PasWeave.Render.Author,
   PasWeave.Render.HTML.Assets, PasWeave.Render.Support, PasWeave.Validation,
-  PasWeave.Version;
+  PasWeave.Preview, PasWeave.Version;
 
 procedure PrintUsage;
 begin
@@ -39,6 +39,9 @@ begin
   WriteLn;
   WriteLn('Usage:');
   WriteLn('  pasweave --version');
+  WriteLn('  pasweave init [<input>]   Create pasweave.json in this directory');
+  WriteLn('  pasweave build            Build the local pasweave.json');
+  WriteLn('  pasweave serve            Preview the local project at http://127.0.0.1:8080/');
   WriteLn('  pasweave inspect [<input>] [--config=<pasweave.json>] [--verbose]');
   WriteLn('    Review all comment styles without writing output. Supports build input options.');
   WriteLn('  pasweave build [<unit-or-directory>] [--output <directory>]');
@@ -163,7 +166,7 @@ type
   public
     constructor Create(AOptions: TBuildOptions; AStartTick: QWord);
     destructor Destroy; override;
-    function Run: Integer;
+    function Run(const Previous: string): Integer;
     function Inspect: Integer;
   end;
 
@@ -850,7 +853,7 @@ begin
   Result := PolicyExitCode;
 end;
 
-function TBuildPipeline.Run: Integer;
+function TBuildPipeline.Run(const Previous: string): Integer;
 var
   CachedExitCode: Integer;
 begin
@@ -859,6 +862,7 @@ begin
   BuildConfigurationText;
   PrepareFeedback;
   ComputeFingerprint;
+  if (Previous <> '') and (Previous = Fingerprint) then Exit(0);
   InputTick := MonotonicMilliseconds;
   if Options.Verbose then WriteLn('Discovery and fingerprint  ', InputTick - StartTick, ' ms');
   if TryUseCachedOutput(CachedExitCode) then
@@ -924,7 +928,7 @@ begin
   end;
 end;
 
-function RunBuild(AInspect: Boolean): Integer;
+function RunBuild(AInspect: Boolean; var Revision, Root: string): Integer;
 var
   Options: TBuildOptions;
   Pipeline: TBuildPipeline;
@@ -944,7 +948,14 @@ begin
         if AInspect then
           Result := Pipeline.Inspect
         else
-          Result := Pipeline.Run;
+        begin
+          Result := Pipeline.Run(Revision);
+          if Result = 0 then
+          begin
+            Revision := Pipeline.Fingerprint;
+            Root := Options.OutputPath;
+          end;
+        end;
       except
         on E: ENoMatchingSources do
           raise EPasWeaveInputError.Create(E.Message + DiscoveryHints(Options));
@@ -958,6 +969,8 @@ begin
 end;
 
 function RunPasWeave: Integer;
+var
+  Revision, Root: string;
 begin
   try
     if (ParamCount = 0) or (ParamStr(1) = '--help') or
@@ -971,9 +984,12 @@ begin
       WriteLn('PasWeave ', PasWeaveVersion);
       Exit(0);
     end;
+    if ParamStr(1) = 'init' then Exit(InitProject);
+    if ParamStr(1) = 'serve' then Exit(ServeProject(@RunBuild));
     if (ParamStr(1) <> 'build') and (ParamStr(1) <> 'inspect') then
       raise EPasWeaveInputError.CreateFmt('unknown command: %s', [ParamStr(1)]);
-    Result := RunBuild(ParamStr(1) = 'inspect');
+    Revision := '';
+    Result := RunBuild(ParamStr(1) = 'inspect', Revision, Root);
   except
     on E: EUnsafeOutput do
     begin

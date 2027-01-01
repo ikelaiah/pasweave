@@ -476,6 +476,8 @@ var
   ProjectConfig: TProjectConfig;
 begin
   ScanConfigOption;
+  if (ParamCount = 1) and FileExists('pasweave.json') then
+    ConfigFilename := 'pasweave.json';
   if (ConfigFilename <> '') and not HelpRequestedOnCommandLine then
   begin
     ProjectConfig := LoadProjectConfig(ConfigFilename);
