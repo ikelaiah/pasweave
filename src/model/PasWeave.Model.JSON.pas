@@ -122,6 +122,19 @@ begin
   end;
 end;
 
+function OriginsJSON(S: TDocSymbol): TJSONArray;
+var
+  Origin: TDocOrigin;
+begin
+  Result := TJSONArray.Create;
+  if S.RawDocumentation <> '' then
+    Result.Add(TJSONObject.Create(['kind', 'source', 'file', S.SourceFilename,
+      'line', S.SourceLine]));
+  for Origin in S.Origins do
+    Result.Add(TJSONObject.Create(['kind', 'fpdoc', 'field', Origin.Field,
+      'file', Origin.Filename, 'package', Origin.PackageName, 'element', Origin.Element]));
+end;
+
 function SymbolToJSON(ASymbol: TDocSymbol): TJSONObject;
 var
   I: Integer;
@@ -162,6 +175,8 @@ begin
   Result.Add('sourceFilename', ASymbol.SourceFilename);
   Result.Add('sourceLine', ASymbol.SourceLine);
   Result.Add('sourceColumn', ASymbol.SourceColumn);
+  if Length(ASymbol.Origins) > 0 then
+    Result.Add('documentationOrigins', OriginsJSON(ASymbol));
   Result.Add('rawDocumentation', ASymbol.RawDocumentation);
   Result.Add('markdownDocumentation', ASymbol.MarkdownDocumentation);
   Result.Add('directives', DirectivesToJSON(ASymbol.Directives));

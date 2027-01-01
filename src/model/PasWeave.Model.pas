@@ -86,6 +86,10 @@ type
     PassingMode, TypeName: string;
   end;
 
+  TDocOrigin = record
+    Field, Filename, Element, PackageName: string;
+  end;
+
   TDocSymbol = class;
   TDocUnit = class;
 
@@ -126,6 +130,7 @@ type
     { Review flags. Excluded text is never added to the document. }
     ExcludedComment, TrailingBlock: Boolean;
     { Original comment text including delimiters. }
+    Origins: array of TDocOrigin;
     RawDocumentation: string;
     InlineReferences: array of TInlineReference;
     { Normalized documentation body with directives removed. }
@@ -199,6 +204,7 @@ type
     ConfigurationSource: string;
     { Normalized effective configuration text used for the build fingerprint. }
     ConfigurationText: string;
+    XMLSummary: string;
     PasDocConverted, PasDocReview: Integer;
     DiagnosticContext: string;
     Comparison: TWarningComparison;

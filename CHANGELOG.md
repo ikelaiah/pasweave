@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### v0.15.0
+
+- Merge FPDoc descriptions with source comments and review conflicts in the author report.
+
 ## [0.14.0] - 2027-01-01
 
 ### Added

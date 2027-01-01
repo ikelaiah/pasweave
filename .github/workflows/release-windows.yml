@@ -117,6 +117,7 @@ jobs:
           python scripts/check-contracts.py dist/pasweave.exe
           python scripts/check-onboarding.py dist/pasweave.exe
           python scripts/check-pasdoc.py dist/pasweave.exe
+          python scripts/check-milestones.py dist/pasweave.exe
 
       - name: Check out the pinned Lazarus package
         uses: actions/checkout@v6

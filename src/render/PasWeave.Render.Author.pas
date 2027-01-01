@@ -164,6 +164,41 @@ begin
   Lines.Add('</article>');
 end;
 
+procedure RenderImports(Lines: TStrings; P: TDocProject);
+var
+  I: Integer;
+  D: TDiagnostic;
+  U: TDocUnit;
+  S: TDocSymbol;
+  URL: string;
+begin
+  if P.XMLSummary = '' then Exit;
+  Lines.Add('<section id="imports" style="overflow-wrap:anywhere"><h2>FPDoc import</h2><p>' +
+    EscapeHTML(P.XMLSummary) + '</p>');
+  Lines.Add('<label hidden>Filter by name, file or diagnostic <input type="search" style="max-width:100%"></label>');
+  for I := 0 to P.Warnings.Count + P.Errors.Count - 1 do
+  begin
+    if I < P.Warnings.Count then D := TDiagnostic(P.Warnings[I])
+    else D := TDiagnostic(P.Errors[I-P.Warnings.Count]);
+    if (D.Code < 'PW413') or (D.Code > 'PW418') then Continue;
+    Lines.Add('<details><summary>' + EscapeHTML(D.Code + '  ' + D.Subject) +
+      '</summary><p>' + EscapeHTML(DiagnosticLocation(D)) + '</p>');
+    if D.Details <> '' then Lines.Add('<pre style="white-space:pre-wrap">' + EscapeHTML(D.Details) + '</pre>');
+    S := FindProjectSymbolByID(P,D.SymbolID,U);
+    if Assigned(S) and IsEffectivelyRenderable(U,S) then
+    begin
+      URL := 'html/units/' + HTMLUnitFilename(U);
+      if S.Kind <> skUnit then URL := URL + '#' + HTMLSymbolAnchor(S);
+      Lines.Add('<a href="' + EscapeHTML(URL) + '">Read ' + EscapeHTML(S.QualifiedName) + '</a>');
+    end;
+    Lines.Add('</details>');
+  end;
+  Lines.Add('<p role="status"></p></section><script>(()=>{const box=document.getElementById("imports"),'+
+    'rows=box.querySelectorAll("details");if(!rows.length)return;box.querySelector("label").hidden=false;'+
+    'box.querySelector("input").oninput=e=>{let n=0;for(const row of rows){row.hidden=!row.textContent.toLowerCase().includes(e.target.value.toLowerCase());'+
+    'if(!row.hidden)n++}box.querySelector("[role=status]").textContent=n+" of "+rows.length+" issues"}})()</script>');
+end;
+
 procedure WriteAuthorReport(AProject: TDocProject; AGroups: TObjectList;
   const AOutput, AStyle: string; AShowThreshold: Boolean);
 var
@@ -246,6 +281,7 @@ begin
       EscapeHTML(AProject.ProjectMark) + '</span>' + EscapeHTML(AProject.Name) +
       '</div><a href="html/index.html">API reference</a></header>');
     Lines.Add('<h1>Author report</h1>');
+    RenderImports(Lines,AProject);
     if AProject.PasDocConverted + AProject.PasDocReview > 0 then
     begin
       Lines.Add('<section aria-labelledby="pasdoc"><h2 id="pasdoc">PasDoc migration</h2><p>' +

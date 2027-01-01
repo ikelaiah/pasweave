@@ -14,6 +14,7 @@ The long-term compatibility commitment remains a goal for v1.0.0.
 | v0.12.0 | Find APIs by input and return types and follow type relationships. |
 | v0.13.0 | Publish tutorials and examples alongside reference pages. |
 | v0.14.0 | Preview existing PasDoc tags and publish resolved references without editing source. |
+| v0.15.0 | Merge FPDoc descriptions with source comments and review conflicts in the author report. |
 | v1.0.0 | Publish reproducible offline HTML and Markdown with stable links and a supported upgrade path. |
 
 This roadmap defines outcomes and release gates rather than dates. A milestone
