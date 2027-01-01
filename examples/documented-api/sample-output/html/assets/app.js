@@ -1,5 +1,101 @@
 (function () {
   "use strict";
+  function setupOutline() {
+    const rail = document.querySelector(".unit-navigation");
+    const articles = Array.from(document.querySelectorAll("article.symbol[id]"));
+    if (!rail || !articles.length) return;
+    const wide = window.matchMedia("(min-width: 1000px)");
+    const unit = document.querySelector(".unit-heading h1").textContent + ".";
+    const entries = articles.map(article => {
+      const full = article.querySelector("h3").textContent;
+      const name = full.startsWith(unit) ? full.slice(unit.length) : full;
+      const signature = article.querySelector(".declaration");
+      const code = signature ? signature.textContent.trim() : "";
+      return {article, name, code, key: (name + " " + code).toLowerCase()};
+    });
+    const names = new Set(), repeated = new Set();
+    for (const entry of entries) {
+      if (names.has(entry.name)) repeated.add(entry.name);
+      names.add(entry.name);
+    }
+    const outline = document.createElement("details");
+    outline.className = "unit-outline";
+    const summary = document.createElement("summary");
+    summary.textContent = "Symbols in this unit (" + entries.length + ")";
+    const filter = document.createElement("input");
+    filter.type = "search";
+    filter.placeholder = "Filter by name or type";
+    filter.setAttribute("aria-label", "Filter symbols in this unit");
+    const status = document.createElement("div");
+    status.setAttribute("role", "status");
+    const list = document.createElement("ul");
+    const more = document.createElement("button");
+    more.type = "button";
+    more.textContent = "Show more symbols";
+    outline.append(summary, filter, status, list, more);
+    rail.append(outline);
+    function resize() { outline.open = wide.matches; }
+    resize();
+    if (wide.addEventListener) wide.addEventListener("change", resize);
+    let matches, shown, active;
+    const links = new Map();
+    function highlight() {
+      if (active) active.removeAttribute("aria-current");
+      active = links.get(location.hash);
+      if (active) active.setAttribute("aria-current", "location");
+    }
+    function batch() {
+      const start = shown;
+      const stop = Math.min(start + 40, matches.length);
+      for (; shown < stop; shown++) {
+        const entry = matches[shown];
+        const row = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = "#" + entry.article.id;
+        link.textContent = entry.name;
+        if (repeated.has(entry.name) && entry.code) {
+          const signature = document.createElement("small");
+          signature.textContent = entry.code;
+          link.append(signature);
+        }
+        links.set(link.hash, link);
+        row.append(link);
+        list.append(row);
+      }
+      more.hidden = shown === matches.length;
+      status.textContent = matches.length ? (filter.value || !more.hidden ?
+        "Showing " + shown + " of " + matches.length : "") : "No matches. Clear the filter to see all symbols.";
+      highlight();
+      if (start) list.children[start].firstChild.focus();
+    }
+    function updateOutline() {
+      const query = filter.value.trim().toLowerCase();
+      matches = query ? entries.filter(entry => entry.key.includes(query)) : entries;
+      shown = 0;
+      links.clear();
+      list.replaceChildren();
+      batch();
+    }
+    filter.addEventListener("input", updateOutline);
+    filter.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        filter.value = "";
+        updateOutline();
+      } else if (event.key === "ArrowDown" && list.firstChild) {
+        event.preventDefault();
+        list.firstChild.firstChild.focus();
+      }
+    });
+    more.addEventListener("click", batch);
+    list.addEventListener("click", event => {
+      if (!wide.matches && event.target.closest("a") && !event.ctrlKey && !event.metaKey && !event.shiftKey)
+        outline.open = false;
+    });
+    window.addEventListener("hashchange", highlight);
+    updateOutline();
+  }
+  setupOutline();
   var directory = document.querySelector("[data-unit-filter]");
   if (directory) {
     directory.hidden = false;
@@ -84,7 +180,12 @@
   var filters = [unitFilter, kindFilter, visibilityFilter, documentationFilter];
   var options = panel.querySelector("[data-search-options]");
   var filterCount = panel.querySelector("[data-filter-count]");
-  options.open = window.matchMedia("(min-width: 961px)").matches;
+  const shortcut = document.createElement("kbd");
+  shortcut.className = "search-shortcut";
+  shortcut.setAttribute("aria-hidden", "true");
+  shortcut.textContent = "/";
+  input.setAttribute("aria-keyshortcuts", "/");
+  input.after(shortcut);
   var entries = window.PASWEAVE_SEARCH_INDEX || [];
   var root = document.body.dataset.siteRoot || "";
   var hint = document.createElement("p");
@@ -405,6 +506,29 @@
     var symbolEntries = Array.prototype.slice.call(symbolIndex.querySelectorAll("[data-symbol-entry]"));
     var symbolSections = Array.prototype.slice.call(symbolIndex.querySelectorAll("[data-symbol-letter]"));
     var symbolStatus = symbolIndex.querySelector("[data-symbol-status]");
+    const narrow = document.createElement("input");
+    narrow.type = "search";
+    narrow.placeholder = "Name or unit";
+    const label = document.createElement("label");
+    label.className = "index-query";
+    label.textContent = "Filter symbols";
+    label.append(narrow);
+    const controls = document.createElement("div");
+    controls.className = "index-controls";
+    const categories = symbolIndex.querySelector(".symbol-filters");
+    categories.before(controls);
+    controls.append(label, categories);
+    const keys = symbolEntries.map(entry => {
+      const unit = entry.querySelector(".symbol-index-unit");
+      return ((unit ? unit.textContent + "." : "") + entry.querySelector("a").textContent).toLowerCase();
+    });
+    narrow.addEventListener("input", updateSymbolIndex);
+    narrow.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      narrow.value = "";
+      updateSymbolIndex();
+    });
     function symbolGroups() {
       return symbolFilters.filter(function (filter) { return filter.checked; })
         .map(function (filter) { return filter.value; });
@@ -412,8 +536,9 @@
     function updateSymbolIndex() {
       var groups = symbolGroups();
       var visible = 0;
-      symbolEntries.forEach(function (entry) {
-        var shown = groups.indexOf(entry.getAttribute("data-symbol-kind")) >= 0;
+      const query = narrow.value.trim().toLowerCase();
+      symbolEntries.forEach(function (entry, i) {
+        const shown = groups.includes(entry.dataset.symbolKind) && keys[i].includes(query);
         entry.hidden = !shown;
         if (shown) visible += 1;
       });
@@ -424,7 +549,7 @@
         if (jump) jump.hidden = !any;
       });
       if (symbolStatus) {
-        symbolStatus.textContent = visible + (visible === 1 ? " symbol" : " symbols");
+        symbolStatus.textContent = !visible ? "No matches. Check the name and categories." : visible + (visible === 1 ? " symbol" : " symbols");
       }
     }
     symbolFilters.forEach(function (filter) {
@@ -466,8 +591,7 @@
     var links = visibleUnitLinks();
     if (!links.length) return;
     var index = links.indexOf(current);
-    if (offset === 1 && index === links.length - 1 && !more.hidden) more.focus();
-    else links[(index + offset + links.length) % links.length].focus();
+    links[(index + offset + links.length) % links.length].focus();
   }
   function closeUnitSwitcher() {
     unitSwitcher.open = false;

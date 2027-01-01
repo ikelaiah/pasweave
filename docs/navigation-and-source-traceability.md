@@ -4,6 +4,15 @@ PasWeave v0.5.0 adds repository source links, complete model-backed
 relationship navigation, and filtered offline search without changing the
 existing unit-page or stable-symbol-anchor formats.
 
+## v0.20.0 reader navigation
+
+For a project-wide task, start in **Symbols Index** and combine a unit or
+symbol name with one or more categories. For a question about a single
+unit, open **Symbols in this unit** and filter the declarations in place.
+For a phrase from a tutorial, press `/` and use the main search. See the
+[HTML renderer guide](html-renderer.md) for keyboard controls, mobile
+behaviour and support without JavaScript.
+
 ## v0.9.2 type members and inheritance
 
 Open a type on its unit page to see linked signatures. For example,

@@ -19,6 +19,7 @@ The long-term compatibility commitment remains a goal for v1.0.0.
 | v0.17.0 | Build versioned sites and compare public declarations in HTML and Markdown. |
 | v0.18.0 | Link qualified @see references across packages and filter unit directories by namespace. |
 | v0.19.0 | Verify Linux x86-64 archives and Windows binaries before release, improve keyboard focus and limit preview data exposure. |
+| v0.20.0 | Browse units and declarations with a responsive symbol outline and a redesigned HTML reference. |
 | v1.0.0 | Publish reproducible offline HTML and Markdown with stable links and a supported upgrade path. |
 
 This roadmap defines outcomes and release gates rather than dates. A milestone
