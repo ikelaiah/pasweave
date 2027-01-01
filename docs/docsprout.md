@@ -6,7 +6,7 @@ can put both in one searchable manual, with Pascal highlighting, copy
 buttons, rendered math and an optional offline ZIP. PasWeave's standalone
 HTML remains available separately with its symbol index and diagrams.
 
-**Tested with PasWeave 0.17.0 and DocSprout 1.22.0.** Pass
+**Tested with PasWeave 0.18.0 and DocSprout 1.22.0.** Pass
 `--markdown-target=docsprout` to generate links that match DocSprout's
 heading IDs. Repeated labels such as Parameters become bold text. Authored
 headings move under their symbols. Overloads and names that produce the same

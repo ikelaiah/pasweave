@@ -4,16 +4,41 @@
   if (directory) {
     directory.hidden = false;
     var rows = document.querySelectorAll(".unit-list li");
-    directory.querySelector("input").addEventListener("input", function () {
-      var query = this.value.trim().toLowerCase();
-      var count = 0;
-      rows.forEach(function (row) {
-        row.hidden = !row.querySelector("div").textContent.toLowerCase().includes(query);
-        if (!row.hidden) count++;
+    const input = directory.querySelector("input");
+    const names = new Map();
+    const units = Array.from(rows, function (row) {
+      const name = row.querySelector(".unit-link").textContent;
+      const group = name.includes(".") ? name.split(".")[0] : "";
+      if (group) names.set(group, (names.get(group) || 0) + 1);
+      return {row: row, group: group, text: row.querySelector("div").textContent.toLowerCase()};
+    });
+    const scope = document.createElement("select");
+    scope.setAttribute("aria-label", "Unit namespace");
+    scope.setAttribute("aria-controls", "units");
+    scope.add(new Option("All namespaces", ""));
+    names.forEach(function (count, name) {
+      if (count > 1 && count < rows.length) scope.add(new Option(name + " (" + count + ")", name));
+    });
+    if (scope.length > 1) directory.before(scope);
+    function filterUnits() {
+      const query = input.value.trim().toLowerCase();
+      let count = 0;
+      units.forEach(function (item) {
+        item.row.hidden = (scope.value && item.group !== scope.value) || !item.text.includes(query);
+        if (!item.row.hidden) count++;
       });
       document.querySelector("[data-unit-count]").textContent = count ?
-        count + " of " + rows.length + " units" : "No matching units. Clear the filter to show all units.";
+        count + " of " + rows.length + " units" : "No matching units. Clear the filters to show all units.";
+    }
+    input.addEventListener("input", filterUnits);
+    scope.addEventListener("change", filterUnits);
+    input.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      input.value = scope.value = "";
+      filterUnits();
     });
+    window.addEventListener("pageshow", filterUnits);
   }
   document.querySelectorAll(".prose pre > code.language-pascal").forEach(function (code) {
     var pre = code.parentElement;

@@ -199,6 +199,37 @@ def check_example(browser, root):
     page.close()
 
 
+def check_directory(browser, work):
+    repo = Path(__file__).resolve().parents[1]
+    for namespace in ["Travel", "Maps"]:
+        for number in range(12):
+            name = f"{namespace}.Item{number}"
+            (work / f"{name}.pas").write_text(f"unit {name}; interface implementation end.")
+    subprocess.run([repo / "build/bin/pasweave", "build", work, "--output", work / "out"],
+                   check=True)
+    handler = partial(Handler, directory=str(work / "out/html"))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            for width in [320, 1280]:
+                page = browser.new_page(viewport={"width": width, "height": 800})
+                page.goto(f"http://127.0.0.1:{server.server_port}/")
+                scope = page.get_by_label("Unit namespace")
+                scope.select_option("Travel")
+                expect(page.locator(".unit-list li:visible")).to_have_count(12)
+                field = page.locator("[data-unit-filter] input")
+                field.fill("item11")
+                expect(page.locator(".unit-list li:visible a")).to_have_text(["Travel.Item11"])
+                field.fill("absent")
+                expect(page.locator("[data-unit-count]")).to_contain_text("No matching")
+                field.press("Escape")
+                expect(page.locator(".unit-list li:visible")).to_have_count(24)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.close()
+        finally:
+            server.shutdown()
+
+
 def check_pasdoc(browser, work):
     repo = Path(__file__).resolve().parents[1]
     subprocess.run([repo / "build/bin/pasweave", "build", repo / "tests/fixtures/pasdoc",
@@ -477,6 +508,8 @@ def main(directory, offline):
                 check_topics(page, directory.resolve().as_uri() + "/")
                 page.close()
                 print("Offline search from disk passed", flush=True)
+            with TemporaryDirectory() as work:
+                check_directory(browser, Path(work))
             with TemporaryDirectory() as work:
                 check_pasdoc(browser, Path(work))
             with TemporaryDirectory() as work:

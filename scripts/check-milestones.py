@@ -112,3 +112,28 @@ Scale(2);
         assert "Double" in changes and "string" in changes.lower() and "Go(X: Integer)" not in changes
     run(*args, "--site-version=v1/../outside", ok=False)
     run("diff", old, unit, ok=False)
+
+    client = root / "Client.pas"
+    client.write_text("""unit Client;
+interface
+(* Use the calculation.
+   @see Travel.Scale
+   @see Travel.Go
+*)
+procedure Demo;
+implementation
+procedure Demo; begin end;
+end.
+""")
+    ref = f"--reference={old}=https://docs.example.org/v1/"
+    run("build", client, "--output=client", ref)
+    site = root / "client"
+    url = "https://docs.example.org/v1/units/Travel.html#"
+    for file in ["html/units/Client.html", "markdown/units/Client.md"]:
+        text = (site / file).read_text(encoding="utf8")
+        assert url in text and text.count(url) == 1, text[-800:]
+    dest = (site / "api-model.json").read_text(encoding="utf8").split(url)[1].split('"')[0]
+    assert f'id="{dest}"' in (old.parent / "html/units/Travel.html").read_text(encoding="utf8")
+    run("build", client, "--output=client", ref, ref)
+    assert url not in (site / "html/units/Client.html").read_text(encoding="utf8")
+    run("build", client, "--output=client", ref.replace("https:", "javascript:"), ok=False)

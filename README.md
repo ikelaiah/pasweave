@@ -6,7 +6,7 @@
 [![Free Pascal](https://img.shields.io/badge/Free%20Pascal-3.2.2%2B-14b8a6)](docs/parser-integration.md)
 [![Lazarus](https://img.shields.io/badge/Lazarus-.lpi%20%7C%20.lpk-7c3aed)](docs/lazarus-projects.md)
 [![Windows](https://img.shields.io/badge/platform-Windows%20x86--64-2563eb)](docs/releasing.md)
-[![Version](https://img.shields.io/badge/version-0.17.0-635bff)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.18.0-635bff)](CHANGELOG.md)
 [![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-10b981)](https://github.com/ikelaiah/pasweave/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/ikelaiah/pasweave/pages.yml?branch=main&label=tests)](https://github.com/ikelaiah/pasweave/actions/workflows/pages.yml)
 [![Documentation](https://img.shields.io/badge/docs-live-0ea5e9)](https://ikelaiah.github.io/pasweave/)
@@ -26,6 +26,7 @@ to give your own examples a shareable link.
 Create [tutorials and examples](docs/docsprout.md#feature-tutorials-and-examples-from-pascal) directly in Pascal comments for both HTML and Markdown.
 Check complete programs in trusted comments with `pasweave build src --check-examples`.
 [Publish versioned docs and compare API models](docs/versioned-api.md) with `pasweave diff`.
+[Link other packages](docs/package-references.md) with `--reference` and filter large unit directories by namespace.
 
 **Zero runtime dependencies:** the portable Windows release is a single
 executable with everything PasWeave needs to generate documentation, including
@@ -34,7 +35,7 @@ network connection, or registry changes.
 
 [View the live showcase](https://ikelaiah.github.io/pasweave/) ·
 [Download for Windows](https://github.com/ikelaiah/pasweave/releases) ·
-[Read the v0.17.0 release notes](docs/release-notes/RELEASE_NOTE_v0.17.0.md)
+[Read the v0.18.0 release notes](docs/release-notes/RELEASE_NOTE_v0.18.0.md)
 
 **This development branch targets Free Pascal and Lazarus projects.**
 PasWeave focuses on `{$mode objfpc}` unit interfaces.

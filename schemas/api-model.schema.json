@@ -192,6 +192,7 @@
               "text": {
                 "type": "string"
               },
+              "externalUrl": {"type": "string", "pattern": "^https://"},
               "targetSymbolId": {
                 "type": "string"
               }

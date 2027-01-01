@@ -62,7 +62,7 @@ type
     { Directive body text with the name and subject removed. }
     Text: string;
     { Resolved symbol target for reference directives such as `@see`. }
-    TargetSymbolID: string;
+    TargetSymbolID, ExternalURL: string;
     Imported: Boolean;
     constructor Create(const AName, ASubject, AText: string);
   end;
