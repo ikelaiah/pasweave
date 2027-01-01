@@ -53,6 +53,9 @@ for deployment.
 
 ## Precedence
 
+Set `"compatibility": "pasdoc"` to [convert PasDoc tags](from-pasdoc.md).
+The default is `"native"`. Override with `--compat=native` or `--compat=pasdoc`.
+
 Values are applied in this order, lowest first:
 
 1. documented defaults (`comments: brace,paren`, `visibility: public`, output

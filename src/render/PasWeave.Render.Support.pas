@@ -111,7 +111,7 @@ function DiagnosticLocation(ADiagnostic: TDiagnostic): string;
 implementation
 
 uses
-  SysUtils;
+  SysUtils, PasWeave.Render.Sections;
 
 var
   GRenderVisibilityPolicy: TRenderVisibilityPolicy = rvpPublicAPI;
@@ -448,6 +448,7 @@ begin
     for I := 0 to Lines.Count - 1 do
     begin
       Line := Trim(Lines[I]);
+      if Length(ASymbol.InlineReferences) > 0 then Line := VisibleText(Line);
       if (Line = '') or (Line[1] in ['#', '>', '|']) or
         (Copy(Line, 1, 3) = '```') or (Copy(Line, 1, 3) = '~~~') or
         (Pos('$', Line) > 0) then

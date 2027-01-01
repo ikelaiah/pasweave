@@ -6,6 +6,7 @@
     "version": {
       "const": 1
     },
+    "compatibility": {"enum": ["native", "pasdoc"]},
     "source": {
       "type": "string"
     },

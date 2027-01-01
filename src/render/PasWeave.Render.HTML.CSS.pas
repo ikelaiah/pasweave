@@ -406,6 +406,17 @@ begin
     'text-decoration: underline dotted; text-underline-offset: .18em; }');
   AppendLine(Result, '.math-display.math-error { text-align: left; }');
   AppendLine(Result, '.directive-section { margin-top: 22px; }');
+  if AProject.PasDocConverted > 0 then
+  begin
+    AppendLine(Result, '.parameter-type{display:block;color:var(--muted);margin-top:.25rem}' +
+      '.directive-section td{vertical-align:top;overflow-wrap:anywhere}' +
+      '@media(max-width:600px){.directive-section :is(table,tbody,tr,td){display:block}' +
+      '.directive-section thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}' +
+      '.directive-section td:first-child{padding-bottom:.25rem;border:0}' +
+      '.directive-section td+td{padding-top:.25rem}' +
+      '.parameter-type{display:inline;margin-left:.65rem}}');
+  end;
+
   AppendLine(Result, '.directive-section h4 { margin-bottom: 9px; }');
   AppendLine(Result, '.directive-section .table-shell { border-radius: 11px; }');
   AppendLine(Result, '.muted { color: var(--muted); }');

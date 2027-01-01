@@ -34,6 +34,7 @@ jobs:
         run: |
           make test
           python3 scripts/check-onboarding.py build/bin/pasweave
+          python3 scripts/check-pasdoc.py build/bin/pasweave
           make
 
       - name: Validate JSON contracts and rehearse upgrades

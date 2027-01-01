@@ -63,6 +63,7 @@ type
     Text: string;
     { Resolved symbol target for reference directives such as `@see`. }
     TargetSymbolID: string;
+    Imported: Boolean;
     constructor Create(const AName, ASubject, AText: string);
   end;
 
@@ -87,6 +88,15 @@ type
 
   TDocSymbol = class;
   TDocUnit = class;
+
+  { Destination span in normalized Markdown, using 1-based byte offsets.
+    A nil Directive denotes the main body. Targets are borrowed. }
+  TInlineReference = record
+    Directive: TDocDirective;
+    Position, Size: Integer;
+    Target: TDocSymbol;
+    TargetUnit: TDocUnit;
+  end;
 
   { One candidate in the formatted declaration. Position is a 1-based byte
     offset. Targets are borrowed from the project after all units load. }
@@ -117,12 +127,17 @@ type
     ExcludedComment, TrailingBlock: Boolean;
     { Original comment text including delimiters. }
     RawDocumentation: string;
+    InlineReferences: array of TInlineReference;
     { Normalized documentation body with directives removed. }
     MarkdownDocumentation: string;
     { Owned `TDocDirective` objects. }
     Directives: TObjectList;
     { Declared parameter names for routines. }
     ParameterNames: TStringList;
+    { Retained for checking imported callback descriptions without changing
+      routine discovery or the native public model. }
+    CallbackNames: array of string;
+    CallbackReturns: Boolean;
     { True when a routine declares a return type. }
     HasReturnValue: Boolean;
     { Signature data retained after the parser releases its syntax tree. }
@@ -184,6 +199,7 @@ type
     ConfigurationSource: string;
     { Normalized effective configuration text used for the build fingerprint. }
     ConfigurationText: string;
+    PasDocConverted, PasDocReview: Integer;
     DiagnosticContext: string;
     Comparison: TWarningComparison;
     { Owned `TDocUnit` objects in discovery order. }

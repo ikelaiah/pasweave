@@ -30,6 +30,7 @@ type
     SourcePath: string;
     OutputPath: string;
     ProjectName: string;
+    PasDoc: Boolean;
     MarkdownTarget: string;
     ProjectNameExplicit: Boolean;
     BuildMode: string;
@@ -145,6 +146,7 @@ procedure TBuildOptions.ApplyProjectConfig;
 var
   Index: Integer;
 begin
+  PasDoc := Config.PasDoc;
   ConfigSource := Config.Filename;
   VisibilityPolicy := Config.Visibility;
   if Config.OutputPath <> '' then
@@ -252,6 +254,12 @@ begin
     begin
       ProjectName := OptionValue;
       ProjectNameExplicit := True;
+    end
+    else if MatchValueOption(ParamStr(I), '--compat', I, OptionValue) then
+    begin
+      if (OptionValue <> 'native') and (OptionValue <> 'pasdoc') then
+        raise EPasWeaveInputError.Create('invalid --compat (expected native or pasdoc)');
+      PasDoc := OptionValue = 'pasdoc';
     end
     else if MatchValueOption(ParamStr(I), '--markdown-target', I, OptionValue) then
     begin

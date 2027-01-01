@@ -128,6 +128,7 @@ These codes are stable through v1.0.0:
 | `PW409` | error | Two generated unit pages would use the same route. |
 | `PW410` | error | A generated unit page has no stable route from the project index. |
 | `PW411` | error | The configured documentation-coverage minimum was not reached. |
+| `PW412` | warning | [PasDoc markup](from-pasdoc.md) needs review. The original expression is retained. |
 
 Directive diagnostics use their declaration's source position. PasWeave does
 not pretend to know an individual directive column after a documentation group

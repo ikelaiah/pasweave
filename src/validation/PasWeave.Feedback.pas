@@ -200,6 +200,11 @@ begin
     Result := 'Remove @returns from this declaration. It returns no value.'
   else if First.Code = DiagnosticCodeDuplicateReturns then
     Result := 'Combine the @returns descriptions into one.'
+  else if First.Code = DiagnosticCodePasDoc then
+  begin
+    Result := First.MessageText;
+    if Items.Count > 1 then Result := Result + ' Check these tags: ' + Names;
+  end
   else if First.Code = DiagnosticCodeUnresolvedSee then
     Result := 'Check the spelling and qualification of @see: ' + Names
   else Result := First.MessageText;

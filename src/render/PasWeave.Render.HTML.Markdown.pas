@@ -8,15 +8,19 @@ interface
 (*
   Renders inline prose with escaped text and checked links.
   @param AText Markdown text without block delimiters.
+  @param Rich Render code and links within imported emphasis.
 *)
-function RenderInlineMarkdown(const AText: string): UTF8String;
+function RenderInlineMarkdown(const AText: string; Rich: Boolean = False): UTF8String;
 (*
   Renders a documentation body below its declaration heading.
   @param AMarkdown Normalized body without structured directives.
   @param AParentLevel Heading level of the enclosing unit or symbol.
+  @param AOwnerAnchor Stable anchor used to namespace note headings.
+  @param Rich Render inline elements inside imported emphasis.
 *)
 function RenderMarkdownFragment(const AMarkdown: string;
-  AParentLevel: Integer = 3; const AOwnerAnchor: string = ''): UTF8String;
+  AParentLevel: Integer = 3; const AOwnerAnchor: string = '';
+  Rich: Boolean = False): UTF8String;
 
 implementation
 
@@ -114,7 +118,7 @@ begin
   Result := 0;
 end;
 
-function RenderInlineMarkdown(const AText: string): UTF8String;
+function RenderInlineMarkdown(const AText: string; Rich: Boolean = False): UTF8String;
 var
   I: Integer;
   CloseAt: Integer;
@@ -122,6 +126,14 @@ var
   TargetEnd: Integer;
   LabelText: string;
   Target: string;
+
+  function EmphasisContent(const S: string): UTF8String;
+  begin
+    { One additional level handles links and code inside imported emphasis. }
+    if Rich then Result := RenderInlineMarkdown(S, False)
+    else Result := EscapeHTML(S);
+  end;
+
 begin
   Result := '';
   I := 1;
@@ -177,7 +189,7 @@ begin
       if CloseAt > 0 then
       begin
         Result := Result + '<strong>' +
-          EscapeHTML(Copy(AText, I + 2, CloseAt - I - 2)) + '</strong>';
+          EmphasisContent(Copy(AText, I + 2, CloseAt - I - 2)) + '</strong>';
         I := CloseAt + 2;
         Continue;
       end;
@@ -189,7 +201,7 @@ begin
       if CloseAt > 0 then
       begin
         Result := Result + '<em>' +
-          EscapeHTML(Copy(AText, I + 1, CloseAt - I - 1)) + '</em>';
+          EmphasisContent(Copy(AText, I + 1, CloseAt - I - 1)) + '</em>';
         I := CloseAt + 1;
         Continue;
       end;
@@ -232,7 +244,7 @@ begin
 end;
 
 function RenderMarkdownFragment(const AMarkdown: string;
-  AParentLevel: Integer; const AOwnerAnchor: string): UTF8String;
+  AParentLevel: Integer; const AOwnerAnchor: string; Rich: Boolean): UTF8String;
 var
   Lines: TStringList;
   Normalized: string;
@@ -254,7 +266,7 @@ var
   begin
     if Paragraph <> '' then
     begin
-      AppendLine(Result, '<p>' + RenderInlineMarkdown(Paragraph) + '</p>');
+      AppendLine(Result, '<p>' + RenderInlineMarkdown(Paragraph, Rich) + '</p>');
       Paragraph := '';
     end;
   end;
@@ -365,7 +377,7 @@ begin
             '<path d="M10 14l4-4m-5 1 5-5a4 4 0 1 1 6 6l-4 4m-1-3-5 5a4 4 0 1 1-6-6l4-4"/></svg></a>';
         end;
         AppendLine(Result, '<h' + UTF8String(IntToStr(HeadingLevel)) + Attributes + '>' +
-          RenderInlineMarkdown(Sections[Next].Title) + Permalink +
+          RenderInlineMarkdown(Sections[Next].Title, Rich) + Permalink +
           '</h' + UTF8String(IntToStr(HeadingLevel)) + '>');
         Inc(Next);
         Continue;
@@ -385,7 +397,7 @@ begin
           InBulletList := True;
         end;
         AppendLine(Result, '<li>' +
-          RenderInlineMarkdown(Copy(Trimmed, 3, MaxInt)) + '</li>');
+          RenderInlineMarkdown(Copy(Trimmed, 3, MaxInt), Rich) + '</li>');
         Continue;
       end;
 
@@ -402,7 +414,7 @@ begin
           AppendLine(Result, '<ol>');
           InOrderedList := True;
         end;
-        AppendLine(Result, '<li>' + RenderInlineMarkdown(ListText) + '</li>');
+        AppendLine(Result, '<li>' + RenderInlineMarkdown(ListText, Rich) + '</li>');
         Continue;
       end;
 
@@ -411,7 +423,7 @@ begin
       begin
         CloseParagraph;
         AppendLine(Result, '<blockquote><p>' +
-          RenderInlineMarkdown(Copy(Trimmed, 3, MaxInt)) +
+          RenderInlineMarkdown(Copy(Trimmed, 3, MaxInt), Rich) +
           '</p></blockquote>');
         Continue;
       end;

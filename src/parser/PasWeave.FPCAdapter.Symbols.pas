@@ -635,6 +635,14 @@ var
   I: Integer;
   Argument: TPasArgument;
 begin
+  if AElement is TPasProcedureType then
+  begin
+    ASymbol.CallbackReturns := AElement is TPasFunctionType;
+    SetLength(ASymbol.CallbackNames, TPasProcedureType(AElement).Args.Count);
+    for I := 0 to High(ASymbol.CallbackNames) do
+      ASymbol.CallbackNames[I] := TPasArgument(TPasProcedureType(AElement).Args[I]).SafeName;
+    Exit;
+  end;
   if not (AElement is TPasProcedure) then
     Exit;
   ProcedureElement := TPasProcedure(AElement);

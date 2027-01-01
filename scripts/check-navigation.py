@@ -199,6 +199,32 @@ def check_example(browser, root):
     page.close()
 
 
+def check_pasdoc(browser, work):
+    repo = Path(__file__).resolve().parents[1]
+    subprocess.run([repo / "build/bin/pasweave", "build", repo / "tests/fixtures/pasdoc",
+                    "--compat=pasdoc", "--author-report", "--output", work], check=True)
+    with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(work))) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        root = f"http://127.0.0.1:{server.server_port}/"
+        try:
+            for width, scheme in ((320, "dark"), (1280, "light")):
+                page = browser.new_page(viewport={"width": width, "height": 800},
+                                        color_scheme=scheme, java_script_enabled=False)
+                page.goto(root + "author-report.html")
+                expect(page.locator("#pasdoc")).to_be_visible()
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.goto(root + "html/units/Travel.html")
+                expect(page.locator(".parameter-type")).to_have_text("Double")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                link = page.get_by_role("link", name="kilometres", exact=True)
+                link.focus()
+                page.keyboard.press("Enter")
+                expect(page.locator("article:target h3")).to_contain_text("TDistance")
+                page.close()
+        finally:
+            server.shutdown()
+
+
 def check_author_report(browser, work, offline):
     repo = Path(__file__).resolve().parents[1]
     source = work / "src"
@@ -451,6 +477,8 @@ def main(directory, offline):
                 check_topics(page, directory.resolve().as_uri() + "/")
                 page.close()
                 print("Offline search from disk passed", flush=True)
+            with TemporaryDirectory() as work:
+                check_pasdoc(browser, Path(work))
             with TemporaryDirectory() as work:
                 check_author_report(browser, Path(work), offline)
             print("Author report filtering, touch, keyboard and script-free links passed", flush=True)
