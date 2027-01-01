@@ -32,6 +32,7 @@ type
     OutputPath: string;
     ProjectName: string;
     PasDoc: Boolean;
+    VerifyExamples: Boolean;
     MarkdownTarget: string;
     ProjectNameExplicit: Boolean;
     BuildMode: string;
@@ -425,6 +426,7 @@ begin
         raise EPasWeaveInputError.Create(
           '--fail-on must be warning, new-warning or error');
     end
+    else if ParamStr(I) = '--check-examples' then VerifyExamples := True
     else if ParamStr(I) = '--author-report' then
       AuthorReport := True
     else if MatchValueOption(ParamStr(I), '--baseline', I, OptionValue) then
@@ -522,6 +524,8 @@ begin
       raise EPasWeaveInputError.Create('expected source-first, xml-first or strict for --merge');
     if (XMLPaths.Count = 0) and (MergePolicy <> 'source-first') then
       raise EPasWeaveInputError.Create('--merge requires --fpdoc');
+    if VerifyExamples and (ParamStr(1) <> 'build') then
+      raise EPasWeaveInputError.Create('--check-examples requires build');
     if FailOnNew and (Baseline = '') then
       raise EPasWeaveInputError.Create('--fail-on=new-warning requires --baseline');
     if (ParamStr(1) = 'inspect') and (AuthorReport or (Baseline <> '')) then

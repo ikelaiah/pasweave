@@ -71,3 +71,29 @@ end.
     for bad in ["<bad>", "<project/>", '<!DOCTYPE x [<!ENTITY x "forbidden">]><fpdoc-descriptions/>']:
         xml.write_text(bad)
         assert "PW419" in run(*args, "--fpdoc=a.xml", ok=False)
+
+    example = """(* Source summary.
+
+```pascal
+program Trial;
+uses Travel;
+begin
+  WriteLn(Scale(2));
+  Halt(42);
+end.
+```
+
+~~~pascal
+Scale(2);
+~~~
+*)"""
+    original = unit.read_text()
+    unit.write_text(original.replace("{ Source summary. }", example))
+    assert "1 checked, 0 failed, 1 fragments skipped" in run(*args, "--check-examples")
+    unit.write_text(unit.read_text().replace("Scale(2)", "UnknownFunction(2)"))
+    run(*args)
+    assert "1 failed" in run(*args, "--check-examples", ok=False)
+    assert "PW420" in model()
+    run("inspect", unit, "--check-examples", ok=False)
+    assert not list(root.glob("*.ppu"))
+    unit.write_text(original)
