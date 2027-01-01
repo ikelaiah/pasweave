@@ -286,8 +286,9 @@ const
   Output = Root + '/docs';
   CRLF = #13#10;
 var
-  StdOut, StdErr, Text: string;
-  I: Integer;
+  StdOut, StdErr: string;
+  Text: UTF8String;
+  I, Offset: Integer;
 begin
   DeleteTree(Root);
   WriteTextFile(PackageFile, '<CONFIG><Package><Name Value="Demo"/>' +
@@ -314,16 +315,21 @@ begin
       (Pos('Review the excluded comment', StdOut) > 0) and
       (Pos('Add above the declaration', StdOut) = 0));
   end;
-  Text := string(ReadUTF8File(Output + '/author-report.html'));
+  Text := ReadUTF8File(Output + '/author-report.html');
   Expect('report distinguishes absent and excluded comments',
     (Pos('Its style is excluded', Text) > 0) and (Pos('Add a short explanation', Text) > 0));
   for I := 0 to 1 do
   begin
-    if I = 0 then Text := string(ReadUTF8File(Output + '/markdown/units/Demo.md'))
-    else Text := string(ReadUTF8File(Output + '/html/units/Demo.html'));
-    Expect('preserve adjacent CRLF notes and exclude inactive text',
-      (Pos('Caf' + #$C3#$A9, Text) > 0) and (Pos('First choice', Text) > 0) and
-      (Pos('Second choice', Text) > 0) and (Pos('Find(1);', Text) > 0) and
+    if I = 0 then Text := ReadUTF8File(Output + '/markdown/units/Demo.md')
+    else Text := ReadUTF8File(Output + '/html/units/Demo.html');
+    { A cast to string would transcode UTF-8 to the Windows system code page. }
+    Offset := Pos('Caf', Text);
+    Expect('preserve UTF-8 bytes in CRLF notes', (Offset > 0) and
+      (Offset + 4 <= Length(Text)) and (Ord(Text[Offset + 3]) = $C3) and
+      (Ord(Text[Offset + 4]) = $A9));
+    Expect('preserve adjacent list and code blocks', (Pos('First choice', Text) > 0) and
+      (Pos('Second choice', Text) > 0) and (Pos('Find(1);', Text) > 0));
+    Expect('exclude inactive text',
       (Pos('Existing slash', Text) = 0) and (Pos('Detached comment', Text) = 0));
   end;
   Expect('explicit styles silence automatic hints',
