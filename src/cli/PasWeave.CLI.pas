@@ -31,7 +31,7 @@ uses
   PasWeave.Model.JSON, PasWeave.Output, PasWeave.Parser, PasWeave.SourceLinks,
   PasWeave.Render.Markdown, PasWeave.Render.HTML, PasWeave.Render.Author,
   PasWeave.Render.HTML.Assets, PasWeave.Render.Support, PasWeave.Validation,
-  PasWeave.Examples, PasWeave.FPDoc.Reader, PasWeave.FPDoc, PasWeave.Preview, PasWeave.Version;
+  PasWeave.Diff, PasWeave.Examples, PasWeave.FPDoc.Reader, PasWeave.FPDoc, PasWeave.Preview, PasWeave.Version;
 
 procedure PrintUsage;
 begin
@@ -45,6 +45,7 @@ begin
   WriteLn('  pasweave inspect [<input>] [--config=<pasweave.json>] [--verbose]');
   WriteLn('    Review all comment styles without writing output. Supports build input options.');
   WriteLn('  pasweave build [<unit-or-directory>] [--output <directory>]');
+  WriteLn('                 [--site-version=v1.2.0]');
   WriteLn('                 [--check-examples]  compile trusted Pascal programs with fpc');
   WriteLn('                 [--fpdoc=<file-or-folder>] [--merge=source-first|xml-first|strict]');
   WriteLn('                 [--config=<pasweave.json>] [--visibility=<public|all>]');
@@ -91,6 +92,7 @@ begin
   WriteLn('Incremental builds:');
   WriteLn('  repeated builds skip unchanged parse and render work by default');
   WriteLn('  --clean forces a full rebuild from scratch');
+  WriteLn('  pasweave diff OLD.json NEW.json [--output=folder] [--fail-on-breaking]');
   WriteLn('  manifest.json records every generated page and asset');
   WriteLn;
   WriteLn('Source links:');
@@ -303,6 +305,12 @@ end;
 
 procedure TBuildPipeline.PrepareInput;
 begin
+  if Options.SiteVersion <> '' then
+  begin
+    if ParamStr(1) <> 'build' then raise EPasWeaveInputError.Create('--site-version requires build');
+    Options.OutputPath := IncludeTrailingPathDelimiter(Options.OutputPath) +
+      'versions' + PathDelim + Options.SiteVersion;
+  end;
   SetRenderVisibilityPolicy(Options.VisibilityPolicy);
   if Options.SourcePath = '' then
     raise EPasWeaveInputError.Create('missing unit or source directory');
@@ -652,6 +660,7 @@ begin
     Project := BuildProject(Options.SourcePath, Options.ProjectName,
       AttemptedCount, AStyles, Options.DiscoveryOptions,
       Options.CompilerOptions, Options.PasDoc or (ParamStr(1) = 'inspect'), @ExtendProject);
+  if Options.SiteVersion <> '' then Project.Name := Project.Name + ' ' + Options.SiteVersion;
   if Project.XMLSummary <> '' then WriteLn(Project.XMLSummary);
   SamplePeakHeap;
 end;
@@ -1020,6 +1029,7 @@ begin
       WriteLn('PasWeave ', PasWeaveVersion);
       Exit(0);
     end;
+    if ParamStr(1) = 'diff' then Exit(CompareModels);
     if ParamStr(1) = 'init' then Exit(InitProject);
     if ParamStr(1) = 'serve' then Exit(ServeProject(@RunBuild));
     if (ParamStr(1) <> 'build') and (ParamStr(1) <> 'inspect') then

@@ -16,6 +16,7 @@ The long-term compatibility commitment remains a goal for v1.0.0.
 | v0.14.0 | Preview existing PasDoc tags and publish resolved references without editing source. |
 | v0.15.0 | Merge FPDoc descriptions with source comments and review conflicts in the author report. |
 | v0.16.0 | Check complete Pascal examples with the host Free Pascal compiler on request. |
+| v0.17.0 | Build versioned sites and compare public declarations in HTML and Markdown. |
 | v1.0.0 | Publish reproducible offline HTML and Markdown with stable links and a supported upgrade path. |
 
 This roadmap defines outcomes and release gates rather than dates. A milestone
