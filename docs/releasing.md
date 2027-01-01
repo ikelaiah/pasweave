@@ -1,7 +1,7 @@
 # Releasing PasWeave
 
-PasWeave publishes a raw, portable Windows x86-64 executable. It does not
-publish an installer or ZIP package.
+PasWeave publishes a portable Windows x86-64 executable and a Linux x86-64
+archive. Each download has a SHA-256 checksum.
 
 ## Release gate
 
@@ -48,15 +48,33 @@ The script:
 5. Wait for Windows, Linux and the documentation deployment on `main` to pass.
 6. Create and push a matching tag such as `v0.10.0`.
 
-The tag workflow repeats the standalone build and smoke test, then creates a
-GitHub release containing only:
+The tag workflow checks the Windows executable and Linux archive, then
+publishes both packages, their SHA-256 files and a 1280 × 400 PNG banner.
 
-- `pasweave.exe`
-- `pasweave.exe.sha256`
+### Release artwork
 
-When `docs/release-notes/RELEASE_NOTE_<tag>.md` exists, its contents become the GitHub release
-description. Otherwise, GitHub generates release notes from the repository
-history.
+Optionally start the release notes file with a short two-line theme.
+For example, the [Linux and Windows announcement](release-notes/RELEASE_NOTE_v0.19.0.md)
+uses the following first line.
+
+```html
+<!-- banner: Pascal docs on | Linux & Windows -->
+```
+
+Write the changes directly below it. Keep the release title and version out of
+the headline. GitHub displays the title above the banner. The renderer removes
+the comment, adds descriptive alt text and rejects repeated release titles or
+text that crosses into the artwork. Without a theme, the SVG supplies a
+default headline. Without a notes file, GitHub appends generated notes.
+
+To preview, install Inkscape and DejaVu Sans, then run
+`python3 scripts/release-banner.py` from the repository root. It reads the
+CLI version by default. Pass `--tag v0.19.0` to preview a particular theme.
+Inspect `build/release/release-banner.png` and `build/release/notes.md`.
+The release-banner CI artifact contains both files. The image link points
+to the published release asset and becomes live when the release is public.
+The original v0.19.0 release predates this workflow and links to its
+[archived PNG](release-notes/banner-v0.19.0.png) instead.
 
 Tags containing a hyphen, including alpha and beta versions, are published as
 GitHub pre-releases.

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="title">
+  <title id="title">Pascal to HTML &amp; Markdown</title>
+  <defs>
+    <linearGradient id="ink" x2="1" y2=".3">
+      <stop stop-color="#101220"/>
+      <stop offset=".66" stop-color="#1b183b"/>
+      <stop offset="1" stop-color="#0b242e"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="0" y1=".5" x2="1" y2=".5">
+      <stop stop-color="#4835bc"/>
+      <stop offset=".25" stop-color="#9382ff"/>
+      <stop offset=".50" stop-color="#e4d5ff"/>
+      <stop offset=".73" stop-color="#7662f7"/>
+      <stop offset="1" stop-color="#49309d"/>
+    </linearGradient>
+    <linearGradient id="jade" x1="0" y1=".5" x2="1" y2=".5">
+      <stop stop-color="#087577"/>
+      <stop offset=".24" stop-color="#72f3de"/>
+      <stop offset=".49" stop-color="#088f9a"/>
+      <stop offset=".60" stop-color="#05556b"/>
+      <stop offset=".84" stop-color="#60ebdf"/>
+      <stop offset="1" stop-color="#bafff1"/>
+    </linearGradient>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="13" cy="13" r="1.3" fill="#bbb9ff" fill-opacity=".22"/>
+    </pattern>
+    <!-- Repeat one thread to form a band. The strands converge as the curve turns. -->
+    <path id="thread" d="M695 -108 C 951 -74 860 337 1110 337 S 1295 64 1490 64"/>
+    <g id="four">
+      <use xlink:href="#thread"/>
+      <use xlink:href="#thread" transform="translate(5 -4)"/>
+      <use xlink:href="#thread" transform="translate(10 -8)"/>
+      <use xlink:href="#thread" transform="translate(15 -12)"/>
+    </g>
+    <g id="band" fill="none">
+      <use xlink:href="#four"/>
+      <use xlink:href="#four" transform="translate(20 -16)"/>
+      <use xlink:href="#four" transform="translate(40 -32)"/>
+      <use xlink:href="#four" transform="translate(60 -48)"/>
+      <use xlink:href="#four" transform="translate(80 -64)"/>
+      <use xlink:href="#four" transform="translate(100 -80)"/>
+    </g>
+  </defs>
+  <rect width="1280" height="400" fill="url(#ink)"/>
+  <rect x="770" width="510" height="400" fill="url(#grid)"/>
+  <g fill="none" stroke-width="3">
+    <use xlink:href="#band" transform="translate(0 400) scale(1 -1)" stroke="url(#jade)"/>
+    <use xlink:href="#band" stroke="#15132a" stroke-width="6"/>
+    <use xlink:href="#band" stroke="url(#violet)"/>
+  </g>
+  <g transform="translate(76 66)" fill="none" stroke-linecap="round">
+    <path d="M0 7h15c12 0 14 22 26 22h17" stroke="#a99eff" stroke-width="5"/>
+    <path d="M0 29h15C27 29 29 7 41 7h17" stroke="#63d7ca" stroke-width="5"/>
+    <circle cx="62" cy="7" r="3.5" fill="#63d7ca"/>
+    <circle cx="62" cy="29" r="3.5" fill="#a99eff"/>
+  </g>
+  <g font-family="DejaVu Sans" font-weight="bold" fill="#fbfaff">
+    <text x="156" y="96" font-size="32" letter-spacing="-1">PasWeave</text>
+    <g font-size="74" letter-spacing="-2.8">
+      <text id="lead" x="70" y="222">Pascal to</text>
+      <text id="accent" font-size="68" x="70" y="310" fill="#8debdc">HTML &amp; Markdown</text>
+    </g>
+  </g>
+</svg>
