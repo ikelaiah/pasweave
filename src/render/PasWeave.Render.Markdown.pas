@@ -514,6 +514,38 @@ begin
     end;
 end;
 
+procedure RenderGuides(var Page: UTF8String; Project: TDocProject;
+  Headings: TDocSproutHeadings);
+var
+  Guides: TGuideLinks;
+  Guide: TGuideLink;
+  Buffer: TPageBuffer;
+  Caption, Target: string;
+  C: Char;
+begin
+  Guides := ProjectGuides(Project);
+  if Length(Guides) = 0 then Exit;
+  Buffer := TPageBuffer.Create;
+  try
+    Buffer.Line('## Tutorials and examples' + #10);
+    for Guide in Guides do
+    begin
+      Target := Guide.Anchor;
+      if Assigned(Headings) then Target := Headings.SectionAnchor(Target);
+      Caption := Guide.Title;
+      for C in '\[]<>*_&`' do
+        Caption := StringReplace(Caption, C, '\' + C, [rfReplaceAll]);
+      Buffer.Line('- [' + UTF8String(Caption) + '](units/' +
+        UTF8String(MarkdownUnitFilename(Guide.Source)) + '#' + UTF8String(Target) +
+        ') - `' + UTF8String(Guide.Owner) + '`');
+    end;
+    Buffer.Line('');
+    Buffer.AppendTo(Page);
+  finally
+    Buffer.Free;
+  end;
+end;
+
 function RenderIndex(AProject: TDocProject; AHeadings: TDocSproutHeadings): UTF8String;
 var
   Units: TStringList;
@@ -553,6 +585,7 @@ begin
     UTF8String(IntToStr(PublicCount)));
   AppendLine(Result);
 
+  RenderGuides(Result, AProject, AHeadings);
   AppendLine(Result, '## Units');
   AppendLine(Result);
   AppendLine(Result, '| Unit | Purpose | Source | API symbols | Documented |');

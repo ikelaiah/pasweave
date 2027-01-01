@@ -1069,6 +1069,29 @@ begin
   AppendPageEnd(Result);
 end;
 
+procedure RenderGuides(var Page: UTF8String; Project: TDocProject);
+var
+  Guides: TGuideLinks;
+  Guide: TGuideLink;
+  Buffer: TPageBuffer;
+begin
+  Guides := ProjectGuides(Project);
+  if Length(Guides) = 0 then Exit;
+  Buffer := TPageBuffer.Create;
+  try
+    Buffer.Line('<section class="index-section" aria-labelledby="guides">');
+    Buffer.Line('<h2 id="guides">Tutorials and examples</h2><ul class="guide-list">');
+    for Guide in Guides do
+      Buffer.Line('<li><a href="units/' + EscapeHTML(HTMLUnitFilename(Guide.Source)) +
+        '#' + EscapeHTML(Guide.Anchor) + '">' + EscapeHTML(Guide.Title) +
+        '<small>' + EscapeHTML(Guide.Owner) + '</small></a></li>');
+    Buffer.Line('</ul></section>');
+    Buffer.AppendTo(Page);
+  finally
+    Buffer.Free;
+  end;
+end;
+
 function RenderHTMLIndex(AProject: TDocProject): UTF8String;
 var
   Units: TStringList;
@@ -1101,6 +1124,7 @@ begin
       ' <a href="#diagnostics">Review diagnostics</a></p>');
   AppendLine(Result, '</header>');
 
+  RenderGuides(Result, AProject);
   AppendLine(Result, '<section class="index-section unit-directory">');
   AppendLine(Result, '<div class="section-heading"><h2>Units</h2>');
   if AProject.Units.Count > 5 then

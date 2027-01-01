@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### v0.13.0
+
+- Feature tutorials and examples from Pascal documentation headings on the HTML and Markdown homepages. DocSprout links use its native heading IDs.
+
 ### v0.12.0
 
 - Combine `takes:` and `returns:` filters in offline HTML search. Expand **Used by** to navigate from a type to the declarations that reference it.

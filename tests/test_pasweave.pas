@@ -534,6 +534,15 @@ begin
     Search := RenderHTMLSearchIndex(Project);
     Lesson := 'note-' + HTMLSymbolAnchor(FindSymbol(U, 'Lessons')) + '-measuring-angles';
     Example := 'note-' + HTMLSymbolAnchor(FindSymbol(U, 'Measure')) + '-example';
+    Check((Pos('Tutorials and examples', IndexHTML) > 0) and
+      (Pos('Tutorial: Your first measurement', IndexHTML) > 0) and
+      (Pos('Example: Measure a turn', IndexHTML) > 0) and
+      (Pos('Example: Nested note', IndexHTML) = 0) and
+      (Pos('Guide: Inside code', IndexMD) = 0) and
+      (Pos('## Tutorials and examples', IndexMD) > 0) and
+      (Pos('Lessons.md#' + Example + '-measure-a-turn)', IndexMD) > 0) and
+      (Pos('id="' + Example + '-measure-a-turn"', HTML) > 0),
+      'feature only named top-level guides and preserve stable note destinations');
     Check((Pos('Use radians for angles.', IndexHTML) > 0) and
       (Pos('Lessons.html#' + Lesson + '"', IndexHTML) > 0) and
       (Pos('Lessons.html#unit-sections', IndexHTML) > 0),
@@ -1066,7 +1075,7 @@ var
   StyleProject: TDocProject;
   TypeRelationship: TDocTypeRelationship;
 begin
-  Check(PasWeaveVersion = '0.12.0',
+  Check(PasWeaveVersion = '0.13.0',
     'the tested application version should be explicit');
   Check(TryParseDocumentationCommentStyles('slash, brace,paren',
     CommentStyles), 'combined documentation comment styles should parse');
