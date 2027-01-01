@@ -7,6 +7,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.13.0] - 2027-01-01
+
+### Added
+
+- Feature tutorials and examples from Pascal documentation headings on the HTML and Markdown homepages. DocSprout links use its native heading IDs.
+
 ## [0.12.0] - 2027-01-01
 
 ### Added
@@ -828,7 +834,8 @@ pipeline and a portable Windows release.
 - Verified the portable executable in isolation, including all 67 extracted
   third-party assets byte-for-byte.
 
-[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/ikelaiah/pasweave/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/ikelaiah/pasweave/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/ikelaiah/pasweave/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/ikelaiah/pasweave/compare/v0.10.1...v0.10.2

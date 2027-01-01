@@ -210,6 +210,11 @@ begin
   AppendLine(Result, '.code-tools button { background: none; color: inherit; font: inherit; cursor: pointer; padding: 0 10px; min-height: 44px; border: none; }');
   AppendLine(Result, '.code-tools button:hover { text-decoration: underline; }');
   AppendLine(Result, '.index-section { margin-top: 44px; }');
+  AppendLine(Result, '.guide-list { list-style: none; padding: 0; display: grid; column-gap: 2rem; ' +
+    'grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }');
+  AppendLine(Result, '.guide-list li { border-top: 1px solid var(--line); }');
+  AppendLine(Result, '.guide-list a { display: block; padding-block: 1rem; font-weight: 600; overflow-wrap: anywhere; }');
+  AppendLine(Result, '.guide-list small { display: block; color: var(--muted); margin-top: .25rem; font-weight: 400; }');
   AppendLine(Result, '.section-heading, .group-heading { display: flex; align-items: ' +
     'end; justify-content: space-between; gap: 20px; margin-bottom: 18px; }');
   AppendLine(Result, '.section-heading h2, .group-heading h2 { margin: 0; font-size: 1.8rem; }');

@@ -75,6 +75,10 @@ def publish(root, source, links):
     for page in site.rglob("*.html"):
         assert str(root) not in page.read_text(encoding="utf-8")
     assert (docs / "index.md").read_text(encoding="utf-8") == guide
+    if source.endswith("topics"):
+        index = (site / "api/index.html").read_text(encoding="utf-8")
+        assert "Tutorials and examples" in index
+        assert "Lessons.html#example-measure-a-turn-lessonsmeasure" in index
     if source.endswith("signatures"):
         palette = (site / "api/units/Palette.html").read_text(encoding="utf-8")
         client = (site / "api/units/Client.html").read_text(encoding="utf-8")

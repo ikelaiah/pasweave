@@ -71,10 +71,65 @@ function RenderHTMLSymbolLink(AProject: TDocProject;
 function SignatureURL(AUnit: TDocUnit; const ARef: TSignatureReference;
   AHTML: Boolean; AHeadings: TDocSproutHeadings = nil): string;
 
+type
+  TGuideLink = record
+    Source: TDocUnit;
+    Title, Owner, Anchor: string;
+  end;
+  TGuideLinks = array of TGuideLink;
+
+{ Featured note sections in unit name and declaration order. }
+function ProjectGuides(AProject: TDocProject): TGuideLinks;
+
 implementation
 
 uses
   SysUtils, Character, PasWeave.Render.Support, PasWeave.Render.Sections;
+
+function ProjectGuides(AProject: TDocProject): TGuideLinks;
+var
+  Units: TStringList;
+  U: TDocUnit;
+  Owner: TDocSymbol;
+  I, J, K, N, Split: Integer;
+  Sections: TNoteSections;
+  LabelText, Prefix: string;
+begin
+  Result := nil;
+  Units := SortedUnits(AProject);
+  try
+    for I := 0 to Units.Count - 1 do
+    begin
+      U := TDocUnit(Units.Objects[I]);
+      for J := 0 to U.Symbols.Count - 1 do
+      begin
+        Owner := TDocSymbol(U.Symbols[J]);
+        if (Pos('#', Owner.MarkdownDocumentation) = 0) or
+          not IsEffectivelyRenderable(U, Owner) then Continue;
+        Sections := NoteSections(Owner.MarkdownDocumentation, DocumentationSymbolAnchor(Owner));
+        for K := 1 to High(Sections) do
+        begin
+          if Sections[K].Depth <> 0 then Continue;
+          LabelText := Sections[K].LabelText;
+          Split := Pos(':', LabelText);
+          if (Split < 2) or (Trim(Copy(LabelText, Split + 1, MaxInt)) = '') then Continue;
+          Prefix := LowerCase(Copy(LabelText, 1, Split - 1));
+          if (Prefix <> 'tutorial') and (Prefix <> 'guide') and (Prefix <> 'example') then Continue;
+          N := Length(Result);
+          SetLength(Result, N + 1);
+          Result[N].Source := U;
+          Result[N].Title := LabelText;
+          Result[N].Owner := Owner.QualifiedName;
+          if Owner.HasOverloads then
+            Result[N].Owner := Result[N].Owner + Owner.SignatureSuffix;
+          Result[N].Anchor := Sections[K].Anchor;
+        end;
+      end;
+    end;
+  finally
+    Units.Free;
+  end;
+end;
 
 type
   THeading = class

@@ -1,0 +1,1 @@
+- Feature tutorials and examples from Pascal documentation headings on the HTML and Markdown homepages. DocSprout links use its native heading IDs.

@@ -6,7 +6,7 @@ can put both in one searchable manual, with Pascal highlighting, copy
 buttons, rendered math and an optional offline ZIP. PasWeave's standalone
 HTML remains available separately with its symbol index and diagrams.
 
-**Tested with PasWeave 0.12.0 and DocSprout 1.22.0.** Pass
+**Tested with PasWeave 0.13.0 and DocSprout 1.22.0.** Pass
 `--markdown-target=docsprout` to generate links that match DocSprout's
 heading IDs. Repeated labels such as Parameters become bold text. Authored
 headings move under their symbols. Overloads and names that produce the same
@@ -163,3 +163,51 @@ links for these headings because collisions can add a numeric suffix.
 | A heading link opens the wrong overload | Check the heading ID and signature in the generated site. The second heading may end in `-2`. |
 | No descriptions | Run `pasweave inspect src --verbose` and check [comment selection](documentation-comments.md). |
 | Site shows stale content | Regenerate and restage. Open the DocSprout output under `build/docs-site/`. |
+
+## Feature tutorials and examples from Pascal
+
+Give a top-level note a descriptive heading beginning with `Tutorial:`,
+`Guide:` or `Example:`. PasWeave adds **Tutorials and examples** above the
+unit directory on both homepages. Each link names the unit or declaration
+and opens that section directly. The full text stays alongside its API.
+
+~~~pascal
+(*
+  Work with distances in metres.
+
+  ## Tutorial: Convert a walk to kilometres
+
+  Start with the length of the walk in metres.
+  Call Kilometres to convert it before displaying it.
+*)
+unit Distances;
+
+interface
+
+{
+  Convert metres to kilometres.
+
+  ## Example: Display a five-kilometre walk
+
+  ```pascal
+  WriteLn(Kilometres(5000):0:1);
+  ```
+}
+function Kilometres(Metres: Double): Double;
+
+implementation
+
+function Kilometres(Metres: Double): Double;
+begin
+  Kilometres := Metres / 1000;
+end;
+
+end.
+~~~
+
+Save this as `Distances.pas` and run
+`pasweave build Distances.pas --markdown-target=docsprout`. Copy the
+generated Markdown tree together so the links in `index.md` keep working.
+Use a plain heading like `## Example` for a local note. Nested headings and
+content inside code fences stay out of the featured list. Entries follow unit
+name and source order. No extra comment styles or configuration are required.

@@ -16,6 +16,12 @@
 
   ## !!!
   Punctuation.
+
+  ## Tutorial: Your first measurement
+  Call Measure to start.
+
+  ### Example: Nested note
+  This belongs to the tutorial.
 *)
 unit Lessons;
 
@@ -32,6 +38,7 @@ interface
   ```text
   ## Fenced heading
   hiddenFence
+  ## Guide: Inside code
   ```
 
   $$
@@ -40,6 +47,13 @@ interface
 
   ## Example
   A second lesson about <img src=x onerror=alert(1)>.
+
+  ## Example: Measure a turn
+  Try this call.
+
+  ```pascal
+  Measure;
+  ```
 }
 procedure Measure;
 
