@@ -6,7 +6,7 @@ unit PasWeave.CLI.Options;
 interface
 
 uses
-  Classes, PasWeave.Comments, PasWeave.Compiler, PasWeave.Diagnostics,
+  Classes, PasWeave.References, PasWeave.Comments, PasWeave.Compiler, PasWeave.Diagnostics,
   PasWeave.Model, PasWeave.Parser, PasWeave.Config;
 
 type
@@ -58,7 +58,7 @@ type
     CommentStyles: TDocumentationCommentStyles;
     DiscoveryOptions: TSourceDiscoveryOptions;
     CompilerOptions: TCompilerOptions;
-    XMLPaths: TStringList;
+    XMLPaths, ReferenceModels, ReferenceSites: TStringList;
     MergePolicy: string;
     PackagePaths: TStringList;
     ConfigSource: string;
@@ -272,6 +272,8 @@ begin
       ProjectName := OptionValue;
       ProjectNameExplicit := True;
     end
+    else if MatchValueOption(ParamStr(I), '--reference', I, OptionValue) then
+      AddReference(OptionValue,ReferenceModels,ReferenceSites)
     else if MatchValueOption(ParamStr(I), '--fpdoc', I, OptionValue) then
     begin
       if not XMLExplicit then XMLPaths.Clear;
@@ -494,6 +496,8 @@ begin
   VisibilityPolicy := rvpPublicAPI;
   DiscoveryOptions := TSourceDiscoveryOptions.Create;
   CompilerOptions := TCompilerOptions.Create;
+  ReferenceModels := TStringList.Create;
+  ReferenceSites := TStringList.Create;
   XMLPaths := TStringList.Create;
   MergePolicy := 'source-first';
   PackagePaths := TStringList.Create;
@@ -501,6 +505,8 @@ end;
 
 destructor TBuildOptions.Destroy;
 begin
+  ReferenceSites.Free;
+  ReferenceModels.Free;
   XMLPaths.Free;
   PackagePaths.Free;
   CompilerOptions.Free;

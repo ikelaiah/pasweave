@@ -83,6 +83,7 @@ begin
     Item.Add('subject', Directive.Subject);
     Item.Add('text', Directive.Text);
     Item.Add('targetSymbolId', Directive.TargetSymbolID);
+    if Directive.ExternalURL <> '' then Item.Add('externalUrl',Directive.ExternalURL);
     Result.Add(Item);
   end;
 end;

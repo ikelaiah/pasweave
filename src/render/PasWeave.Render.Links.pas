@@ -370,6 +370,8 @@ end;
 function RenderMarkdownSeeLink(AProject: TDocProject; ACurrentUnit: TDocUnit;
   ADirective: TDocDirective; AHeadings: TDocSproutHeadings): UTF8String;
 begin
+  if ADirective.ExternalURL <> '' then
+    Exit('[' + MarkdownCode(ADirective.Subject) + '](' + ADirective.ExternalURL + ')');
   Result := RenderMarkdownSymbolLink(AProject, ACurrentUnit,
     ADirective.TargetSymbolID, ADirective.Subject, AHeadings);
 end;
@@ -403,6 +405,9 @@ end;
 function RenderHTMLSeeLink(AProject: TDocProject; ACurrentUnit: TDocUnit;
   ADirective: TDocDirective): UTF8String;
 begin
+  if ADirective.ExternalURL <> '' then
+    Exit('<a href="' + EscapeHTML(ADirective.ExternalURL) + '"><code>' +
+      EscapeHTML(ADirective.Subject) + '</code></a>');
   Result := RenderHTMLSymbolLink(AProject, ACurrentUnit,
     ADirective.TargetSymbolID, ADirective.Subject);
 end;

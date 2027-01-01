@@ -240,6 +240,7 @@ begin
     if not SameText(Directive.Name, 'see') then
       Continue;
     Directive.TargetSymbolID := '';
+    if Directive.ExternalURL <> '' then Continue;
     TargetSymbol := ResolveSeeTarget(AProject, AUnit, Directive.Subject);
     if Assigned(TargetSymbol) then
       TargetSymbol := FindProjectSymbolByID(AProject, TargetSymbol.ID, TargetUnit);

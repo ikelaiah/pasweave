@@ -31,7 +31,7 @@ uses
   PasWeave.Model.JSON, PasWeave.Output, PasWeave.Parser, PasWeave.SourceLinks,
   PasWeave.Render.Markdown, PasWeave.Render.HTML, PasWeave.Render.Author,
   PasWeave.Render.HTML.Assets, PasWeave.Render.Support, PasWeave.Validation,
-  PasWeave.Diff, PasWeave.Examples, PasWeave.FPDoc.Reader, PasWeave.FPDoc, PasWeave.Preview, PasWeave.Version;
+  PasWeave.References, PasWeave.Diff, PasWeave.Examples, PasWeave.FPDoc.Reader, PasWeave.FPDoc, PasWeave.Preview, PasWeave.Version;
 
 procedure PrintUsage;
 begin
@@ -45,6 +45,7 @@ begin
   WriteLn('  pasweave inspect [<input>] [--config=<pasweave.json>] [--verbose]');
   WriteLn('    Review all comment styles without writing output. Supports build input options.');
   WriteLn('  pasweave build [<unit-or-directory>] [--output <directory>]');
+  WriteLn('                 [--reference=model.json=https://host/docs]');
   WriteLn('                 [--site-version=v1.2.0]');
   WriteLn('                 [--check-examples]  compile trusted Pascal programs with fpc');
   WriteLn('                 [--fpdoc=<file-or-folder>] [--merge=source-first|xml-first|strict]');
@@ -393,6 +394,8 @@ begin
     StringReplace(Options.SourcePath, '\', '/', [rfReplaceAll]));
   AppendConfigValue('project-name', Options.ProjectName);
   if Options.VerifyExamples then AppendConfigFlag('check-examples',True);
+  for I := 0 to Options.ReferenceSites.Count-1 do
+    AppendConfigValue('reference',LocalPathLabel(Options.ReferenceModels[I]) + '=' + Options.ReferenceSites[I]);
   if Options.XMLPaths.Count > 0 then AppendConfigValue('merge', Options.MergePolicy);
   if Options.PasDoc then AppendConfigValue('compat', 'pasdoc');
   AppendConfigValue('markdown-target', Options.MarkdownTarget);
@@ -569,6 +572,7 @@ begin
     InputFiles.Add(StringReplace(Options.ConfigSource, '\', '/', [rfReplaceAll]));
   try
     InputFiles.AddStrings(Options.XMLPaths);
+    InputFiles.AddStrings(Options.ReferenceModels);
     Fingerprint := ComputeBuildFingerprint(ConfigText, InputFiles,
       ThirdPartyAssetFingerprint);
   finally
@@ -648,6 +652,7 @@ procedure TBuildPipeline.ExtendProject(P: TDocProject);
 begin
   if Options.XMLPaths.Count > 0 then
     ImportDescriptions(P, Options.XMLPaths, Options.MergePolicy);
+  LinkPackages(P,Options.ReferenceModels,Options.ReferenceSites);
 end;
 
 procedure TBuildPipeline.BuildProjectModel(AStyles: TDocumentationCommentStyles);

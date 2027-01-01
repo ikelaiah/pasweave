@@ -201,8 +201,8 @@ begin
   AppendLine(Result, '.unit-list small { flex: none; font-variant-numeric: tabular-nums; color: var(--muted); }');
   AppendLine(Result, '.unit-list p { max-width: 72ch; margin: 2px 0 0; }');
   AppendLine(Result, '.unit-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 1.2rem; font-weight: 700; }');
-  AppendLine(Result, '[data-unit-filter] input { font: inherit; color: var(--text); background: var(--surface); max-width: 100%; }');
-  AppendLine(Result, '[data-unit-filter] input { padding: 8px; min-height: 44px; border: 1px solid var(--muted); border-radius: 6px; }');
+  AppendLine(Result, '.unit-directory select, [data-unit-filter] input { font: inherit; color: var(--text); background: var(--surface); max-width: 100%; }');
+  AppendLine(Result, '.unit-directory select, [data-unit-filter] input { padding: 8px; min-height: 44px; border: 1px solid var(--muted); border-radius: 6px; }');
   AppendLine(Result, '.diagnostics summary { cursor: pointer; min-height: 44px; }');
   AppendLine(Result, '.code-sample { margin: 18px 0; border-radius: 12px; background: var(--code); color: #eef2ff; }');
   AppendLine(Result, '.code-sample pre { margin: 0; padding-top: 4px; }');
@@ -215,6 +215,8 @@ begin
   AppendLine(Result, '.guide-list li { border-top: 1px solid var(--line); }');
   AppendLine(Result, '.guide-list a { display: block; padding-block: 1rem; font-weight: 600; overflow-wrap: anywhere; }');
   AppendLine(Result, '.guide-list small { display: block; color: var(--muted); margin-top: .25rem; font-weight: 400; }');
+  AppendLine(Result, '.unit-directory .section-heading { flex-wrap: wrap; }');
+  AppendLine(Result, '.unit-directory [hidden] { display:none; }');
   AppendLine(Result, '.section-heading, .group-heading { display: flex; align-items: ' +
     'end; justify-content: space-between; gap: 20px; margin-bottom: 18px; }');
   AppendLine(Result, '.section-heading h2, .group-heading h2 { margin: 0; font-size: 1.8rem; }');
