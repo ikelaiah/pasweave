@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### v0.20.0
+
+- Browse units and declarations with a responsive symbol outline and a redesigned HTML reference.
+
 ### v0.19.0
 
 - Verify Linux x86-64 archives and Windows binaries before release, improve keyboard focus and limit preview data exposure.

@@ -1217,7 +1217,9 @@ begin
   AppendLine(Result, '<nav class="breadcrumb" aria-label="Breadcrumb">' +
     '<a href="../index.html">API index</a><span aria-hidden="true">/' +
     '</span><span>' + EscapeHTML(AUnit.Name) + '</span></nav>');
+  AppendLine(Result, '<div class="unit-layout">');
   RenderUnitPageNavigation(Result, AProject, AUnit);
+  AppendLine(Result, '<div class="unit-reading">');
   AppendLine(Result, '<section class="unit-heading">');
   AppendLine(Result, '<p class="eyebrow">Unit</p><h1><code>' +
     EscapeHTML(AUnit.Name) + '</code></h1>');
@@ -1265,6 +1267,7 @@ begin
   RenderSymbolGroup(Result, AProject, AUnit, 'Members', 'members', MemberKinds);
   RenderSymbolGroup(Result, AProject, AUnit, 'Constants and variables',
     'values', ValueKinds);
+  AppendLine(Result, '</div></div>');
   AppendPageEnd(Result);
 end;
 

@@ -6,7 +6,7 @@
 [![Free Pascal](https://img.shields.io/badge/Free%20Pascal-3.2.2%2B-14b8a6)](docs/parser-integration.md)
 [![Lazarus](https://img.shields.io/badge/Lazarus-.lpi%20%7C%20.lpk-7c3aed)](docs/lazarus-projects.md)
 [![Windows](https://img.shields.io/badge/platform-Windows%20x86--64-2563eb)](docs/releasing.md)
-[![Version](https://img.shields.io/badge/version-0.19.0-635bff)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.20.0-635bff)](CHANGELOG.md)
 [![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-10b981)](https://github.com/ikelaiah/pasweave/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/ikelaiah/pasweave/pages.yml?branch=main&label=tests)](https://github.com/ikelaiah/pasweave/actions/workflows/pages.yml)
 [![Documentation](https://img.shields.io/badge/docs-live-0ea5e9)](https://ikelaiah.github.io/pasweave/)
@@ -17,6 +17,11 @@ Modern API documentation for Free Pascal and Lazarus projects.
 PasWeave turns Pascal source into searchable, offline HTML documentation,
 linked Markdown, and structured JSON. Write your explanations and examples
 in Pascal comments, then generate all three formats in one command.
+
+Open a unit and use **Symbols in this unit** to filter its declarations by
+name or type. On a wide screen the list stays beside the code as you scroll.
+On a phone, open the list, pick a declaration and it closes automatically.
+[See how to navigate the HTML reference](docs/html-renderer.md#unit-and-on-page-navigation).
 
 Try searching for `quarter turn` in the [scientific showcase](https://ikelaiah.github.io/pasweave/).
 The result opens the worked example under `AngleBetween`. Add a
@@ -35,7 +40,7 @@ network connection, or registry changes.
 
 [View the live showcase](https://ikelaiah.github.io/pasweave/) ·
 [Download for Windows or Linux](https://github.com/ikelaiah/pasweave/releases) ·
-[Read the v0.19.0 release notes](docs/release-notes/RELEASE_NOTE_v0.19.0.md)
+[Read the v0.20.0 release notes](docs/release-notes/RELEASE_NOTE_v0.20.0.md)
 
 **This development branch targets Free Pascal and Lazarus projects.**
 PasWeave focuses on `{$mode objfpc}` unit interfaces.

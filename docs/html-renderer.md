@@ -72,13 +72,21 @@ rules for `file://` URLs do not disable search.
 
 ## Unit and on-page navigation
 
-Every generated unit page includes two local navigation layers above its unit
-heading:
+At widths of 1000 CSS pixels and above, the unit page keeps navigation
+beside the reading column as you scroll. Narrower screens place it above
+the unit description. **Switch unit** lists every parsed unit in alphabetical
+order. **On this page** links to the unit's top-level notes and nonempty API
+groups. Both use native HTML links and work with scripting disabled.
 
-- a native **Switch unit** disclosure containing a deterministic alphabetical
-  link to every parsed unit; and
-- an **On this page** list containing only the non-empty symbol groups rendered
-  on that unit page: Types, Routines, Members, and Constants and variables.
+With JavaScript enabled, **Symbols in this unit** lists declarations in
+reading order. Open it on a phone or use the expanded list on desktop.
+Type part of a name, parameter type or return type. Overloads show their
+signatures, so you can choose the right declaration. Press **↓** to focus
+the first match, **Enter** to follow it, or **Esc** in the field to clear
+the query. On narrow screens the list closes after you select a symbol.
+The filter searches all declarations even when only the first 40 links
+are visible. **Show more symbols** adds up to 40 more and focuses the first
+new link. The URL still points to the original declaration.
 
 The switcher reuses the established `units/<UnitName>.html` filenames, and the
 category links reuse the existing `#types`, `#routines`, `#members`, and
@@ -141,6 +149,12 @@ entirely from the documentation model and requires no manually maintained index
 data. The page lists every renderable symbol except units themselves, so the
 five category filters match the roadmap contract exactly: types, routines,
 members, constants, and variables.
+
+Use **Filter symbols** to narrow the index by name or unit. For example,
+type `Scientific.Core` in the scientific showcase and select only **Routines**.
+Try `Scientific.Core.AngleBetween` for an exact destination. The count
+and alphabet update together. **Esc** clears the text and keeps your category
+choices. Use the header search to look inside notes or signatures.
 
 Members show their owning type to distinguish repeated names. Symbols are
 sorted case-insensitively by name, then grouped into ordinary HTML
@@ -303,8 +317,9 @@ Press `/` to focus search, ArrowDown to enter the results, ArrowUp or
 ArrowDown to wrap through result links, and Escape to close it. Enter follows
 the focused native link. Selecting a result on the same unit dismisses
 search and focuses the destination. Results highlight the query or the
-first matching term in a short excerpt. At 960 CSS pixels or below search spans the
-header width and the Filters disclosure starts closed. At 480 CSS pixels
+first matching term in a short excerpt. **Filters** starts closed at all
+widths and shows the number of active filters. At 960 CSS pixels or below
+search spans the header width. At 480 CSS pixels
 or below the filter fields and Browse API links stack vertically.
 
 ## Repository source links
