@@ -238,7 +238,9 @@ var
   I, Extra, Offset: SizeInt;
   Value: string;
 
-  procedure Entity(const S: string); inline;
+  { Keep this out of line. FPC 3.3.1 can copy only the first byte of a
+    constant entity when inlining this nested Move call. }
+  procedure Entity(const S: string);
   begin
     Move(S[1], Value[Offset], Length(S));
     Inc(Offset, Length(S));

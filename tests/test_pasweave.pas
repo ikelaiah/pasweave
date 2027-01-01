@@ -11,7 +11,7 @@ uses
   PasWeave.Lazarus, PasWeave.Lazarus.Support, PasWeave.Model.JSON,
   PasWeave.Parser,
   PasWeave.SourceLinks,
-  PasWeave.Render.Markdown, PasWeave.Render.HTML,
+  PasWeave.Render.Support, PasWeave.Render.Markdown, PasWeave.Render.HTML,
   PasWeave.Render.HTML.Markdown, PasWeave.Render.HTML.Assets,
   PasWeave.MemberTests, PasWeave.SignatureTests,
   PasWeave.NavigationTests, PasWeave.SymbolIndexAndThemeTests,
@@ -1078,6 +1078,8 @@ var
   StyleProject: TDocProject;
   TypeRelationship: TDocTypeRelationship;
 begin
+  Check(EscapeHTML('a<&>"' + #39 + 'z') = 'a&lt;&amp;&gt;&quot;&#39;z',
+    'HTML escaping must preserve every byte of adjacent entities');
   Check(PasWeaveVersion = '0.21.0',
     'the tested application version should be explicit');
   Check(TryParseDocumentationCommentStyles('slash, brace,paren',

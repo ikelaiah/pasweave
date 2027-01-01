@@ -35,8 +35,11 @@ and allowed the operating system to cache source files.
 
 Page counts cannot establish declaration or documentation completeness.
 PasWeave 0.21.0 generated HTML, Markdown and JSON. PasDoc 1.0.4 and FPDoc
-3.2.2 generated HTML without external XML. PasWeave was built with FPC
-3.2.2 and `-O2`. PasDoc used `-D FPC` to skip Delphi-only includes.
+3.2.2 generated HTML without external XML. The
+[measured PasWeave revision](https://github.com/ikelaiah/pasweave/commit/d092cb42d5a6dd1f7c00c7bbf2bab8332a2b4e01)
+used FPC 3.2.2 and `-O2`. It predates a change that disables inlining in
+the HTML entity writer for compatibility with FPC 3.3.1. PasDoc used
+`-D FPC` to skip Delphi-only includes.
 
 ### Repeat the comparison
 
