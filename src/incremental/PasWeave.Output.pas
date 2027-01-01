@@ -165,6 +165,9 @@ procedure WriteManifest(const AOutputDirectory: string; AManifest: TManifest);
 procedure RemoveStaleOutputs(const AOutputDirectory: string;
   AOldManifest: TManifest; const ANewPaths: TStrings);
 
+procedure CheckOutputPath(const AFilename: string);
+procedure CreateNewConfig(const AData: string);
+
 implementation
 
 uses
@@ -468,6 +471,27 @@ end;
 
 { Reserve a sibling file without opening or truncating any existing file.
   Keep the original handle until all bytes have been written. }
+procedure CreateNewConfig(const AData: string);
+const
+  Filename = 'pasweave.json';
+var
+  Handle: THandle;
+begin
+  {$IFDEF MSWINDOWS}
+  Handle := CreateFileA(PAnsiChar(Filename), $40000000, 0, nil, 1, $80, 0);
+  {$ELSE}
+  Handle := fpOpen(PChar(Filename), O_WRONLY or O_CREAT or O_EXCL, &666);
+  {$ENDIF}
+  if Handle = THandle(-1) then
+    raise EUnsafeOutput.Create('Cannot create pasweave.json. Check for an existing file or missing write permission.');
+  try
+    if FileWrite(Handle, AData[1], Length(AData)) <> Length(AData) then
+      raise EUnsafeOutput.Create('Incomplete write to pasweave.json');
+  finally
+    FileClose(Handle);
+  end;
+end;
+
 function ReserveTempFile(const ADestination: string; out ATemp: string): THandle;
 var
   Directory: string;

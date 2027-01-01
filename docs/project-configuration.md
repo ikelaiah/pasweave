@@ -29,8 +29,27 @@ Run `build/bin/pasweave build --config=pasweave.json` (on Windows,
 `build/configured-api/html/index.html`. The example documents all 8 public
 API symbols. For your own project, change `source` to your source directory.
 
-Configuration loading is explicit: PasWeave reads the file only when you
-pass `--config`.
+## Initialize and preview
+
+Run `pasweave init` in a trusted checkout. PasWeave chooses a single Lazarus
+package or project in the current directory, then looks for `src/`, then
+loose Pascal units in the current directory. With multiple projects, choose
+one explicitly, as in `pasweave init packages/widgets.lpk`. You can also
+name a unit or directory. Directories other than `.` enable recursive discovery.
+An existing `pasweave.json` is never overwritten.
+
+Bare `pasweave build`, `pasweave inspect` and `pasweave serve` read the current
+directory's `pasweave.json`. Review its source and output paths first.
+When passing build or inspect arguments, include `--config=pasweave.json`
+to use that file alongside your overrides.
+
+Open http://127.0.0.1:8080/ after starting `pasweave serve`. Set the
+`PASWEAVE_PORT` environment variable before starting to change the port.
+While the page is open it checks for edits every two seconds. The tab title
+flags a failed rebuild. Check the terminal for details, then save a fix.
+Use Ctrl+C to stop. Only generated HTML site files are served on loopback.
+The reload script stays out of published files. Use a regular static server
+for deployment.
 
 ## Precedence
 

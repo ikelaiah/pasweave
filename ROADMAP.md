@@ -10,6 +10,9 @@ The long-term compatibility commitment remains a goal for v1.0.0.
 | Release | What a user should be able to do |
 |---|---|
 | v0.10.x | Adopt maintenance fixes while keeping existing configurations and links. |
+| v0.11.0 | Initialize a project and preview source edits locally. |
+| v0.12.0 | Find APIs by input and return types and follow type relationships. |
+| v0.13.0 | Publish tutorials and examples alongside reference pages. |
 | v1.0.0 | Publish reproducible offline HTML and Markdown with stable links and a supported upgrade path. |
 
 This roadmap defines outcomes and release gates rather than dates. A milestone
