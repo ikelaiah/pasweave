@@ -77,3 +77,13 @@ with tempfile.TemporaryDirectory() as folder:
     finally:
         server.terminate()
         server.wait(timeout=10)
+
+    config.unlink()
+    unit.rename(root / unit.name)
+    src.rmdir()
+    run("init")
+    assert json.loads(config.read_bytes())["source"] == "."
+    run("build")
+    config.unlink()
+    subprocess.run([exe, "init", "./PreviewUnit.pas"], cwd=root, check=True)
+    assert json.loads(config.read_bytes())["source"] == "PreviewUnit.pas"

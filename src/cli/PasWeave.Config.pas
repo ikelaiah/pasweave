@@ -95,6 +95,9 @@ function LoadProjectConfig(const AFilename: string): TProjectConfig;
 { Stable lowercase name of a visibility policy. }
 function VisibilityPolicyName(APolicy: TRenderVisibilityPolicy): string;
 
+{ Validate a source path before writing or loading a portable configuration. }
+function ProjectSourcePath(const Value: string): string;
+
 implementation
 
 uses
@@ -265,6 +268,12 @@ begin
     Start := Stop + 1;
   end;
   Result := Normalised;
+end;
+
+function ProjectSourcePath(const Value: string): string;
+begin
+  if Value = '.' then Exit('.');
+  Result := CheckRelativePath(Value, 'source');
 end;
 
 procedure AddPathArray(AObject: TJSONObject; const AKey, APath: string;
@@ -522,7 +531,7 @@ begin
       Result.Filename := ExpandFileName(AFilename);
       Result.Directory := ExtractFileDir(Result.Filename);
       if OptionalString(RootObject, 'source', '', Value) then
-        Result.SourcePath := CheckRelativePath(Value, 'source');
+        Result.SourcePath := ProjectSourcePath(Value);
       if OptionalString(RootObject, 'output', '', Value) then
         Result.OutputPath := CheckRelativePath(Value, 'output');
       if OptionalString(RootObject, 'comments', '', Value) then

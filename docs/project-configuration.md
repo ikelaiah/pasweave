@@ -79,7 +79,7 @@ pasweave build tests/fixtures/SimpleUnit.pas --config=pasweave.json
 Every path in the file is relative to the directory containing
 `pasweave.json`:
 
-- `source` (input unit, directory, or Lazarus project/package);
+- `source` (input unit, directory, or Lazarus project/package, with `.` for the configuration directory);
 - `output` (generated documentation root);
 - `compiler.unitPaths`, `compiler.includePaths`, `compiler.packagePaths`.
 
