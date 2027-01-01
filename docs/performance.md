@@ -91,3 +91,18 @@ to v0.13.0 on the same sources, excluding the versioned manifest. Counts
 measure recognized expressions, including nested tags. A preserved outer tag
 can contain several more tags. Other warnings, such as missing descriptions
 of routine parameters, remain separate from migration reviews.
+
+Local clean-build medians in seconds, five alternating runs per version
+with the same compiler, inputs and output policy (`build INPUT --clean`).
+The candidate was the initial v0.14.0 PR build in native mode. These
+measurements include process startup and writing the generated files.
+
+| Input | v0.13.0 | v0.14.0 candidate | Change |
+|---|---:|---:|---:|
+| FCL JSON | 0.759 | 0.727 | −4.2% |
+| mathlib-fp | 2.565 | 2.488 | −3.0% |
+| BGRABitmap NoLCL | 15.665 | 16.087 | +2.7% |
+
+Small differences can reflect host load. The largest measured slowdown was
+within the 5% budget. The release workflow independently measures the PR
+base and candidate on the same Linux runner.

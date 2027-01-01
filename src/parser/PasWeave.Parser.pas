@@ -87,6 +87,7 @@ function BuildProject(const ASourcePath, AProjectName: string;
     including units that failed to parse.
   @param ADiscoveryOptions Recursion and glob rules; may be nil.
   @param ACompilerOptions Unit/include paths, defines, and target; may be nil.
+  @param APasDoc Convert parenthesized PasDoc tags before validation.
   @returns An owned project model; callers free it.
 *)
 function BuildProject(const ASourcePath, AProjectName: string;

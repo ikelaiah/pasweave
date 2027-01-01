@@ -33,8 +33,9 @@ type
     Filename: string;
     { Directory used as the base for every relative path. }
     Directory: string;
-    { Relative source input (`source`). }
+    { Enable conversion only when explicitly requested. }
     PasDoc: Boolean;
+    { Relative source input (`source`). }
     SourcePath: string;
     { Relative output directory (`output`). }
     OutputPath: string;

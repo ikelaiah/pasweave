@@ -89,8 +89,8 @@ type
   TDocSymbol = class;
   TDocUnit = class;
 
-  { One candidate in the formatted declaration. Position is a 1-based byte
-    offset. Targets are borrowed from the project after all units load. }
+  { Destination span in normalized Markdown, using 1-based byte offsets.
+    A nil Directive denotes the main body. Targets are borrowed. }
   TInlineReference = record
     Directive: TDocDirective;
     Position, Size: Integer;
@@ -98,6 +98,8 @@ type
     TargetUnit: TDocUnit;
   end;
 
+  { One candidate in the formatted declaration. Position is a 1-based byte
+    offset. Targets are borrowed from the project after all units load. }
   TSignatureReference = record
     Position: Integer;
     Text: string;

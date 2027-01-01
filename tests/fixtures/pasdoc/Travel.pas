@@ -6,7 +6,7 @@ uses Distances;
 (* @abstract(Convert metres to @link(Distances.TDistance kilometres).)
 
    ## Example: Plan a walk
-   @bold(Short walk) or @italic(long walk). See @url(https://example.org/ Map).
+   @bold(Short walk with @code(Convert)) or @italic(long walk). See @url(https://example.org/ Map).
    @longcode(#
    WriteLn(Convert(2500));
    #)

@@ -174,7 +174,7 @@ end;
 procedure TConverter.Scan(const Text: string; var Dest: string;
   Field: TDocDirective; Depth: Integer);
 var
-  I, J, K, Level, Start, Stop: Integer;
+  I, J, K, Level, Start, Stop, Last: Integer;
   Line, Fence, Name, Marker, Reason: string;
 begin
   I := 1;
@@ -202,13 +202,15 @@ begin
         Continue;
       end;
     end;
-    if Text[I] in ['`','$'] then
+    if (Text[I] in ['`','$']) and ((I = 1) or (Text[I-1] <> '\')) then
     begin
       J := I + 1;
       while (J <= Length(Text)) and (Text[J] = Text[I]) do Inc(J);
       Marker := Copy(Text, I, J-I);
       K := PosEx(Marker, Text, J);
-      if K > 0 then I := K + Length(Marker) else I := J;
+      if (K > 0) and ((Text[I] <> '$') or (PosEx(#10, Text, J) = 0) or
+        (K < PosEx(#10, Text, J))) then I := K + Length(Marker)
+      else I := J;
       Continue;
     end;
     if (Text[I] <> '@') or ((I > 1) and (Text[I-1] in
@@ -244,7 +246,14 @@ begin
     else
     begin
       Reason := 'Kept as written. Check the syntax or use Markdown.';
-      if Name = 'link' then Reason := 'Use a unique, visible, qualified symbol name.';
+      if Name = 'link' then
+      begin
+        Last := J + 1;
+        while (Last < K - 1) and (Text[Last] in
+          ['a'..'z','A'..'Z','0'..'9','_', '.']) do Inc(Last);
+        if Last > J + 1 then Name := Name + '(' + Copy(Text, J+1, Last-J-1) + ')';
+        Reason := 'Use a unique, visible, qualified symbol name.';
+      end;
       if Name = 'url' then Reason := 'Use an HTTP or HTTPS URL and a plain label.';
       Review(Name, Reason);
       Dest := Dest + Copy(Text, I, K-I);
