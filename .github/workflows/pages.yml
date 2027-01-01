@@ -69,6 +69,10 @@ jobs:
       - name: Verify clean and cached builds for BGRABitmap, FCL JSON and mathlib-fp
         run: python3 scripts/check-compatibility.py build/bin/pasweave --bgra build/compatibility/bgra --fcl build/compatibility/fpc/packages/fcl-json/src --math build/compatibility/math
 
+      - name: Measure release candidate builds and check edit parity
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/')
+        run: python scripts/benchmark.py build/bin/pasweave --fcl build/compatibility/fpc/packages/fcl-json/src --math build/compatibility/math --csv build/timings.csv
+
       - name: Verify Markdown with DocSprout 1.22.0
         run: |
           python3 -m venv "$RUNNER_TEMP/docsprout"

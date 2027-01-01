@@ -48,7 +48,7 @@ const
     $90befffa, $a4506ceb, $bef9a3f7, $c67178f2
   );
 
-function RotateRight(const AValue: Cardinal; const AShift: Cardinal): Cardinal;
+function RotateRight(const AValue: Cardinal; const AShift: Cardinal): Cardinal; inline;
 begin
   Result := (AValue shr AShift) or (AValue shl (32 - AShift));
 end;
@@ -125,15 +125,18 @@ end;
 procedure SHA256Update(var AState: TSHA256State; const AData; ALength: Integer);
 var
   P: PByte;
+  Count: Integer;
 begin
   P := @AData;
   AState.TotalBytes := AState.TotalBytes + QWord(ALength);
   while ALength > 0 do
   begin
-    AState.Buffer[AState.BufferLength] := P^;
-    Inc(P);
-    Dec(ALength);
-    Inc(AState.BufferLength);
+    Count := 64 - AState.BufferLength;
+    if Count > ALength then Count := ALength;
+    Move(P^, AState.Buffer[AState.BufferLength], Count);
+    Inc(P, Count);
+    Dec(ALength, Count);
+    Inc(AState.BufferLength, Count);
     if AState.BufferLength = 64 then
     begin
       SHA256Compress(AState, AState.Buffer);

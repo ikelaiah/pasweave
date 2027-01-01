@@ -174,7 +174,8 @@ begin
   AppendLine(Result, '@media (max-width: 600px) { .search-result bdi { display: block; font-size: .875rem; line-height: 1.4; } }');
   AppendLine(Result, '.search-result strong { min-width: 0; overflow-wrap: anywhere; }');
   AppendLine(Result, '.search-reset { margin: 0 8px 8px; padding: 8px 12px; color: var(--link); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }');
-  AppendLine(Result, '.search-reset:hover { background: var(--surface-2); }');
+  AppendLine(Result, '.search-more { margin: 6px 0; width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; color: var(--link); background: var(--surface); font: inherit; font-weight: 600; cursor: pointer; }');
+  AppendLine(Result, '.search-more:hover, .search-reset:hover { background: var(--surface-2); }');
   AppendLine(Result, '.symbol:target h3 { color: var(--link); }');
   AppendLine(Result, '.symbol .declaration { white-space: pre-wrap; overflow-wrap: anywhere; }');
   AppendLine(Result, '.search-result strong code { display: block; margin-top: 4px; white-space: normal; font-size: .875rem; font-weight: 500; line-height: 1.45; }');

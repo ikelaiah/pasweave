@@ -141,7 +141,7 @@ type
     LazarusConfiguration: TLazarusConfiguration;
     IsLazarusInput: Boolean;
     AttemptedCount: Integer;
-    StartTick: QWord;
+    StartTick, InputTick: QWord;
     Fingerprint: string;
     ConfigText, PublishedConfig: string;
     procedure ReportInput(ATotal: Integer);
@@ -609,8 +609,11 @@ begin
     HasRequiredOutputs(OldManifest, Options.AuthorReport) and
     ManifestOutputsPresent(OldManifest, Options.OutputPath) and LoadCachedDiagnostics then
   begin
+    SamplePeakHeap;
     CompareWarnings(Project, Baseline);
     Groups := GroupWarnings(Project);
+    if Options.Verbose then
+      WriteLn('Cache verification and feedback  ', MonotonicMilliseconds - InputTick, ' ms');
     WriteLn('[up-to-date] Reused generated files');
     ReportOutput(OldManifest);
     if Options.Verbose then
@@ -623,7 +626,6 @@ end;
 
 procedure TBuildPipeline.BuildProjectModel(AStyles: TDocumentationCommentStyles);
 begin
-  ResetPeakHeap;
   if IsLazarusInput then
     Project := BuildProjectFromFiles(LazarusConfiguration.SourceRoot,
       Options.ProjectName, LazarusConfiguration.SourceFiles, AttemptedCount,
@@ -767,14 +769,15 @@ var
 
   procedure Stage(const Name: string);
   begin
+    SamplePeakHeap;
     if Options.Verbose then
       WriteLn(Name, '  ', MonotonicMilliseconds - StageStart, ' ms');
     StageStart := MonotonicMilliseconds;
   end;
 
 begin
-  StageStart := StartTick;
-  Stage('Input and model');
+  StageStart := InputTick;
+  Stage('Parsing, resolution and validation');
   if not TryConfigureSourceLinks(Project, Options.RepositoryURL,
     Options.SourceLinkTemplate, SourceLinkError) then
     raise EPasWeaveInputError.Create(SourceLinkError);
@@ -796,11 +799,13 @@ begin
   CompareWarnings(Project, Baseline);
   Groups := GroupWarnings(Project);
   OutputFile := IncludeTrailingPathDelimiter(Options.OutputPath) + 'api-model.json';
+  Stage('Warning feedback');
   WriteProjectJSON(Project, OutputFile);
+  Stage('API model JSON');
   DiagnosticOutputFile := IncludeTrailingPathDelimiter(Options.OutputPath) +
     'diagnostics.json';
   WriteDiagnosticsJSON(Project, DiagnosticOutputFile);
-  Stage('Validation feedback and JSON');
+  Stage('Diagnostics JSON');
   MarkdownOutputPath := IncludeTrailingPathDelimiter(Options.OutputPath) +
     'markdown';
   WriteMarkdownDocumentation(Project, MarkdownOutputPath,
@@ -813,6 +818,7 @@ begin
     WriteAuthorReport(Project, Groups, Options.OutputPath, DefaultStyle,
       Options.HasMinimumCoverage);
 
+  if Options.AuthorReport then Stage('Author report');
   if Options.Verbose then
     for I := 0 to Project.Units.Count - 1 do
     begin
@@ -830,6 +836,7 @@ begin
       NewPaths.Free;
     end;
     WriteManifest(Options.OutputPath, NewManifest);
+    Stage('Manifest and cleanup');
     ReportOutput(NewManifest);
   finally
     NewManifest.Free;
@@ -847,13 +854,19 @@ function TBuildPipeline.Run: Integer;
 var
   CachedExitCode: Integer;
 begin
+  ResetPeakHeap;
   PrepareInput;
   BuildConfigurationText;
   PrepareFeedback;
   ComputeFingerprint;
+  InputTick := MonotonicMilliseconds;
+  if Options.Verbose then WriteLn('Discovery and fingerprint  ', InputTick - StartTick, ' ms');
   if TryUseCachedOutput(CachedExitCode) then
     Exit(CachedExitCode);
-  BeginOutputLedger;
+  BeginOutputLedger(not Options.CleanBuild and Assigned(OldManifest) and OldManifest.Verified);
+  if Options.Verbose then
+    WriteLn('Cache check  ', MonotonicMilliseconds - InputTick, ' ms');
+  InputTick := MonotonicMilliseconds;
   BuildProjectModel(Options.CommentStyles);
   Result := RenderAndReport;
 end;

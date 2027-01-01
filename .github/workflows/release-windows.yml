@@ -145,6 +145,10 @@ jobs:
       - name: Verify clean and cached builds for BGRABitmap, FCL JSON and mathlib-fp
         run: python scripts/check-compatibility.py dist/pasweave.exe --bgra build/compatibility/bgra --fcl build/compatibility/fpc/packages/fcl-json/src --math build/compatibility/math
 
+      - name: Measure release candidate builds and check edit parity
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/')
+        run: python scripts/benchmark.py dist/pasweave.exe --fcl build/compatibility/fpc/packages/fcl-json/src --math build/compatibility/math --csv build/timings.csv
+
       - name: Publish the raw executable and checksum
         if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
         shell: pwsh

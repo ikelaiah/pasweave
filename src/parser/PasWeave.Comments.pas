@@ -68,6 +68,20 @@ procedure ParseDocumentationComment(const ASourceText: string;
   out ARawDocumentation, AMarkdownDocumentation: string;
   ADirectives: TObjectList; AExcluded: PBoolean = nil);
 
+type
+  { One normalized source and line index per input file, including includes. }
+  TCommentSource = class
+  private
+    FText: string;
+    FStarts: array of Integer;
+  public
+    constructor Create(const AText: string);
+    procedure Parse(ALine: Integer; AStyles: TDocumentationCommentStyles;
+      out ARaw, AMarkdown: string; ADirectives: TObjectList;
+      AExcluded: PBoolean = nil);
+    function HasTrailingBlock(ALine: Integer): Boolean;
+  end;
+
 implementation
 
 uses
@@ -224,26 +238,50 @@ end;
 
 function NormaliseLineEndings(const AText: string): string;
 begin
+  if Pos(#13, AText) = 0 then Exit(AText);
   Result := StringReplace(AText, #13#10, #10, [rfReplaceAll]);
   Result := StringReplace(Result, #13, #10, [rfReplaceAll]);
 end;
 
-function LineStartOffset(const ASource: string; ALine: Integer): Integer;
+constructor TCommentSource.Create(const AText: string);
 var
-  I: Integer;
-  CurrentLine: Integer;
+  I, N: Integer;
 begin
-  if ALine <= 1 then
-    Exit(1);
-  CurrentLine := 1;
-  for I := 1 to Length(ASource) do
-    if ASource[I] = #10 then
+  inherited Create;
+  FText := NormaliseLineEndings(AText);
+  SetLength(FStarts, 128);
+  FStarts[1] := 1;
+  N := 2;
+  for I := 1 to Length(FText) do
+    if FText[I] = #10 then
     begin
-      Inc(CurrentLine);
-      if CurrentLine = ALine then
-        Exit(I + 1);
+      if N = Length(FStarts) then SetLength(FStarts, N * 2);
+      FStarts[N] := I + 1;
+      Inc(N);
     end;
-  Result := Length(ASource) + 1;
+  SetLength(FStarts, N + 1);
+  FStarts[N] := Length(FText) + 1;
+end;
+
+function TCommentSource.HasTrailingBlock(ALine: Integer): Boolean;
+var
+  S: string;
+  I: Integer;
+begin
+  Result := False;
+  if (ALine < 1) or (ALine >= High(FStarts)) then Exit;
+  S := Trim(Copy(FText, FStarts[ALine], FStarts[ALine + 1] - FStarts[ALine]));
+  if (Pos('//', S) > 0) or (Pos('''', S) > 0) then Exit;
+  I := Pos(';', S);
+  if I < 2 then Exit;
+  S := Trim(Copy(S, I + 1, MaxInt));
+  if (Length(S) >= 3) and (S[1] = '{') and (Pos('}', S) = Length(S)) then
+    S := Trim(Copy(S, 2, Length(S) - 2))
+  else if (Length(S) >= 5) and (Copy(S, 1, 2) = '(*') and
+    (Pos('*)', S) = Length(S) - 1) then
+    S := Trim(Copy(S, 3, Length(S) - 4))
+  else Exit;
+  Result := (S <> '') and (S[1] <> '$');
 end;
 
 procedure SkipWhitespaceBackward(const ASource: string; var APosition: Integer;
@@ -587,6 +625,20 @@ procedure ParseDocumentationComment(const ASourceText: string;
   out ARawDocumentation, AMarkdownDocumentation: string;
   ADirectives: TObjectList; AExcluded: PBoolean);
 var
+  Input: TCommentSource;
+begin
+  Input := TCommentSource.Create(ASourceText);
+  try
+    Input.Parse(ADeclarationLine, AStyles, ARawDocumentation,
+      AMarkdownDocumentation, ADirectives, AExcluded);
+  finally
+    Input.Free;
+  end;
+end;
+
+procedure TCommentSource.Parse(ALine: Integer; AStyles: TDocumentationCommentStyles;
+  out ARaw, AMarkdown: string; ADirectives: TObjectList; AExcluded: PBoolean);
+var
   Source: string;
   Position: Integer;
   StartPosition: Integer;
@@ -598,14 +650,14 @@ var
   Body: string;
 begin
   if Assigned(AExcluded) then AExcluded^ := False;
-  ARawDocumentation := '';
-  AMarkdownDocumentation := '';
+  ARaw := '';
+  AMarkdown := '';
   ADirectives.Clear;
-  if (ASourceText = '') or (ADeclarationLine <= 0) or (AStyles = []) then
+  if (FText = '') or (ALine <= 0) or (ALine > High(FStarts)) or (AStyles = []) then
     Exit;
 
-  Source := NormaliseLineEndings(ASourceText);
-  Position := LineStartOffset(Source, ADeclarationLine) - 1;
+  Source := FText;
+  Position := FStarts[ALine] - 1;
   SkipWhitespaceBackward(Source, Position, NewlineCount);
   if (Position <= 0) or (NewlineCount > 1) then
     Exit;
@@ -649,10 +701,10 @@ begin
     for I := Fragments.Count - 1 downto 0 do
     begin
       Fragment := TCommentFragment(Fragments[I]);
-      AppendLine(ARawDocumentation, Fragment.RawText);
+      AppendLine(ARaw, Fragment.RawText);
       AppendLine(Body, FragmentBody(Fragment));
     end;
-    AppendDocumentationBody(Body, AMarkdownDocumentation, ADirectives);
+    AppendDocumentationBody(Body, AMarkdown, ADirectives);
   finally
     Fragments.Free;
   end;

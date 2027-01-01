@@ -108,6 +108,10 @@ begin
   AppendLine(Result, '  resetFilters.textContent = "Clear filters";');
   AppendLine(Result, '  resetFilters.hidden = true;');
   AppendLine(Result, '  status.after(resetFilters);');
+  AppendLine(Result, '  var more = document.createElement("button");');
+  AppendLine(Result, '  more.type = "button"; more.className = "search-more";');
+  AppendLine(Result, '  more.textContent = "Show more results"; more.hidden = true;');
+  AppendLine(Result, '  list.after(more);');
   AppendLine(Result, '  resetFilters.addEventListener("click", function () {');
   AppendLine(Result, '    filters.forEach(function (filter) { filter.value = ""; });');
   AppendLine(Result, '    update();');
@@ -258,13 +262,15 @@ begin
   AppendLine(Result, '    var links = resultLinks();');
   AppendLine(Result, '    if (!links.length) return;');
   AppendLine(Result, '    var index = links.indexOf(current);');
-  AppendLine(Result, '    links[(index + offset + links.length) % links.length].focus();');
+  AppendLine(Result, '    if (offset === 1 && index === links.length - 1 && !more.hidden) more.focus();');
+  AppendLine(Result, '    else links[(index + offset + links.length) % links.length].focus();');
   AppendLine(Result, '  }');
   AppendLine(Result, '  function update() {');
   AppendLine(Result, '    var query = input.value.trim().toLowerCase();');
   AppendLine(Result, '    var count = activeFilters();');
   AppendLine(Result, '    filterCount.textContent = count ? " (" + count + ")" : "";');
   AppendLine(Result, '    resetFilters.hidden = !count; list.replaceChildren();');
+  AppendLine(Result, '    more.hidden = true; more.onclick = null; panel.scrollTop = 0;');
   AppendLine(Result, '    if (!query && !count) { closeSearch(); return; }');
   AppendLine(Result, '    var tokens = query.split(/\s+/).filter(Boolean);');
   AppendLine(Result, '    var matches = (count ? entries.filter(matchesFilters) : entries).map(function (item) {');
@@ -274,11 +280,18 @@ begin
   AppendLine(Result, '      return right.score - left.score || ' +
     'left.item.qualifiedName.localeCompare(right.item.qualifiedName);');
   AppendLine(Result, '    });');
-  AppendLine(Result, '    matches.slice(0, 24).forEach(function (match) { addResult(match, tokens); });');
-  AppendLine(Result, '    status.textContent = matches.length ? ' +
-    'matches.length + (matches.length === 1 ? " result" : " results") + ' +
-    '(matches.length > 24 ? "; first 24 shown" : "") : ' +
-    '(count ? "No symbols match the current search and filters. Clear filters to broaden the search." : "No results. Try a shorter name or search by parameter type.");');
+  AppendLine(Result, '    var shown = 0;');
+  AppendLine(Result, '    function showBatch() {');
+  AppendLine(Result, '      var start = shown;');
+  AppendLine(Result, '      shown = Math.min(start + 24, matches.length);');
+  AppendLine(Result, '      for (var i = start; i < shown; i++) addResult(matches[i], tokens);');
+  AppendLine(Result, '      more.hidden = shown === matches.length;');
+  AppendLine(Result, '      status.textContent = matches.length + (matches.length === 1 ? " result" : " results") +');
+  AppendLine(Result, '        (more.hidden ? "" : ", " + shown + " shown");');
+  AppendLine(Result, '      if (start) list.children[start].querySelector("a").focus();');
+  AppendLine(Result, '    }');
+  AppendLine(Result, '    if (matches.length) { more.onclick = showBatch; showBatch(); }');
+  AppendLine(Result, '    else status.textContent = count ? "No symbols match the current search and filters. Clear filters to broaden the search." : "No results. Try a shorter name or search by parameter type.";');
   AppendLine(Result, '    panel.hidden = false;');
   AppendLine(Result, '    input.setAttribute("aria-expanded", "true");');
   AppendLine(Result, '  }');
@@ -311,6 +324,9 @@ begin
   AppendLine(Result, '    else if (event.key === "Escape") { event.preventDefault(); input.focus(); closeSearch(); }');
   AppendLine(Result, '  });');
   AppendLine(Result, '  panel.addEventListener("keydown", function (event) {');
+  AppendLine(Result, '    if (event.target === more && event.key === "ArrowUp") {');
+  AppendLine(Result, '      event.preventDefault(); list.lastElementChild.querySelector("a").focus();');
+  AppendLine(Result, '    }');
   AppendLine(Result, '    if (event.key === "Escape" && !event.target.closest("[data-search-results]")) {');
   AppendLine(Result, '      event.preventDefault(); input.focus(); closeSearch();');
   AppendLine(Result, '    }');
@@ -434,7 +450,8 @@ begin
   AppendLine(Result, '    var links = visibleUnitLinks();');
   AppendLine(Result, '    if (!links.length) return;');
   AppendLine(Result, '    var index = links.indexOf(current);');
-  AppendLine(Result, '    links[(index + offset + links.length) % links.length].focus();');
+  AppendLine(Result, '    if (offset === 1 && index === links.length - 1 && !more.hidden) more.focus();');
+  AppendLine(Result, '    else links[(index + offset + links.length) % links.length].focus();');
   AppendLine(Result, '  }');
   AppendLine(Result, '  function closeUnitSwitcher() {');
   AppendLine(Result, '    unitSwitcher.open = false;');

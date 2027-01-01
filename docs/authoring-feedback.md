@@ -18,6 +18,15 @@ If all three styles belong in your site, run
 `pasweave build MyPackage.lpk --doc-comments=all`. If you prefer the defaults,
 move only the public descriptions into standalone Pascal blocks.
 
+### Notes after a declaration
+
+Run `pasweave inspect src --verbose` to locate possible trailing notes such as
+`X: Integer; { horizontal coordinate }`. Inspection checks simple same-line
+brace and parenthesized blocks after a semicolon. It skips lines containing
+quotes or double slashes and does not try to interpret every Pascal expression.
+Move public notes above the declaration. Trailing notes remain excluded even
+with `--doc-comments=all`.
+
 ## Find the next fix
 
 ```sh

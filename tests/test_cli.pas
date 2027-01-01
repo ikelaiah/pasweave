@@ -393,6 +393,16 @@ begin
   WriteTextFile(Root + '/Header.pas',
     '{ Copyright 2026 }' + #10 + 'unit Header;' + #10 +
     'interface' + #10 + 'implementation' + #10 + 'end.' + #10);
+  WriteTextFile(Root + '/Trailing.pas', 'unit Trailing;' + #13 +
+    'interface' + #13 + 'type' + #13 + '  TDemo = record' + #13 +
+    '    X: Integer; { private note }' + #13 +
+    '    Y: Integer; (* another note *)' + #13 +
+    '    Z: Integer; {$IFDEF FPC}{$ENDIF}' + #13 + '  end;' + #13 +
+    'implementation end.');
+  ExitCode := RunCli(['inspect', Root + '/Trailing.pas', '--verbose'], StdOut, StdErr);
+  Expect('review trailing notes by location without revealing text or directives',
+    (ExitCode = 0) and (Pos('Possible trailing comments excluded: 2', StdOut) > 0) and
+    (Pos('Trailing.pas:5', StdOut) > 0) and (Pos('private note', StdOut) = 0));
   ExitCode := RunCli(['inspect', Root + '/Header.pas'], StdOut, StdErr);
   Expect('inspect should flag possible license headers on units',
     (ExitCode = 0) and (Pos('possible license header', StdOut) > 0));

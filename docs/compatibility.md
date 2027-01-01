@@ -61,6 +61,13 @@ All three produced zero errors. The Linux reference compile of
 covers the string and stream forms of `GetJSON`. For mathlib-fp, see
 [the validation history](mathlib-fp-validation.md).
 
+## Additional compatibility probes
+
+See the [v0.10.2 measurements and limitations](performance.md) for the tested
+LazUtils, Castle Game Engine and FPC generics sources. If an include fails,
+the diagnostic points into that file and **Omitted sources** identifies the
+unit that could not be published.
+
 ## Platforms for v0.10.0
 
 | Host | Compiler | Delivery and checks |

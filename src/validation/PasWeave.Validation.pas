@@ -275,6 +275,7 @@ begin
   try
     Routes.CaseSensitive := False;
     Anchors.CaseSensitive := True;
+    Anchors.Sorted := True;
     for I := 0 to AProject.Units.Count - 1 do
     begin
       UnitModel := TDocUnit(AProject.Units[I]);
