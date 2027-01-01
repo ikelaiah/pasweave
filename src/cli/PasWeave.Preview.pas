@@ -14,7 +14,7 @@ implementation
 
 uses
   Classes, SysUtils, fpjson, fphttpserver, PasWeave.FS, PasWeave.Output,
-  PasWeave.Hashing, PasWeave.Parser;
+  PasWeave.Hashing, PasWeave.Config, PasWeave.Parser;
 
 function IsProject(const Name: string): Boolean;
 begin
@@ -61,6 +61,9 @@ begin
   if not DirectoryExists(Source) and not
     (FileExists(Source) and (IsProject(Source) or IsPascalSourceFile(Source))) then
     raise EPasWeaveInputError.Create('Expected a directory, Pascal unit or Lazarus project');
+  Source := ExtractRelativePath(ExpandFileName('pasweave.json'), ExpandFileName(Source));
+  if (Source = '') or (ExpandFileName(Source) = GetCurrentDir) then Source := '.';
+  Source := ProjectSourcePath(Source);
   Config := TJSONObject.Create(['version', 1, 'source', Source, 'output', 'build/docs']);
   try
     if DirectoryExists(Source) and (Source <> '.') then
@@ -69,6 +72,7 @@ begin
   finally
     Config.Free;
   end;
+  if Source = '.' then Source := 'the current directory';
   WriteLn('Created pasweave.json for ', Source, '. Run pasweave build or pasweave serve.');
   Result := 0;
 end;
