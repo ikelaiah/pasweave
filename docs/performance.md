@@ -15,23 +15,28 @@ listed by each package. This explains why LCLBase has 120 units here.
 
 | Source set | PasWeave | PasDoc | FPDoc |
 |---|---|---|---|
-| LazUtils | 67/67 · 1.94 s | Review 67/67 · 67.04 s | Review 67/67 · 3.63 s |
-| LCLBase | 120/120 · 12.74 s | Review 120/120 · 23.88 s | 120/120 · 21.44 s |
-| SynEdit | 94/94 · 4.30 s | Review 94/94 · 6.12 s | Failed · 0/94 |
-| FCL-DB | 121/121 · 4.50 s | 121/121 · 9.24 s | 121/121 · 6.26 s |
+| LazUtils | 67/67 · 2.07 s | Review · 67/67 · 52.66 s | Review · 67/67 · 4.20 s |
+| LCLBase | 120/120 · 10.50 s | Review · 120/120 · 24.44 s | 120/120 · 26.64 s |
+| SynEdit | 94/94 · 2.92 s | Review · 94/94 · 6.24 s | Failed · 0/94 |
+| FCL-DB | 121/121 · 3.91 s | 121/121 · 9.36 s | 121/121 · 8.93 s |
 
-Each entry shows the number of expected unit pages found and the time for
-one clean invocation. **Review** indicates a nonzero exit or a logged error,
-even when all pages exist. FPDoc reported a nested generic parsing error
-in LazUtils with a successful exit. Its SynEdit run stopped with an invalid
-type cast. No time is shown for that failed build.
+Each cell shows matching unit pages and the **median of five clean builds**.
+All five runs produced the same page counts and status for each tool and
+project. **Review** means the tool returned a nonzero exit code or logged
+an error. FPDoc reported a nested generic parsing error in LazUtils despite
+returning success. It stopped with an invalid type cast on SynEdit, so the
+table omits that failure time.
 
-These are exploratory Linux x86-64 observations with other tests running.
-Use them to identify compatibility issues. They cannot establish a speed
-ranking or prove that every member and overload survived. PasWeave generated
-HTML, Markdown and JSON. PasDoc 1.0.4 and FPDoc 3.2.2 generated HTML without
-external XML. The PasWeave development build used FPC 3.2.2 with `-O2`.
-PasDoc ran with `-D FPC` to skip Delphi-only includes.
+[Download all 60 measurements](benchmarks-v0.21.0.csv) for individual times,
+peak memory, output sizes, exit codes and page counts. The script rotated the
+generator order each round and ran one process at a time on a Linux x86-64
+cloud host with an Intel Xeon Platinum 8573C. It used fresh output directories
+and allowed the operating system to cache source files.
+
+Page counts cannot establish declaration or documentation completeness.
+PasWeave 0.21.0 generated HTML, Markdown and JSON. PasDoc 1.0.4 and FPDoc
+3.2.2 generated HTML without external XML. PasWeave was built with FPC
+3.2.2 and `-O2`. PasDoc used `-D FPC` to skip Delphi-only includes.
 
 ### Repeat the comparison
 
