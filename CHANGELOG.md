@@ -7,7 +7,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
-### v0.14.0
+## [0.14.0] - 2027-01-01
+
+### Added
 
 - Inspect existing PasDoc markup and preview common tags with `--compat=pasdoc`. Review preserved tags in the author report and follow inline references in HTML, Markdown and DocSprout.
 
@@ -838,7 +840,8 @@ pipeline and a portable Windows release.
 - Verified the portable executable in isolation, including all 67 extracted
   third-party assets byte-for-byte.
 
-[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/ikelaiah/pasweave/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/ikelaiah/pasweave/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/ikelaiah/pasweave/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/ikelaiah/pasweave/compare/v0.10.2...v0.11.0
