@@ -1,0 +1,1 @@
+- Combine `takes:` and `returns:` filters in offline HTML search. Expand **Used by** to navigate from a type to the declarations that reference it.

@@ -393,3 +393,17 @@ silently weakening the offline-output contract.
 Brace-comment documentation is not part of the renderer. It remains a parser
 dialect decision because ordinary `{ ... }` blocks frequently contain section
 labels or implementation notes rather than API prose.
+
+## Find routines by signature
+
+In the scientific showcase, try `takes:Double returns:TDoubleArray`.
+The result is `Softmax`. Its parameter is an array of doubles. Type filters
+match identifiers inside composite types, ignore case and accept the short
+name of a qualified type. They do not expand aliases or infer conversions.
+Use multiple terms to require all of them, or add a name, unit or kind filter.
+
+Open `TDoubleArray` and expand **Used by** to follow the return type back to
+`Softmax`. The list includes visible declarations with resolved signature
+links, including linked default values. Multiple uses in a single declaration
+produce one link. Each overload has its own destination. Both features work
+from disk with JavaScript enabled. Direct signature links also work without it.
