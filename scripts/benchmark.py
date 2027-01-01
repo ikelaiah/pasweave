@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 from statistics import median
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
@@ -41,6 +42,7 @@ def benchmark(opts, project, source, target, edit, writer):
         args = [opts.binary, "build", target, "--output", "out"]
         original = (work / edit[0]).read_bytes() if edit else None
         samples = {"clean": [], "unchanged": []}
+        peaks = []
         if edit:
             samples["edit"] = []
         log = work / "run.log"
@@ -57,6 +59,8 @@ def benchmark(opts, project, source, target, edit, writer):
                 if case == "clean" and (work / "out").exists():
                     shutil.rmtree(work / "out")
                 seconds, rss = measure(args, work, log)
+                if case == "clean" and rss and sys.platform == "linux":
+                    peaks.append(rss / 1024)
                 output = log.read_bytes()
                 assert (b"[up-to-date]" in output) == (case == "unchanged"), output[:500]
                 values.append(seconds)
@@ -67,7 +71,9 @@ def benchmark(opts, project, source, target, edit, writer):
                     measure(args + ["--clean"], work, log)
                     assert snapshot(work / "out") == edited
         for case, times in samples.items():
-            message = f"{project} {case} median over {len(times)} runs: {median(times):.3f} s"
+            message = f"{opts.label} {project} {case} median over {len(times)} runs: {median(times):.3f} s"
+            if case == "clean" and peaks:
+                message += f", {median(peaks):.1f} MiB peak RSS"
             print(message, flush=True)
             if os.getenv("GITHUB_ACTIONS"):
                 print("::notice::" + message)
@@ -77,6 +83,7 @@ if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--label", choices=("candidate", "base"), default="candidate")
     parser.add_argument("--csv", type=Path, required=True)
     for name in ("bgra", "fcl", "math"):
         parser.add_argument("--" + name, type=Path)
