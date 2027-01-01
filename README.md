@@ -32,7 +32,7 @@ network connection, or registry changes.
 [Download for Windows](https://github.com/ikelaiah/pasweave/releases) ·
 [Read the v0.11.0 release notes](docs/release-notes/RELEASE_NOTE_v0.11.0.md)
 
-**This development branch targets Free Pascal and Lazarus projects.**
+**v0.11.0 is a stable release for Free Pascal and Lazarus projects.**
 PasWeave focuses on `{$mode objfpc}` unit interfaces.
 Check the [tested platforms and projects](docs/compatibility.md) and
 [scope and limitations](#scope-and-limitations) for your toolchain.
