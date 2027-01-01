@@ -7,11 +7,15 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
-### v0.12.0
+## [0.12.0] - 2027-01-01
+
+### Added
 
 - Combine `takes:` and `returns:` filters in offline HTML search. Expand **Used by** to navigate from a type to the declarations that reference it.
 
-### v0.11.0
+## [0.11.0] - 2027-01-01
+
+### Added
 
 - Run `pasweave init` in a project, then `pasweave build` or `pasweave serve` to preview changes locally.
 
@@ -824,7 +828,9 @@ pipeline and a portable Windows release.
 - Verified the portable executable in isolation, including all 67 extracted
   third-party assets byte-for-byte.
 
-[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.10.2...HEAD
+[Unreleased]: https://github.com/ikelaiah/pasweave/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/ikelaiah/pasweave/compare/v0.11.0...v0.12.0
+[0.11.0]: https://github.com/ikelaiah/pasweave/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/ikelaiah/pasweave/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/ikelaiah/pasweave/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/ikelaiah/pasweave/compare/v0.9.6...v0.10.0
