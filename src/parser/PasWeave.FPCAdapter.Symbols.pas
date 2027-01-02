@@ -720,7 +720,8 @@ begin
         not SameText(Value.SourceFilename, Previous.SourceFilename)) then
       ASourceTexts.TextFor(Element.SourceFilename).Parse(
         Value.SourceLine, AStyles, Value.RawDocumentation,
-        Value.MarkdownDocumentation, Value.Directives);
+        Value.MarkdownDocumentation, Value.Directives, @Value.ExcludedComment,
+        @Value.ReviewCommentLine, Value.Name);
     Previous := Value;
   end;
 end;
@@ -789,7 +790,8 @@ begin
       ElementSourceText := ASourceTexts.TextFor(ElementSourceFile);
       ElementSourceText.Parse(AElement.SourceLinenumber,
         ACommentStyles, Symbol.RawDocumentation,
-        Symbol.MarkdownDocumentation, Symbol.Directives, @Symbol.ExcludedComment);
+        Symbol.MarkdownDocumentation, Symbol.Directives, @Symbol.ExcludedComment,
+        @Symbol.ReviewCommentLine, Symbol.Name);
       Symbol.TrailingBlock := (Symbol.RawDocumentation = '') and
         ElementSourceText.HasTrailingBlock(Symbol.SourceLine);
     end;

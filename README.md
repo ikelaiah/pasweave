@@ -6,7 +6,7 @@
 [![Free Pascal](https://img.shields.io/badge/Free%20Pascal-3.2.2%2B-14b8a6)](docs/parser-integration.md)
 [![Lazarus](https://img.shields.io/badge/Lazarus-.lpi%20%7C%20.lpk-7c3aed)](docs/lazarus-projects.md)
 [![Windows](https://img.shields.io/badge/platform-Windows%20x86--64-2563eb)](docs/releasing.md)
-[![Version](https://img.shields.io/badge/version-0.21.0-635bff)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.22.0-635bff)](CHANGELOG.md)
 [![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-10b981)](https://github.com/ikelaiah/pasweave/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/ikelaiah/pasweave/pages.yml?branch=main&label=tests)](https://github.com/ikelaiah/pasweave/actions/workflows/pages.yml)
 [![Documentation](https://img.shields.io/badge/docs-live-0ea5e9)](https://ikelaiah.github.io/pasweave/)
@@ -40,7 +40,7 @@ network connection, or registry changes.
 
 [View the live showcase](https://ikelaiah.github.io/pasweave/) ·
 [Download for Windows or Linux](https://github.com/ikelaiah/pasweave/releases) ·
-[Read the v0.21.0 release notes](docs/release-notes/RELEASE_NOTE_v0.21.0.md)
+[Read the v0.22.0 release notes](docs/release-notes/RELEASE_NOTE_v0.22.0.md)
 
 **This development branch targets Free Pascal and Lazarus projects.**
 PasWeave focuses on `{$mode objfpc}` unit interfaces.
@@ -244,9 +244,13 @@ function Square(X: Integer): Integer;
 For an existing project, review the comments before publishing.
 
 ~~~text
-pasweave inspect src --verbose
+pasweave inspect src --audit
 pasweave build src --output docs
 ~~~
+
+The [read-only audit](docs/authoring-feedback.md#check-what-the-build-will-include)
+checks coverage and references and points out possible excluded notes. Add
+`--author-report` to the build for a local HTML review.
 
 Both block styles are enabled by default. Section labels, disabled code, and
 internal notes directly above declarations can be published too. Use ordinary

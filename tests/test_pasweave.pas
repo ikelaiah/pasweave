@@ -1080,7 +1080,7 @@ var
 begin
   Check(EscapeHTML('a<&>"' + #39 + 'z') = 'a&lt;&amp;&gt;&quot;&#39;z',
     'HTML escaping must preserve every byte of adjacent entities');
-  Check(PasWeaveVersion = '0.21.0',
+  Check(PasWeaveVersion = '0.22.0',
     'the tested application version should be explicit');
   Check(TryParseDocumentationCommentStyles('slash, brace,paren',
     CommentStyles), 'combined documentation comment styles should parse');

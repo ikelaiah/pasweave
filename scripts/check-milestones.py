@@ -154,3 +154,67 @@ end.
     html = (out / "html/units/Travel.html").read_text(encoding="utf8")
     assert 'href="Travel.html#symbol-travel-scale-' in html and ".md#symbol-travel-scale-" not in html
     assert 'href="#symbol-travel-scale-' in html and "source details</a>" in html
+
+
+# Audit the actual build policy without writing files or exposing private notes.
+with TemporaryDirectory() as folder:
+    root = Path(folder)
+    source = root / "FieldNotes.pas"
+    source.write_bytes((Path(__file__).resolve().parents[1] /
+                        "tests/fixtures/audit/FieldNotes.pas").read_bytes())
+    original = source.read_bytes()
+    audit = ("inspect", source, "--audit")
+    summary = run(*audit)
+    assert "Indexed API descriptions: 4 of 7" in summary
+    assert "Possible notes to review: 3" in summary
+    assert "PW406" in summary and "MissingPoint" in summary
+    assert "Generated link and route errors: 0" in summary
+    assert "PW411" in run(*audit, "--min-documentation-coverage=100", ok=False)
+    assert "PW406" in run(*audit, "--fail-on=warning", ok=False)
+    assert "--audit requires inspect" in run("build", source, "--audit", ok=False)
+    enabled = run(*audit, "--doc-comments=all")
+    assert "Indexed API descriptions: 5 of 7" in enabled and "Excluded style" not in enabled
+    assert list(root.iterdir()) == [source] and source.read_bytes() == original
+    run("build", source, "--author-report", "--repository-url=https://example.org/project",
+        "--source-link-template=blob/main/{path}#L{line}")
+    site = root / "build/docs"
+    report = (site / "author-report.html").read_text(encoding="utf-8")
+    for line in (10, 13, 17):
+        assert f"FieldNotes.pas:{line}" in summary
+        assert f"FieldNotes.pas#L{line}" in report
+    md = (site / "markdown/units/FieldNotes.md").read_text(encoding="utf-8")
+    html = (site / "html/units/FieldNotes.html").read_text(encoding="utf-8")
+    model = (site / "api-model.json").read_text(encoding="utf-8")
+    for marker in ("DetachedMarker", "SlashMarker", "TrailingMarker"):
+        assert all(marker not in data for data in (summary, report, md, html, model))
+    for marker in ("A measured point.", "Horizontal coordinate.", "IntegerMarker", "StringMarker"):
+        assert all(marker in data for data in (md, html, model))
+    assert "Normalize('42');" in md and "Normalize(&#39;42&#39;);" in html
+    overloads = [s for s in json.loads(model)["units"][0]["symbols"] if s["name"] == "Normalize"]
+    assert len(overloads) == 2 and len({s["id"] for s in overloads}) == 2
+    for symbol in overloads:
+        marker = "IntegerMarker" if "Integer" in symbol["declaration"] else "StringMarker"
+        assert symbol["markdownDocumentation"].startswith(marker)
+    assert "Comments to review" in report and "Comments to review" not in html
+    source.write_text("""unit FieldNotes;
+interface
+type
+  { TExample }
+
+  TExample = class
+  private
+    { PrivateMarker }
+
+    FHidden: Integer;
+  end;
+  TColor = (
+    /// NotPublished
+    Red, Blue);
+implementation
+end.
+""")
+    assert "Possible notes to review: 1" in run(*audit)
+    assert "Possible notes to review: 2" in run(*audit, "--visibility=all")
+    assert "Possible notes to review: 0" in run(*audit, "--doc-comments=all")
+    source.write_text("unit FieldNotes; interface type Missing = ; implementation end.")
+    assert "Incomplete audit" in run(*audit, ok=False)

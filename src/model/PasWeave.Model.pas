@@ -129,6 +129,7 @@ type
     SourceColumn: Integer;
     { Review flags. Excluded text is never added to the document. }
     ExcludedComment, TrailingBlock: Boolean;
+    ReviewCommentLine: Integer;
     { Original comment text including delimiters. }
     Origins: array of TDocOrigin;
     RawDocumentation: string;

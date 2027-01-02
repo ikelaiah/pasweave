@@ -42,8 +42,9 @@ begin
   WriteLn('  pasweave init [<input>]   Create pasweave.json in this directory');
   WriteLn('  pasweave build            Build the local pasweave.json');
   WriteLn('  pasweave serve            Preview the local project at http://127.0.0.1:8080/');
-  WriteLn('  pasweave inspect [<input>] [--config=<pasweave.json>] [--verbose]');
+  WriteLn('  pasweave inspect [<input>] [--config=<pasweave.json>] [--audit] [--verbose]');
   WriteLn('    Review all comment styles without writing output. Supports build input options.');
+  WriteLn('    --audit checks the selected build styles, coverage and references without writing files.');
   WriteLn('  pasweave build [<unit-or-directory>] [--output <directory>]');
   WriteLn('                 [--reference=model.json=https://host/docs]');
   WriteLn('                 [--site-version=v1.2.0]');
@@ -659,15 +660,18 @@ begin
 end;
 
 procedure TBuildPipeline.BuildProjectModel(AStyles: TDocumentationCommentStyles);
+var
+  ConvertPasDoc: Boolean;
 begin
+  ConvertPasDoc := Options.PasDoc or ((ParamStr(1) = 'inspect') and not Options.Audit);
   if IsLazarusInput then
     Project := BuildProjectFromFiles(LazarusConfiguration.SourceRoot,
       Options.ProjectName, LazarusConfiguration.SourceFiles, AttemptedCount,
-      AStyles, Options.CompilerOptions, Options.PasDoc or (ParamStr(1) = 'inspect'), @ExtendProject)
+      AStyles, Options.CompilerOptions, ConvertPasDoc, @ExtendProject)
   else
     Project := BuildProject(Options.SourcePath, Options.ProjectName,
       AttemptedCount, AStyles, Options.DiscoveryOptions,
-      Options.CompilerOptions, Options.PasDoc or (ParamStr(1) = 'inspect'), @ExtendProject);
+      Options.CompilerOptions, ConvertPasDoc, @ExtendProject);
   if Options.SiteVersion <> '' then Project.Name := Project.Name + ' ' + Options.SiteVersion;
   if Project.XMLSummary <> '' then WriteLn(Project.XMLSummary);
   SamplePeakHeap;
@@ -919,6 +923,17 @@ var
 begin
   PrepareInput;
   ExpandDescriptions(Options.XMLPaths);
+  if Options.Audit then
+  begin
+    BuildProjectModel(Options.CommentStyles);
+    if Options.HasMinimumCoverage then
+      AddDocumentationCoverageDiagnostic(Project, Options.MinimumCoverage);
+    ReportInput(AttemptedCount);
+    ReportAudit(Project, AttemptedCount, Options.CommentStyles, Options.Verbose);
+    for I := 0 to Project.Errors.Count - 1 do
+      PrintDiagnostic(TDiagnostic(Project.Errors[I]), Options.Verbose);
+    Exit(PolicyExitCode);
+  end;
   BuildProjectModel(AllDocumentationCommentStyles);
   ReportInput(AttemptedCount);
   ReportCommentCandidates(Project, Options.CommentStyles, Options.Verbose);

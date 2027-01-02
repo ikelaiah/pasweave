@@ -78,7 +78,8 @@ type
     constructor Create(const AText: string);
     procedure Parse(ALine: Integer; AStyles: TDocumentationCommentStyles;
       out ARaw, AMarkdown: string; ADirectives: TObjectList;
-      AExcluded: PBoolean = nil);
+      AExcluded: PBoolean = nil; AReviewLine: PInteger = nil;
+      const AName: string = '');
     function HasTrailingBlock(ALine: Integer): Boolean;
   end;
 
@@ -637,7 +638,8 @@ begin
 end;
 
 procedure TCommentSource.Parse(ALine: Integer; AStyles: TDocumentationCommentStyles;
-  out ARaw, AMarkdown: string; ADirectives: TObjectList; AExcluded: PBoolean);
+  out ARaw, AMarkdown: string; ADirectives: TObjectList; AExcluded: PBoolean;
+  AReviewLine: PInteger; const AName: string);
 var
   Source: string;
   Position: Integer;
@@ -648,7 +650,18 @@ var
   I: Integer;
   StandaloneCount: Integer;
   Body: string;
+
+  procedure RememberLine;
+  var
+    Line: Integer;
+  begin
+    Line := ALine - NewlineCount;
+    while (Line > 1) and (FStarts[Line] > StartPosition) do Dec(Line);
+    AReviewLine^ := Line;
+  end;
+
 begin
+  if Assigned(AReviewLine) then AReviewLine^ := 0;
   if Assigned(AExcluded) then AExcluded^ := False;
   ARaw := '';
   AMarkdown := '';
@@ -659,8 +672,26 @@ begin
   Source := FText;
   Position := FStarts[ALine] - 1;
   SkipWhitespaceBackward(Source, Position, NewlineCount);
-  if (Position <= 0) or (NewlineCount > 1) then
+  if Position <= 0 then Exit;
+  if NewlineCount > 1 then
+  begin
+    { A single empty line may be accidental. Retain only the location,
+      never the text or directives of a separated comment. }
+    if Assigned(AReviewLine) and (NewlineCount = 2) and
+      TryCaptureComment(Source, Position, AllDocumentationCommentStyles,
+        StartPosition, Fragment) then
+    try
+      { Lazarus inserts name-only headings above classes. }
+      Body := Trim(FragmentBody(Fragment));
+      if CommentStartsSourceLine(Source, StartPosition) and (Body <> '') and
+        not SameText(Body, AName) and (Copy(Body, 1, 3) <> '***') and
+        (Copy(Body, 1, 3) <> '---') and (Copy(Body, 1, 3) <> '===') then
+        RememberLine;
+    finally
+      Fragment.Free;
+    end;
     Exit;
+  end;
 
   Fragments := TObjectList.Create(True);
   try
@@ -686,6 +717,7 @@ begin
     try
       AExcluded^ := CommentStartsSourceLine(Source, StartPosition) and
         (Trim(FragmentBody(Fragment)) <> '');
+      if AExcluded^ and Assigned(AReviewLine) then RememberLine;
     finally
       Fragment.Free;
     end;

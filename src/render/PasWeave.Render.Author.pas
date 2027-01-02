@@ -15,7 +15,7 @@ procedure WriteAuthorReport(AProject: TDocProject; AGroups: TObjectList;
 implementation
 
 uses
-  Classes, SysUtils, PasWeave.Diagnostics, PasWeave.Feedback, PasWeave.Validation,
+  Classes, SysUtils, PasWeave.Audit, PasWeave.Diagnostics, PasWeave.Feedback, PasWeave.Validation,
   PasWeave.Output, PasWeave.Render.Support, PasWeave.Render.HTML, PasWeave.SourceLinks;
 
 type
@@ -73,6 +73,10 @@ begin
   Lines.Add('.report summary b::before { content: ""; width: 7px; height: 7px; flex: none; border: solid var(--link); border-width: 2px 2px 0 0; transform: rotate(45deg); }');
   Lines.Add('.report details[open] summary b::before { transform: rotate(135deg); }');
   Lines.Add('.report details { border-bottom: 1px solid var(--line); }');
+  Lines.Add('.report .notes { margin: 24px 0; }');
+  Lines.Add('.report .notes summary { padding: 14px 4px; }');
+  Lines.Add('.notes ul { padding: 0 12px 8px; margin: 0; }');
+  Lines.Add('.notes li { border-top: 1px solid var(--line); gap: 0 16px; }');
   Lines.Add('.report details > p { padding: 12px; }');
   Lines.Add('.report .fresh { color: var(--link); }');
   Lines.Add('@media (min-width: 761px) { .row i { display: none; } .plain .row { grid-template-columns: minmax(0,1fr) 12rem 7rem; } }');
@@ -111,6 +115,47 @@ function CountText(N: Integer; const AWord: string): string;
 begin
   Result := IntToStr(N) + ' ' + AWord;
   if N <> 1 then Result := Result + 's';
+end;
+
+procedure RenderNotes(Lines: TStrings; Project: TDocProject);
+var
+  Notes: TNotes;
+  Kind: TNoteKind;
+  Item: TNote;
+  Count: Integer;
+  Target, Location, URL: string;
+begin
+  Notes := CollectNotes(Project);
+  if Length(Notes) = 0 then Exit;
+  Lines.Add('<section class="notes" aria-labelledby="note-review">' +
+    '<h2 id="note-review">Comments to review</h2>' +
+    '<p class="coverage">Links show nearby declarations. Check which one each note describes. ' +
+    'Private notes can stay where they are.</p>');
+  for Kind in TNoteKind do
+  begin
+    Count := 0;
+    for Item in Notes do
+      if Item.Kind = Kind then Inc(Count);
+    if Count = 0 then Continue;
+    Lines.Add('<details><summary><b>' + NoteLabel[Kind] + ' (' +
+      IntToStr(Count) + ')</b></summary><p>' + NoteAdvice[Kind] + '</p><ul>');
+    for Item in Notes do
+    begin
+      if Item.Kind <> Kind then Continue;
+      Target := 'html/units/' + HTMLUnitFilename(Item.Owner);
+      if Item.Symbol.Kind <> skUnit then
+        Target := Target + '#' + HTMLSymbolAnchor(Item.Symbol);
+      Location := EscapeHTML(Item.Symbol.SourceFilename) + ':' + IntToStr(Item.Line);
+      URL := SourceLinkURL(Project, Item.Symbol.SourceFilename, Item.Line);
+      if URL <> '' then
+        Location := '<a href="' + EscapeHTML(URL) + '">' + Location + '</a>';
+      Lines.Add('<li class="title"><a href="' + EscapeHTML(Target) + '">' +
+        EscapeHTML(Item.Symbol.QualifiedName) + '</a><span class="location">' +
+        Location + '</span></li>');
+    end;
+    Lines.Add('</ul></details>');
+  end;
+  Lines.Add('</section>');
 end;
 
 procedure RenderEntry(Lines: TStrings; P: TDocProject; Entry: TEntry;
@@ -313,6 +358,7 @@ begin
       Lines.Add(Format('<p class="coverage">CI coverage including units: %d of %d (%d%%)</p>',
         [Coverage.DocumentedSymbols, Coverage.EligibleSymbols, Coverage.Percentage]));
     end;
+    RenderNotes(Lines, AProject);
     if Assigned(First) then
     begin
       Lines.Add('<section class="priority"><h2>Next fix</h2>');
