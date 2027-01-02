@@ -60,6 +60,31 @@ jobs:
           path: build/compatibility/fpc
           persist-credentials: false
 
+      - name: Check out Lazarus package sources
+        uses: actions/checkout@v6
+        with:
+          repository: fpc/Lazarus
+          ref: f2564c6c1b9050ba3c016fc8554f1664cc951bf7
+          sparse-checkout: |
+            lcl
+            components/lazutils
+            components/freetype
+            components/synedit
+          path: build/compatibility/lazarus
+          persist-credentials: false
+
+      - name: Check out FCL database targets
+        uses: actions/checkout@v6
+        with:
+          repository: fpc/FPCSource
+          ref: 72eb1bc500bdb43881d8b7c37d99a61cf9a076ba
+          sparse-checkout: packages/fcl-db
+          path: build/compatibility/database
+          persist-credentials: false
+
+      - name: Verify package unit coverage against upstream manifests
+        run: python scripts/compare-generators.py --pasweave build/bin/pasweave --lazarus build/compatibility/lazarus --database build/compatibility/database/packages/fcl-db --runs 1 --report build/coverage-report
+
       - name: Check out mathlib-fp sources
         uses: actions/checkout@v6
         with:
@@ -70,7 +95,7 @@ jobs:
           persist-credentials: false
 
       - name: Verify clean and cached builds for BGRABitmap, FCL JSON and mathlib-fp
-        run: python3 scripts/check-compatibility.py build/bin/pasweave --bgra build/compatibility/bgra --fcl build/compatibility/fpc/packages/fcl-json/src --math build/compatibility/math
+        run: python3 scripts/check-compatibility.py build/bin/pasweave --bgra build/compatibility/bgra --fcl build/compatibility/fpc/packages/fcl-json/src --math build/compatibility/math --lazarus build/compatibility/lazarus
 
       - name: Check out the release PR base for comparison
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/')
@@ -150,6 +175,7 @@ jobs:
           python -m pip install playwright==1.55.0
           python scripts/check-navigation.py build/pages/html --offline
           python scripts/measure-search.py build/compatibility/bgra/build/docs/html
+          python scripts/measure-search.py build/compatibility/lazarus/build/docs/html --lcl
 
       - name: Verify the incremental manifest and up-to-date skip
         run: |

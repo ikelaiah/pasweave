@@ -20,6 +20,7 @@ type
     FSourceRoot: string;
   public
     ExternalFCL: Boolean;
+    FPMakePackages: TStringList;
     SelectedMode: string;
     Includes: TStringList;
     constructor Create;
@@ -43,6 +44,7 @@ uses
 type
   TRequiredPackage = class
   public
+    IsFPMake: Boolean;
     Filename: string;
     Name: string;
   end;
@@ -135,6 +137,7 @@ begin
     if ListEntry(Item, 'Item') then
     begin
       Required := TRequiredPackage.Create;
+      Required.IsFPMake := SameText(Trim(NodeValue(Item, 'DependencyType')), 'FPMake');
       Required.Name := Trim(NodeValue(Item, 'PackageName'));
       Required.Filename := Trim(NodeValue(Item, 'Filename'));
       if Required.Filename = '' then
@@ -154,6 +157,7 @@ end;
 constructor TLazarusConfiguration.Create;
 begin
   inherited Create;
+  FPMakePackages := TStringList.Create;
   Includes := TStringList.Create;
   FCompilerOptions := TCompilerOptions.Create;
   FMainUnits := TStringList.Create;
@@ -172,6 +176,7 @@ end;
 
 destructor TLazarusConfiguration.Destroy;
 begin
+  FPMakePackages.Free;
   Includes.Free;
   FSourceFiles.Free;
   FPackageFiles.Free;
@@ -482,6 +487,11 @@ begin
     for I := 0 to Info.RequiredPackages.Count - 1 do
     begin
       Required := TRequiredPackage(Info.RequiredPackages[I]);
+      if Required.IsFPMake and (Required.Filename = '') then
+      begin
+        AddUnique(AConfiguration.FPMakePackages, Required.Name);
+        Continue;
+      end;
       if Required.Filename <> '' then
         DependencyFilename := ResolvePackageReference(
           ExtractFileDir(APackageFilename), Required.Filename,
@@ -618,6 +628,11 @@ begin
       for I := 0 to RequiredPackages.Count - 1 do
       begin
         Required := TRequiredPackage(RequiredPackages[I]);
+        if Required.IsFPMake and (Required.Filename = '') then
+        begin
+          AddUnique(Result.FPMakePackages, Required.Name);
+          Continue;
+        end;
         if Required.Filename <> '' then
           PackageFilename := ResolvePackageReference(InputDirectory,
             Required.Filename, Result.CompilerOptions)

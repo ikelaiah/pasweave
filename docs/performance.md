@@ -1,5 +1,78 @@
 # Real-project build measurements
 
+## Can I document Lazarus with one command?
+
+Yes, on the [tested checkout](compatibility.md#build-the-lazarus-component-library).
+Run `pasweave build lcl/lclbase.lpk` from its root. The native build produced
+**208 unit pages and 35,611 symbols** across LCLBase, LazUtils and FreeType.
+It reported 18,634 documentation warnings and zero errors. A cache hit and
+a second clean build reproduced every output byte on Linux.
+
+For a package-by-package comparison, the table below uses only the units
+listed by each package. This explains why LCLBase has 120 units here.
+
+### Unit pages and elapsed time
+
+| Source set | PasWeave | PasDoc | FPDoc |
+|---|---|---|---|
+| LazUtils | 67/67 · 2.07 s | Review · 67/67 · 52.66 s | Review · 67/67 · 4.20 s |
+| LCLBase | 120/120 · 10.50 s | Review · 120/120 · 24.44 s | 120/120 · 26.64 s |
+| SynEdit | 94/94 · 2.92 s | Review · 94/94 · 6.24 s | Failed · 0/94 |
+| FCL-DB | 121/121 · 3.91 s | 121/121 · 9.36 s | 121/121 · 8.93 s |
+
+Each cell shows matching unit pages and the **median of five clean builds**.
+All five runs produced the same page counts and status for each tool and
+project. **Review** means the tool returned a nonzero exit code or logged
+an error. FPDoc reported a nested generic parsing error in LazUtils despite
+returning success. It stopped with an invalid type cast on SynEdit, so the
+table omits that failure time.
+
+[Download all 60 measurements](benchmarks-v0.21.0.csv) for individual times,
+peak memory, output sizes, exit codes and page counts. The script rotated the
+generator order each round and ran one process at a time on a Linux x86-64
+cloud host with an Intel Xeon Platinum 8573C. It used fresh output directories
+and allowed the operating system to cache source files.
+
+Page counts cannot establish declaration or documentation completeness.
+PasWeave 0.21.0 generated HTML, Markdown and JSON. PasDoc 1.0.4 and FPDoc
+3.2.2 generated HTML without external XML. The
+[measured PasWeave revision](https://github.com/ikelaiah/pasweave/commit/d092cb42d5a6dd1f7c00c7bbf2bab8332a2b4e01)
+used FPC 3.2.2 and `-O2`. It predates a change that disables inlining in
+the HTML entity writer for compatibility with FPC 3.3.1. PasDoc used
+`-D FPC` to skip Delphi-only includes.
+
+### Repeat the comparison
+
+Use the [pinned Lazarus sources](https://github.com/fpc/Lazarus/tree/f2564c6c1b9050ba3c016fc8554f1664cc951bf7)
+and [FCL-DB sources](https://github.com/fpc/FPCSource/tree/72eb1bc500bdb43881d8b7c37d99a61cf9a076ba/packages/fcl-db).
+From the PasWeave repository root with the checkouts in the locations
+used by the [CI workflow](../.github/workflows/pages.yml), run
+
+```sh
+make FPC="fpc -B -O2"
+python3 scripts/compare-generators.py \
+  --pasweave build/bin/pasweave --pasdoc pasdoc --fpdoc fpdoc \
+  --lazarus build/compatibility/lazarus \
+  --database build/compatibility/database/packages/fcl-db \
+  --runs 5 --report build/comparison
+```
+
+Choose a new report directory. Omit either competitor to skip it.
+The script rotates tool order and creates fresh output directories. Open
+`results.json` for median, range, command lines, binary hashes, output bytes,
+exit codes and missing or unexpected pages. Linux records peak RSS in KiB.
+Read the accompanying logs before comparing times. PasWeave errors or page
+mismatches fail the command. Competitor outcomes are recorded separately.
+
+Inputs come from the Lazarus package XML and literal `P.Targets.AddUnit`
+entries in FCL-DB's `fpmake.pp`. The script does not execute the build
+script or evaluate target conditions. It selects the default `dbf_str.pas`
+and excludes example programs and alternative translations. A recursive
+scan of the full source directory includes conflicting translations.
+
+## Clean and incremental builds
+
+
 Run from the repository root with the [pinned checkouts](../.github/workflows/pages.yml).
 Use the same compiler, options, machine and project revisions on both sides.
 The CLI must have its offline assets installed. Choose a new CSV filename.

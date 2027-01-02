@@ -5,7 +5,7 @@ unit PasWeave.Version;
 interface
 
 const
-  PasWeaveVersion = '0.20.0';
+  PasWeaveVersion = '0.21.0';
 
 implementation
 
