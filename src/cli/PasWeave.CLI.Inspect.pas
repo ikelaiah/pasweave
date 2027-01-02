@@ -18,10 +18,96 @@ uses
 procedure ReportCommentCandidates(AProject: TDocProject;
   ASelected: TDocumentationCommentStyles; AVerbose: Boolean);
 
+procedure ReportAudit(AProject: TDocProject; Attempted: Integer;
+  Selected: TDocumentationCommentStyles; Verbose: Boolean);
+
 implementation
 
 uses
-  SysUtils, PasWeave.Render.Support;
+  SysUtils, PasWeave.Render.Support, PasWeave.Audit, PasWeave.Diagnostics,
+  PasWeave.Validation;
+
+procedure ReportAudit(AProject: TDocProject; Attempted: Integer;
+  Selected: TDocumentationCommentStyles; Verbose: Boolean);
+const
+  PreviewLimit = 5;
+var
+  I, Total, Described, References, LinkErrors, Shown: Integer;
+  D: TDiagnostic;
+  U: TDocUnit;
+  Notes: TNotes;
+  Counts: array[TNoteKind] of Integer;
+  Kind: TNoteKind;
+begin
+  Notes := CollectNotes(AProject);
+  FillChar(Counts, SizeOf(Counts), 0);
+  for I := 0 to High(Notes) do Inc(Counts[Notes[I].Kind]);
+  Total := 0;
+  Described := 0;
+  References := 0;
+  LinkErrors := 0;
+  for I := 0 to AProject.Units.Count - 1 do
+  begin
+    U := TDocUnit(AProject.Units[I]);
+    Inc(Total, IndexedSymbolCount(U));
+    Inc(Described, DocumentedIndexedSymbolCount(U));
+  end;
+  for I := 0 to AProject.Warnings.Count - 1 do
+    if TDiagnostic(AProject.Warnings[I]).Code = DiagnosticCodeUnresolvedSee then
+      Inc(References);
+  for I := 0 to AProject.Errors.Count - 1 do
+  begin
+    D := TDiagnostic(AProject.Errors[I]);
+    if (D.Code = DiagnosticCodeBrokenGeneratedLink) or
+      (D.Code = DiagnosticCodeDuplicateAnchor) or
+      (D.Code = DiagnosticCodeDuplicatePage) or
+      (D.Code = DiagnosticCodeUnreachablePage) then Inc(LinkErrors);
+  end;
+
+  WriteLn('Documentation audit  ', AProject.Name);
+  if AProject.FailedFiles <> '' then
+    WriteLn('Incomplete audit. Omitted sources: ', AProject.FailedFiles);
+  WriteLn('Units parsed: ', AProject.Units.Count, ' of ', Attempted);
+  WriteLn('Comment styles: ', DocumentationCommentStylesText(Selected));
+  WriteLn('Indexed API descriptions: ', Described, ' of ', Total);
+  WriteLn('Unresolved or ambiguous @see references: ', References);
+  WriteLn('Generated link and route errors: ', LinkErrors);
+  WriteLn('Validation: ', AProject.Warnings.Count, ' warnings, ', AProject.Errors.Count, ' errors');
+  WriteLn('Possible notes to review: ', Length(Notes));
+  for Kind in TNoteKind do
+    if Counts[Kind] > 0 then
+    begin
+      WriteLn('  ', NoteLabel[Kind], ' (', Counts[Kind], ')  ', NoteAdvice[Kind]);
+      Shown := 0;
+      for I := 0 to High(Notes) do
+        if Notes[I].Kind = Kind then
+        begin
+          WriteLn('    ', Notes[I].Symbol.SourceFilename, ':', Notes[I].Line,
+            '  near ', Notes[I].Symbol.QualifiedName);
+          Inc(Shown);
+          if not Verbose and (Shown = PreviewLimit) then Break;
+        end;
+      if Shown < Counts[Kind] then
+        WriteLn('    ', Counts[Kind] - Shown, ' more. Use --verbose for all locations.');
+    end;
+  { Keep reference problems visible even in projects with many missing tags. }
+  Shown := 0;
+  for I := 0 to AProject.Warnings.Count - 1 do
+  begin
+    D := TDiagnostic(AProject.Warnings[I]);
+    if (D.Code = DiagnosticCodeUnresolvedSee) or Verbose then
+    begin
+      if not Verbose and (Shown = PreviewLimit) then Break;
+      WriteLn('  ', D.Code, '  ', DiagnosticLocation(D), '  ', D.MessageText);
+      Inc(Shown);
+    end;
+  end;
+  if Shown < AProject.Warnings.Count then
+    WriteLn('Use --verbose for all warning locations.');
+  WriteLn('For a local HTML report, use build with --author-report and the same input.');
+end;
+
+
 
 function ReviewReason(ASymbol: TDocSymbol): string;
 var

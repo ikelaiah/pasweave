@@ -344,6 +344,33 @@ def check_author_report(browser, work, offline):
         server.shutdown()
 
 
+def check_comment_review(browser, work, offline):
+    repo = Path(__file__).resolve().parents[1]
+    source = repo / "tests/fixtures/audit/FieldNotes.pas"
+    subprocess.run([repo / "build/bin/pasweave", "build", source, "--output", work,
+                    "--author-report"], check=True, stdout=subprocess.DEVNULL)
+    with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(work))) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_port}/author-report.html"
+        for width in (320, 1280):
+            page = browser.new_page(viewport={"width": width, "height": 844}, has_touch=True,
+                                    java_script_enabled=False, offline=offline)
+            page.goto((work / "author-report.html").as_uri() if offline else url)
+            review = page.get_by_role("region", name="Comments to review")
+            expect(review.locator("summary")).to_have_count(3)
+            row = review.locator("summary").filter(has_text="Blank line")
+            if width == 320:
+                row.tap()
+            else:
+                row.press("Enter")
+            expect(review.get_by_text("FieldNotes.pas:13")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            review.get_by_role("link", name="FieldNotes.ResetPoint").click()
+            expect(page.locator(":target")).to_contain_text("ResetPoint")
+            page.close()
+        server.shutdown()
+
+
 def check_members(browser, work):
     repo = Path(__file__).resolve().parents[1]
     source = work / "src"
@@ -571,6 +598,8 @@ def main(directory, offline):
             with TemporaryDirectory() as work:
                 check_author_report(browser, Path(work), offline)
             print("Author report filtering, touch, keyboard and script-free links passed", flush=True)
+            with TemporaryDirectory() as work:
+                check_comment_review(browser, Path(work), offline)
             with TemporaryDirectory() as work:
                 check_members(browser, Path(work))
             print("Inherited search, overloads and 100-member navigation passed", flush=True)

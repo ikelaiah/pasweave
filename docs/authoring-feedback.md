@@ -1,5 +1,85 @@
 # Authoring feedback and reference integrity
 
+## Check what the build will include
+
+Run this from the project directory with the same input and options you plan
+to publish. The audit reads the sources without writing a site or cache.
+
+```sh
+pasweave inspect src --audit
+pasweave inspect src --audit --verbose
+```
+
+Use plain `inspect` to explore **all** comment styles and PasDoc markup.
+Use `inspect --audit` to check **the selected build settings**. For example,
+a default audit reads brace and parenthesized blocks and reports adjacent
+`///` notes as excluded. Add `--doc-comments=all` to check that alternative.
+Neither command changes your source files.
+
+Start with omitted files and errors. The description count uses the same
+visible indexed declarations as the build summary. A coverage threshold
+also counts unit descriptions. The audit reports unresolved or ambiguous
+`@see` warnings (PW406) and generated target, anchor and route errors
+(PW407–PW410). It checks the model before rendering. It does not crawl a
+published site, fetch URLs or compile examples.
+
+### Check which declaration a comment describes
+
+| Finding | What to check |
+|---|---|
+| Blank line before declaration | Read the code on both sides. A note may describe the preceding declaration. Move public prose directly above its intended owner. |
+| Trailing comment | Move public notes above the declaration on their own line. |
+| Excluded style | Confirm the comment is public before converting it or changing the project's styles. |
+
+The preview shows five examples per category. Use `--verbose` for every
+location and warning. Run `pasweave build src --author-report` to open
+**Comments to review** in `build/docs/author-report.html`. Expand a category
+and follow the nearby declaration or the source location when configured.
+The review list omits comment bodies. Keep the report private.
+
+These are suggestions. A blank line can deliberately protect an internal
+note. The check considers a standalone block or slash comment separated
+by **one** blank line. It skips compiler directives, empty blocks, headings
+that repeat the declaration name and separators beginning with three
+asterisks, hyphens or equals signs. For adjacent groups the location points
+to the nearest fragment. The trailing check uses the limits described below.
+The audit does not prove that every comment has an owner.
+
+Review suggestions never count as new warnings. Validation errors return
+1. Use `--fail-on=warning` or `--min-documentation-coverage=80` for stricter
+checks. Invalid options return 2. Baselines and HTML reports require `build`.
+
+### Compare the same source with three tools
+
+The [FieldNotes fixture](../tests/fixtures/audit/FieldNotes.pas) has a record,
+two fields, two overloaded procedures, an unresolved reference and several
+notes with deliberately different placement. On Linux with no external XML,
+the following checks searched the generated pages for the fixture text.
+
+| Content | PasWeave HTML and Markdown | PasDoc 1.0.4 HTML | FPDoc 3.2.2 HTML |
+|---|---|---|---|
+| Record and field descriptions | Both | Both | Neither |
+| Two overload descriptions | Both | Both | Neither |
+| Note after a field semicolon | Excluded | Excluded | Excluded |
+| Note separated by a blank line | Excluded | Included | Excluded |
+| Triple-slash note | Excluded | Included | Excluded |
+
+FPDoc normally receives descriptions through XML. This exercise measures
+what a source-only migration preserves. PasWeave's regression checks also
+verify the two distinct overload IDs, the association of each description
+with its signature and the fenced example in HTML and Markdown.
+
+To repeat the comparison from the repository root, use fresh output folders.
+
+```sh
+unit=tests/fixtures/audit/FieldNotes.pas
+pasweave inspect "$unit" --audit
+pasweave build "$unit" --author-report --output build/audit-pw
+mkdir -p build/audit-pd build/audit-fp
+pasdoc -D FPC -E build/audit-pd "$unit"
+fpdoc --format=html --package=trial --output=build/audit-fp --input="$unit"
+```
+
 ## Review excluded comments
 
 Run `pasweave inspect MyPackage.lpk --verbose` to see file names, line

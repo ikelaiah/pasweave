@@ -7,6 +7,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### v0.22.0
+
+- Check the selected comment styles, indexed descriptions and reference diagnostics with `inspect --audit`.
+- Find possible notes in the local author report and follow links to nearby declarations and source lines.
+
 ### v0.21.0
 
 - Resolve Lazarus FPMake dependencies as external references and parse nested generics in LazUtils.

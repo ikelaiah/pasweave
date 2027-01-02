@@ -32,7 +32,7 @@ type
     OutputPath, SiteVersion: string;
     ProjectName: string;
     PasDoc: Boolean;
-    VerifyExamples: Boolean;
+    VerifyExamples, Audit: Boolean;
     MarkdownTarget: string;
     ProjectNameExplicit: Boolean;
     BuildMode: string;
@@ -438,6 +438,7 @@ begin
         raise EPasWeaveInputError.Create(
           '--fail-on must be warning, new-warning or error');
     end
+    else if ParamStr(I) = '--audit' then Audit := True
     else if ParamStr(I) = '--check-examples' then VerifyExamples := True
     else if ParamStr(I) = '--author-report' then
       AuthorReport := True
@@ -540,6 +541,8 @@ begin
       raise EPasWeaveInputError.Create('expected source-first, xml-first or strict for --merge');
     if (XMLPaths.Count = 0) and (MergePolicy <> 'source-first') then
       raise EPasWeaveInputError.Create('--merge requires --fpdoc');
+    if Audit and (ParamStr(1) <> 'inspect') then
+      raise EPasWeaveInputError.Create('--audit requires inspect');
     if VerifyExamples and (ParamStr(1) <> 'build') then
       raise EPasWeaveInputError.Create('--check-examples requires build');
     if FailOnNew and (Baseline = '') then
